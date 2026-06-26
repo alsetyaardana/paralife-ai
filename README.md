@@ -9,10 +9,10 @@ Proyek ini telah mencapai status **V1 Final** dan sedang bertransisi menuju V2 d
 ---
 
 ## 🚀 Fitur Utama (V1 Final)
-- **Command Day**: Eksekusi harian cerdas (Rutinitas & Aktivitas).
-- **Workspace**: Manajemen Area, Proyek, dan Tugas dengan metode *Eisenhower Matrix*.
+- **Command Day**: Eksekusi harian cerdas dengan konsep *Timeboxing*.
+- **Workspace**: Manajemen berbasis **PARA Method** (Projects, Areas, Resources, Archives).
 - **Ardnotes**: Sistem Zettelkasten untuk *Fleeting Notes* dan *Literature Notes*.
-- **Focus Timer**: Manajemen waktu dengan *Pomodoro* terintegrasi.
+- **Focus Timer**: Manajemen waktu berbasis blok waktu untuk *deep work*.
 - **AI Assist**: Fitur AI cerdas (mendukung Gemini & DeepSeek) untuk klasifikasi dan perencanaan otomatis.
 
 ---
