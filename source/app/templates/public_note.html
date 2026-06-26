@@ -1,0 +1,4 @@
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ note.title }} · Ardnotes</title><link rel="stylesheet" href="{{ url_for('static', path='/app-20260623-r2.css') }}"></head>
+<body class="public-body"><main class="article-wrap"><a href="/notes" class="back-link">← Ardnotes</a><article class="article"><header><time>{{ note.note_date }}</time><h1>{{ note.title }}</h1><p>{{ note.keywords }}</p></header><div class="prose">{{ rendered }}</div></article></main></body></html>

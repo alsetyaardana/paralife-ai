@@ -1,0 +1,3 @@
+- **Larangan Data Dummy**: Tidak boleh ada *hardcoded dummy data* di dalam komponen aplikasi utama atau antarmuka pengguna.
+- **Zero Trust**: Gunakan *environment variables* (`.env`) untuk semua konfigurasi, *keys*, dan *secrets*. Jangan pernah menempelkan kredensial asli ke dalam *prompt*, obrolan, atau kode.
+- **Real Data Assumption**: Jika membuat fitur yang membutuhkan data untuk dirender, selalu asumsikan data berasal dari *endpoint API* nyata atau respons *database* (seperti SQLite `kendali.db`). Gunakan *database seeder* lokal jika butuh menguji UI dengan data, jangan di-*hardcode* di HTML/JS.

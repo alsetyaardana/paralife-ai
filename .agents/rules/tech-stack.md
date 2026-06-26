@@ -1,0 +1,3 @@
+- **Bahasa Utama**: Python (FastAPI) untuk Backend, dan HTML/Vanilla JS/CSS murni untuk Frontend.
+- **Batasan Dependensi**: Jangan pernah menyarankan atau menggunakan pustaka (library) pihak ketiga selain yang sudah ada di daftar dependensi utama (seperti `requirements.txt` atau CDN *script* yang sudah di-load), kecuali diminta secara eksplisit oleh Arsitek.
+- **Standar Kode**: Tulis kode yang sangat efisien, aman, dan ikuti standar *clean code*. Jangan *over-engineer* solusi sederhana.

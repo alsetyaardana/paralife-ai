@@ -1,0 +1,33 @@
+# Environments
+.env
+.env.local
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+kendali.db
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# MacOS
+.DS_Store
+
+# Logs
+logs/
+*.log
+
+# Temp/Cache
+.pytest_cache/
+.coverage
+htmlcov/
+scratch/

@@ -1,0 +1,21 @@
+services:
+  paralife-ai:
+    container_name: paralife-ai
+    build:
+      context: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "10.10.4.200:${HOST_PORT:-8380}:8000"
+    volumes:
+      - paralife_ai_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  paralife_ai_data:

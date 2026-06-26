@@ -1,0 +1,342 @@
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .database import Base
+
+
+def utcnow() -> datetime:
+    """Return current UTC time as naive datetime (timezone info stripped for SQLite compatibility)."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    username: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    password_changed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    csrf_token: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    user_agent: Mapped[str | None] = mapped_column(Text)
+
+    user: Mapped[User] = relationship()
+
+
+class LoginAttempt(Base):
+    __tablename__ = "login_attempts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ip_address: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    attempted_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False, index=True)
+    successful: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+class Category(Base):
+    __tablename__ = "categories"
+    __table_args__ = (UniqueConstraint("module", "name", name="uq_category_module_name"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    module: Mapped[str] = mapped_column(String(20), default="workspace", nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    color: Mapped[str] = mapped_column(String(20), default="#6C9CFF", nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class Project(Base):
+    __tablename__ = "projects"
+    __table_args__ = (
+        CheckConstraint("module IN ('workspace','ardspace')", name="ck_project_module"),
+        CheckConstraint("status IN ('active','done','archived')", name="ck_project_status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    module: Mapped[str] = mapped_column(String(20), nullable=False)
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"))
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    deadline: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+    category: Mapped[Category | None] = relationship()
+    tasks: Mapped[list["Task"]] = relationship(back_populates="project", cascade="all, delete-orphan", order_by="Task.sort_order, Task.id")
+
+
+class Task(Base):
+    __tablename__ = "tasks"
+    __table_args__ = (
+        CheckConstraint("quadrant IN ('Q1','Q2','Q3','Q4')", name="ck_task_quadrant"),
+        CheckConstraint("status IN ('todo','doing','pending','done','archived')", name="ck_task_status"),
+        CheckConstraint("progress >= 0 AND progress <= 100", name="ck_task_progress"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    activity_type: Mapped[str] = mapped_column(String(40), default="unknown_task", nullable=False)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    quadrant: Mapped[str] = mapped_column(String(2), default="Q2", nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="todo", nullable=False)
+    progress: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    timebox_date: Mapped[date | None] = mapped_column(Date)
+    timebox_start: Mapped[str | None] = mapped_column(String(5))
+    timebox_end: Mapped[str | None] = mapped_column(String(5))
+    estimate_minutes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    actual_minutes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+    project: Mapped[Project] = relationship(back_populates="tasks")
+
+
+class Activity(Base):
+    __tablename__ = "activities"
+    __table_args__ = (
+        CheckConstraint("module IN ('workspace','ardspace')", name="ck_activity_module"),
+        CheckConstraint("quadrant IN ('Q1','Q2','Q3','Q4')", name="ck_activity_quadrant"),
+        CheckConstraint("status IN ('todo','doing','pending','done','archived')", name="ck_activity_status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    module: Mapped[str] = mapped_column(String(20), nullable=False)
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"))
+    activity_type: Mapped[str] = mapped_column(String(40), default="general_task", nullable=False)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    outcome: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    quadrant: Mapped[str] = mapped_column(String(2), default="Q2", nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="todo", nullable=False)
+    timebox_date: Mapped[date | None] = mapped_column(Date)
+    timebox_start: Mapped[str | None] = mapped_column(String(5))
+    timebox_end: Mapped[str | None] = mapped_column(String(5))
+    estimate_minutes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    actual_minutes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+    category: Mapped[Category | None] = relationship()
+
+
+class Area(Base):
+    __tablename__ = "areas"
+    __table_args__ = (
+        CheckConstraint("module IN ('workspace','ardspace')", name="ck_area_module"),
+        CheckConstraint("status IN ('active','paused','archived')", name="ck_area_status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    module: Mapped[str] = mapped_column(String(20), nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    purpose: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    color: Mapped[str] = mapped_column(String(20), default="#48BB78", nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+    routines: Mapped[list["Routine"]] = relationship(back_populates="area", cascade="all, delete-orphan", order_by="Routine.sort_order, Routine.id")
+    playbooks: Mapped[list["Playbook"]] = relationship(back_populates="area", cascade="all, delete-orphan", order_by="Playbook.sort_order, Playbook.id")
+
+
+class Playbook(Base):
+    __tablename__ = "playbooks"
+    __table_args__ = (
+        CheckConstraint("module IN ('workspace')", name="ck_playbook_module"),
+        CheckConstraint("status IN ('active','paused','archived')", name="ck_playbook_status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    area_id: Mapped[int | None] = mapped_column(ForeignKey("areas.id", ondelete="SET NULL"))
+    module: Mapped[str] = mapped_column(String(20), default="workspace", nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    purpose: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    trigger_context: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    checklist: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    expected_output: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    default_task_pattern: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    change_note: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+    area: Mapped[Area | None] = relationship(back_populates="playbooks")
+
+
+class Routine(Base):
+    __tablename__ = "routines"
+    __table_args__ = (
+        CheckConstraint("module IN ('workspace','ardspace')", name="ck_routine_module"),
+        CheckConstraint("cadence IN ('daily','weekly','weekday','custom')", name="ck_routine_cadence"),
+        CheckConstraint("status IN ('active','paused','archived')", name="ck_routine_status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    area_id: Mapped[int | None] = mapped_column(ForeignKey("areas.id", ondelete="SET NULL"))
+    module: Mapped[str] = mapped_column(String(20), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    cadence: Mapped[str] = mapped_column(String(20), default="daily", nullable=False)
+    days: Mapped[str] = mapped_column(String(40), default="", nullable=False)
+    time_window: Mapped[str] = mapped_column(String(80), default="", nullable=False)
+    estimate_minutes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    checklist: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)
+    last_done_date: Mapped[date | None] = mapped_column(Date)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+    area: Mapped[Area | None] = relationship(back_populates="routines")
+
+
+class RoutineLog(Base):
+    __tablename__ = "routine_logs"
+    __table_args__ = (UniqueConstraint("routine_id", "done_date", name="uq_routine_log_date"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    routine_id: Mapped[int] = mapped_column(ForeignKey("routines.id", ondelete="CASCADE"), nullable=False)
+    done_date: Mapped[date] = mapped_column(Date, nullable=False)
+    notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+    routine: Mapped[Routine] = relationship()
+
+
+class NoteCategory(Base):
+    __tablename__ = "note_categories"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    color: Mapped[str] = mapped_column(String(20), default="#8A63A8", nullable=False)
+
+
+class Note(Base):
+    __tablename__ = "notes"
+    __table_args__ = (
+        UniqueConstraint("slug", name="uq_note_slug"),
+        CheckConstraint("entry_type IN ('diary','journal','insight','technical','draft_blog','public_blog')", name="ck_note_type"),
+        CheckConstraint("status IN ('draft','ready','published','archived')", name="ck_note_status"),
+        CheckConstraint("visibility IN ('internal','public')", name="ck_note_visibility"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("note_categories.id", ondelete="SET NULL"))
+    entry_type: Mapped[str] = mapped_column(String(30), default="journal", nullable=False)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    slug: Mapped[str] = mapped_column(String(260), nullable=False)
+    content: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    keywords: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="draft", nullable=False)
+    visibility: Mapped[str] = mapped_column(String(20), default="internal", nullable=False)
+    note_date: Mapped[date] = mapped_column(Date, default=date.today, nullable=False)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+    category: Mapped[NoteCategory | None] = relationship()
+
+
+class Attachment(Base):
+    __tablename__ = "attachments"
+    __table_args__ = (
+        CheckConstraint("entity_type IN ('project','task','activity','note','work_asset')", name="ck_attachment_entity_type"),
+        Index("idx_attachment_entity", "entity_type", "entity_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    entity_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    entity_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    original_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    stored_name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    relative_path: Mapped[str] = mapped_column(String(500), unique=True, nullable=False)
+    mime_type: Mapped[str] = mapped_column(String(150), nullable=False)
+    file_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    uploaded_by: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+    user: Mapped[User] = relationship()
+
+
+class AISettings(Base):
+    __tablename__ = "ai_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    capture_webhook_url: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    plan_webhook_url: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    publish_content_webhook_url: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    publish_image_webhook_url: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    encrypted_bearer_token: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    encrypted_deepseek_key: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    encrypted_gemini_key: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    encrypted_chatgpt_key: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    custom_api_url: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    encrypted_custom_key: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    ai_capture_mode: Mapped[str] = mapped_column(String(20), default="deepseek", nullable=False)
+    calendar_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    notes_blog_migrated_at: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class WorkAsset(Base):
+    __tablename__ = "work_assets"
+    __table_args__ = (
+        CheckConstraint("asset_type IN ('deck','datasheet','document','image','link','other')", name="ck_work_asset_type"),
+        CheckConstraint("status IN ('ready','draft','archived')", name="ck_work_asset_status"),
+        Index("idx_work_asset_search", "title", "asset_type", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    asset_type: Mapped[str] = mapped_column(String(30), default="deck", nullable=False)
+    category: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    tags: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    related_module: Mapped[str] = mapped_column(String(20), default="", nullable=False)
+    related_project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(20), default="ready", nullable=False)
+    original_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    stored_name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    relative_path: Mapped[str] = mapped_column(String(500), unique=True, nullable=False)
+    mime_type: Mapped[str] = mapped_column(String(150), nullable=False)
+    file_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    uploaded_by: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+    project: Mapped[Project | None] = relationship()
+    user: Mapped[User] = relationship()
+
+
+class ToolShortcut(Base):
+    __tablename__ = "tool_shortcuts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    icon: Mapped[str] = mapped_column(String(40), default="", nullable=False)
+    url: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)

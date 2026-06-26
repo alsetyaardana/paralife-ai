@@ -1,0 +1,192 @@
+from __future__ import annotations
+
+from datetime import date
+
+from pydantic import BaseModel, Field, field_validator
+
+
+class CategoryIn(BaseModel):
+    module: str = "workspace"
+    name: str = Field(min_length=1, max_length=120)
+    color: str = "#6C9CFF"
+
+
+class ProjectIn(BaseModel):
+    module: str
+    category_id: int | None = None
+    name: str = Field(min_length=1, max_length=200)
+    description: str = ""
+    deadline: date | None = None
+    status: str = "active"
+
+
+class TaskIn(BaseModel):
+    project_id: int
+    activity_type: str = "unknown_task"
+    title: str = Field(min_length=1, max_length=240)
+    notes: str = ""
+    quadrant: str = "Q2"
+    status: str = "todo"
+    progress: int = Field(default=0, ge=0, le=100)
+    timebox_date: date | None = None
+    timebox_start: str | None = None
+    timebox_end: str | None = None
+    estimate_minutes: int = Field(default=0, ge=0)
+    actual_minutes: int = Field(default=0, ge=0)
+
+    @field_validator("timebox_end")
+    @classmethod
+    def end_after_start(cls, value: str | None, info):
+        start = info.data.get("timebox_start")
+        if value and start and value <= start:
+            raise ValueError("Jam selesai harus setelah jam mulai")
+        return value
+
+
+class ActivityIn(BaseModel):
+    module: str
+    category_id: int | None = None
+    activity_type: str = "general_task"
+    title: str = Field(min_length=1, max_length=240)
+    notes: str = ""
+    outcome: str = ""
+    quadrant: str = "Q2"
+    status: str = "todo"
+    timebox_date: date | None = None
+    timebox_start: str | None = None
+    timebox_end: str | None = None
+    estimate_minutes: int = Field(default=0, ge=0)
+    actual_minutes: int = Field(default=0, ge=0)
+
+    @field_validator("timebox_end")
+    @classmethod
+    def end_after_start(cls, value: str | None, info):
+        start = info.data.get("timebox_start")
+        if value and start and value <= start:
+            raise ValueError("Jam selesai harus setelah jam mulai")
+        return value
+
+
+class ToolShortcutIn(BaseModel):
+    title: str = Field(min_length=1, max_length=160)
+    icon: str = Field(default="", max_length=40)
+    url: str = ""
+    sort_order: int = 0
+
+
+class AreaIn(BaseModel):
+    module: str = "ardspace"
+    name: str = Field(min_length=1, max_length=160)
+    purpose: str = ""
+    color: str = "#48BB78"
+    status: str = "active"
+    sort_order: int = 0
+
+
+class RoutineIn(BaseModel):
+    area_id: int | None = None
+    module: str = "ardspace"
+    title: str = Field(min_length=1, max_length=200)
+    description: str = ""
+    cadence: str = "daily"
+    days: str = ""
+    time_window: str = ""
+    estimate_minutes: int = Field(default=0, ge=0)
+    checklist: str = ""
+    status: str = "active"
+    sort_order: int = 0
+
+
+class PlaybookIn(BaseModel):
+    area_id: int | None = None
+    module: str = "workspace"
+    title: str = Field(min_length=1, max_length=200)
+    purpose: str = ""
+    trigger_context: str = ""
+    checklist: str = ""
+    expected_output: str = ""
+    default_task_pattern: str = ""
+    status: str = "active"
+    change_note: str = ""
+    sort_order: int = 0
+
+
+class RoutineCompleteIn(BaseModel):
+    done_date: date
+    notes: str = ""
+
+
+class NoteCategoryIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    color: str = "#8A63A8"
+
+
+class NoteIn(BaseModel):
+    category_id: int | None = None
+    entry_type: str = "journal"
+    title: str = Field(min_length=1, max_length=240)
+    slug: str = ""
+    content: str = ""
+    keywords: str = ""
+    status: str = "draft"
+    visibility: str = "internal"
+    note_date: date
+
+
+class AISettingsIn(BaseModel):
+    ardnotes_blog_webhook_url: str = ""
+    bearer_token: str = ""
+    deepseek_api_key: str = ""
+    gemini_api_key: str = ""
+    chatgpt_api_key: str = ""
+    custom_api_url: str = ""
+    custom_api_key: str = ""
+    ai_capture_mode: str = "deepseek"
+    clear_token: bool = False
+    clear_deepseek_key: bool = False
+    clear_gemini_key: bool = False
+    clear_chatgpt_key: bool = False
+    clear_custom_key: bool = False
+
+
+class AICaptureIn(BaseModel):
+    text: str = Field(min_length=1)
+    module: str = "workspace"
+    revision: str = ""
+    draft: dict | None = None
+
+
+class WorkAssetIn(BaseModel):
+    title: str = Field(min_length=1, max_length=240)
+    asset_type: str = "deck"
+    category: str = ""
+    tags: str = ""
+    description: str = ""
+    related_module: str = ""
+    related_project_id: int | None = None
+    status: str = "ready"
+
+
+class AIPlanIn(BaseModel):
+    date: date
+    module: str = "workspace"
+    intent: str = "schedule_day"
+    target_type: str = "auto"
+    project_id: int | None = None
+    category_id: int | None = None
+    create_project: bool = False
+    max_items: int = 8
+    preferred_start: str = ""
+    preferred_end: str = ""
+    note: str = ""
+    revision: str = ""
+    draft: dict | None = None
+
+
+class AIApplyIn(BaseModel):
+    items: list[dict]
+
+
+class AIApplyPlanIn(BaseModel):
+    updates: list[dict]
+    actions: list[dict] = []
