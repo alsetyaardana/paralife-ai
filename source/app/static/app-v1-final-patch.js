@@ -350,6 +350,7 @@ function render() {
     };
     $('#pageTitle').textContent = titles[state.section][0];
     $('#pageSubtitle').textContent = titles[state.section][1];
+    document.title = titles[state.section][0] + ' - Paralife AI';
     renderTabs();
     renderTopActions();
     renderContent();
@@ -1577,7 +1578,7 @@ function renderCommandDay() {
         <section class="card command-card"><div class="section-head"><div><h3>Decision Pulse</h3><div class="muted">Sinyal cepat sebelum mulai.</div></div><span class="badge">${load}</span></div><div class="pulse-list"><div class="pulse-item"><span>1</span><p>${items[0]?`Mulai dari ${esc(items[0].timebox_start||'--:--')} - ${esc(items[0].title)}.`:'Belum ada anchor jadwal.'}</p></div><div class="pulse-item ${overdue.length?'warn':''}"><span>2</span><p>${overdue.length?`${overdue.length} overdue perlu dipindah atau ditutup.`:'Tidak ada overdue aktif.'}</p></div><div class="pulse-item"><span>3</span><p>Load ${load.toLowerCase()} dengan sisa estimasi ${fmtMinutes(Math.max(0,estimate-actual))}.</p></div></div></section>
     </div>
   </div>
-  <div class="command-buckets" style="margin-top:15px; display:flex; gap:15px; align-items:stretch;"><section class="card command-card" style="flex:1; display:flex; flex-direction:column;"><div class="section-head"><div><h3>Deferred / Next</h3><div class="muted">Item aktif yang sudah dijadwalkan setelah hari ini.</div></div><div class="actions"><span class="badge">${deferred.length}</span></div></div>${deferred.length?`<div class="list">${deferred.map(commandRow).join('')}</div>`:'<div class="empty">Belum ada item yang ditunda.</div>'}</section>
+  <div class="command-buckets" style="margin-top:15px; display:flex; flex-wrap:wrap; gap:15px; align-items:stretch;"><section class="card command-card" style="flex:1; display:flex; flex-direction:column;"><div class="section-head"><div><h3>Deferred / Next</h3><div class="muted">Item aktif yang sudah dijadwalkan setelah hari ini.</div></div><div class="actions"><span class="badge">${deferred.length}</span></div></div>${deferred.length?`<div class="list">${deferred.map(commandRow).join('')}</div>`:'<div class="empty">Belum ada item yang ditunda.</div>'}</section>
   <section class="card command-card" style="flex:1; display:flex; flex-direction:column;"><div class="section-head"><div><h3>Need Planning</h3><div class="muted">Belum bertanggal atau overdue, perlu ditinjau ulang.</div></div><span class="badge">${needPlanning.length}</span></div>${needPlanning.length?`<div class="list">${needPlanning.slice(0,12).map(commandRow).join('')}</div>`:'<div class="empty">Tidak ada item yang perlu dijadwalkan ulang.</div>'}</section></div>`;
 }
 

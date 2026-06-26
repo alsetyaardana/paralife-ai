@@ -3136,3 +3136,35 @@ input:focus, textarea:focus, .field select:focus {
 .fs-btn.fs-secondary:hover, .fs-btn.fs-outline:hover {
     background: var(--surface2) !important;
 }
+
+/* MOBILE RESPONSIVE PATCH (V1 Final) */
+@media (max-width: 768px) {
+    .content, .page-header { padding: 10px !important; }
+    .workspace-grid, .grid, .grid-2, .grid-3, .grid-4, .grid-asym, .command-buckets, .routine-grid { 
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 10px !important;
+    }
+    .header-actions, .toolbar, .top-actions { 
+        flex-direction: column !important; 
+        align-items: stretch !important; 
+        gap: 10px !important;
+    }
+    table, .table-container { 
+        display: block !important; 
+        overflow-x: auto !important; 
+        white-space: nowrap !important; 
+        width: 100% !important;
+    }
+    .modal-content {
+        width: 95% !important;
+        margin: 10px auto !important;
+        padding: 15px !important;
+        max-height: 90vh !important;
+        overflow-y: auto !important;
+    }
+    .command-buckets > div, .card, .routine-card {
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+}

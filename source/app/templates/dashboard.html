@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-  <link rel="stylesheet" href="{{ url_for('static', path='/app-v1-final.css') }}?v=v1final">
+  <link rel="stylesheet" href="{{ url_for('static', path='/app-v1-final-patch.css') }}?v=v1patch6">
   <script>
     const savedTheme = localStorage.getItem('themeMode') || 'light';
     document.documentElement.setAttribute('data-mode', savedTheme);
@@ -84,6 +84,6 @@
 </div>
 <div class="toast-wrap" id="toastWrap"></div>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-<script src="{{ url_for('static', path='/app-v1-final.js') }}?v=v1final" defer></script>
+<script src="{{ url_for('static', path='/app-v1-final-patch.js') }}?v=v1patch6" defer></script>
 </body>
 </html>
