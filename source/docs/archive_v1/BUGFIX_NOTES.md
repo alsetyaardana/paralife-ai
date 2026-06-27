@@ -351,3 +351,26 @@
   1. Memusnahkan blok kartu **System Backup** dari fungsi `renderSettings()` agar antarmuka pengaturan jauh lebih bersih dan bebas dari fitur mati (*clutter*).
   2. Memastikan konfigurasi AI Agent dibiarkan tetap kokoh berdiri karena statusnya yang masih *live*.
   3. **Aset:** Perampingan ini diterbitkan di rilis `dark86`.
+
+## 51. Resolusi Dimensi (Width) pada Kartu Routine Mobile
+- **Konteks:** Di mode mobile (layar sempit), kartu rutinitas di "Area & Routine Hari Ini" (Command Day) hanya merentang setengah layar (terpotong 50%), menyisakan ruang kosong di kanan dan merusak keterbacaan teks.
+- **Solusi:** 
+  1. Merombak pembungkus \<div class="routine-grid list">\ dengan injeksi paksa \display: flex; flex-direction: column; width: 100%; align-items: stretch;\ di \pp-v1.1.js\.
+  2. Ini menjamin setiap baris rutinitas meregang 100% dari tepi kiri ke kanan tanpa dipaksa masuk ke dalam kolom semu.
+  3. **Aset:** Modifikasi dikunci di peluncuran \dark87\.
+
+## 52. Presisi Tata Letak (Alignment) Dropdown Focus Timer
+- **Konteks:** Antarmuka \Custom Select\ di Focus Timer memiliki teks pilihan yang menempel di kiri, sementara judul \label\ menempel di tengah (tidak sejajar). Pengaturan \	ext-align: center\ pada \<select>\ tidak berguna karena telah ditimpa oleh struktur \Flexbox\ kustom dari JavaScript.
+- **Solusi:**
+  1. Menyuntikkan trik siluman CSS murni menggunakan \::before\ berukuran \16px\ pada kelas \.focus-field .custom-sel-trigger\. 
+  2. Karena struktur menggunakan \justify-content: space-between\, penambahan elemen kosong di kiri (yang selebar ikon panah di kanan) akan mendesak teks pilihan ke titik **tengah absolut**.
+  3. Memisahkan gaya \.custom-sel-options\ (daftar pilihan yang terbuka) agar tetap \	ext-align: left\ demi kenyamanan membaca teks panjang.
+  4. **Aset:** Modifikasi dikunci di peluncuran \dark88\.
+
+## 53. Harmonisasi Modul Metrik Harian (Grid Stats Uniformity)
+- **Konteks:** Status beban kerja (misal: "Cukup padat") menggunakan desain lencana (badge) abu-abu, sangat kontras dengan saudara-saudaranya (Timebox, Estimasi, Realisasi) yang menggunakan tipografi teks tebal (\<b>\). Selain itu, skor mingguan Routine Monitor mojok sendirian sebagai lencana di tajuk kartu (header).
+- **Solusi (UI Polish):**
+  1. **Workload Status:** Membongkar lencana abu-abu tersebut dan menggantinya menjadi tag \<b>\ berukuran \20px\. Jika beban mencapai level "Berat", angka ditebalkan dengan warna merah (\ar(--danger)\). Kini ia selaras sebagai kotak metrik ke-4.
+  2. **Routine Monitor:** Menarik turun lencana "Minggu ini" dari tajuk (*header*) dan memasukkannya secara struktural ke dalam *Grid Stats*. Menata tata letak menjadi 5 blok dengan elemen "Missed" dipaksa membentang penuh 2 kolom (\grid-column: 1 / -1;\) di dasar matriks.
+  3. Hasil akhirnya, semua metrik dan indikator kunci kini seragam dan konsisten sebagai blok statistik!
+  4. **Aset:** Modifikasi dikunci di peluncuran \dark89\.
