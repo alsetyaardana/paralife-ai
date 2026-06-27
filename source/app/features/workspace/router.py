@@ -1,0 +1,185 @@
+from fastapi import APIRouter, Depends, HTTPException
+from markdown_it import MarkdownIt
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from ...core.auth import AuthContext, get_auth_context, require_csrf
+from ...core.database import get_db
+from ...core.helpers import delete_entity_attachments, ensure_category, validate_module
+from ...core.schemas import ActivityIn, CategoryIn, ProjectIn, TaskIn
+from ...core.serializers import (
+    serialize_activity, serialize_category, serialize_project, serialize_task
+)
+from ...models import Activity, Category, Project, Task
+
+router = APIRouter(tags=["workspace"])
+md = MarkdownIt("commonmark", {"html": False, "linkify": True, "typographer": True, "breaks": True})
+
+@router.post("/api/categories")
+def create_category(payload: CategoryIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    validate_module(payload.module)
+    if payload.module != "workspace":
+        raise HTTPException(400, "Kategori hanya dipakai di Workspace")
+    item = Category(**payload.model_dump())
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return serialize_category(item)
+
+@router.put("/api/categories/{item_id}")
+def update_category(item_id: int, payload: CategoryIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    item = db.get(Category, item_id)
+    if not item:
+        raise HTTPException(404, "Kategori tidak ditemukan")
+    item.name, item.color = payload.name, payload.color
+    db.commit()
+    return serialize_category(item)
+
+@router.delete("/api/categories/{item_id}")
+def delete_category(item_id: int, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    item = db.get(Category, item_id)
+    if not item:
+        raise HTTPException(404, "Kategori tidak ditemukan")
+    used = db.scalar(select(func.count(Project.id)).where(Project.category_id == item_id)) or db.scalar(
+        select(func.count(Activity.id)).where(Activity.category_id == item_id)
+    )
+    if used:
+        raise HTTPException(409, "Kategori masih berisi project atau activity")
+    db.delete(item)
+    db.commit()
+    return {"ok": True}
+
+@router.post("/api/projects")
+def create_project(payload: ProjectIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    validate_module(payload.module)
+    ensure_category(db, payload.module, payload.category_id)
+    data = payload.model_dump()
+    if payload.module == "ardspace":
+        data["category_id"] = None
+    item = Project(**data)
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return serialize_project(item)
+
+@router.put("/api/projects/{item_id}")
+def update_project(item_id: int, payload: ProjectIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    item = db.get(Project, item_id)
+    if not item:
+        raise HTTPException(404, "Project tidak ditemukan")
+    validate_module(payload.module)
+    ensure_category(db, payload.module, payload.category_id)
+    for key, value in payload.model_dump().items():
+        setattr(item, key, value)
+    if payload.module == "ardspace":
+        item.category_id = None
+    db.commit()
+    return serialize_project(item)
+
+@router.delete("/api/projects/{item_id}")
+def delete_project(item_id: int, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    item = db.get(Project, item_id)
+    if not item:
+        raise HTTPException(404, "Project tidak ditemukan")
+    delete_entity_attachments(db, "project", item_id)
+    for task in item.tasks:
+        delete_entity_attachments(db, "task", task.id)
+    db.delete(item)
+    db.commit()
+    return {"ok": True}
+
+@router.post("/api/tasks")
+def create_task(payload: TaskIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    if not db.get(Project, payload.project_id):
+        raise HTTPException(404, "Project tidak ditemukan")
+    data = payload.model_dump()
+    if data["status"] == "done":
+        data["progress"] = 100
+    item = Task(**data)
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return serialize_task(item)
+
+@router.put("/api/tasks/{item_id}")
+def update_task(item_id: int, payload: TaskIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    item = db.get(Task, item_id)
+    if not item:
+        raise HTTPException(404, "Task tidak ditemukan")
+    data = payload.model_dump()
+    if data["status"] == "done":
+        data["progress"] = 100
+    for key, value in data.items():
+        setattr(item, key, value)
+    db.commit()
+    return serialize_task(item)
+
+@router.delete("/api/tasks/{item_id}")
+def delete_task(item_id: int, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    item = db.get(Task, item_id)
+    if not item:
+        raise HTTPException(404, "Task tidak ditemukan")
+    delete_entity_attachments(db, "task", item_id)
+    db.delete(item)
+    db.commit()
+    return {"ok": True}
+
+@router.get("/api/tasks/{item_id}/preview")
+def preview_task(item_id: int, _auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    item = db.get(Task, item_id)
+    if not item:
+        raise HTTPException(404, "Task tidak ditemukan")
+    return {
+        "id": item.id,
+        "title": item.title,
+        "notes_html": md.render(item.notes or ""),
+    }
+
+@router.post("/api/activities")
+def create_activity(payload: ActivityIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    validate_module(payload.module)
+    ensure_category(db, payload.module, payload.category_id)
+    data = payload.model_dump()
+    if payload.module == "ardspace":
+        data["category_id"] = None
+    item = Activity(**data)
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return serialize_activity(item)
+
+@router.put("/api/activities/{item_id}")
+def update_activity(item_id: int, payload: ActivityIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    item = db.get(Activity, item_id)
+    if not item:
+        raise HTTPException(404, "Activity tidak ditemukan")
+    validate_module(payload.module)
+    ensure_category(db, payload.module, payload.category_id)
+    for key, value in payload.model_dump().items():
+        setattr(item, key, value)
+    if payload.module == "ardspace":
+        item.category_id = None
+    db.commit()
+    return serialize_activity(item)
+
+@router.delete("/api/activities/{item_id}")
+def delete_activity(item_id: int, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    item = db.get(Activity, item_id)
+    if not item:
+        raise HTTPException(404, "Activity tidak ditemukan")
+    delete_entity_attachments(db, "activity", item_id)
+    db.delete(item)
+    db.commit()
+    return {"ok": True}
+
+@router.get("/api/activities/{item_id}/preview")
+def preview_activity(item_id: int, _auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    item = db.get(Activity, item_id)
+    if not item:
+        raise HTTPException(404, "Activity tidak ditemukan")
+    return {
+        "id": item.id,
+        "title": item.title,
+        "notes_html": md.render(item.notes or ""),
+        "outcome_html": md.render(item.outcome or ""),
+    }

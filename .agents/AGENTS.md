@@ -1,18 +1,110 @@
-# Ringkasan Eksekutif: Manajemen Vibe Coding (Agentic Engineering)
+# Buku Pedoman Agentic Engineering — Paralife AI
 
-## 1. Pergeseran Paradigma (Konsep Utama)
-- **Bukan Otomatisasi Buta**: Vibe coding modern adalah Agentic Engineering. Pengguna adalah Arsitek; agen AI adalah eksekutor penulisan sintaks dan boilerplate.
-- **Pengambil Keputusan**: Kendali arsitektur, keamanan, dan logika sistem mutlak berada di tangan pengguna. Agen AI dilarang mengubah keputusan arsitektural dasar tanpa persetujuan eksplisit.
+> Dokumen ini adalah sumber kebenaran tunggal untuk semua agen AI yang bekerja di proyek ini.
+> Baca seluruh direktori `.agents/rules/` dan semua `skills/` sebelum mulai mengeksekusi task apapun.
 
-## 2. Manajemen Git & Lingkungan Uji
-- **Isolasi Eksperimen**: Gunakan mode Worktree atau branch terisolasi pada Git untuk concept testing agar codebase stabil tidak tercemar.
-- **Micro-Commits & Diff Review**: Terapkan commit secara agresif setiap ada progres fungsional. Selalu validasi diff baris demi baris.
-- **Fungsi Validasi**: Gunakan interaksi dua arah (seperti `/grill-me`) agar AI memvalidasi pemahamannya sebelum menulis kode.
+---
 
-## 3. Struktur Direktori & Direktif AI
-- **Feature-Based Structure**: Menggunakan arsitektur `features/` untuk memisahkan domain. (Lihat `rules/architecture.md`).
-- **Folder .agents**: Folder ini adalah "buku pedoman sentral" (Anda sedang membacanya). Baca dan pahami semua file `.md` di dalam direktori `rules/` sebelum mulai koding.
+## 1. Prinsip Utama (Tidak Boleh Dilanggar)
 
-## 4. Pengendalian Konteks & Dokumentasi
-- **Manajemen Context Window**: Batasi jumlah file yang dianalisis oleh AI. Hanya memindai dan memodifikasi file yang 100% relevan dengan fitur yang sedang dikerjakan.
-- **Living Documentation**: Agen AI WAJIB memperbarui dokumentasi teknis secara real-time setelah merampungkan sebuah modul (sebagai bentuk manajemen pengetahuan yang berkelanjutan).
+- **Pengguna adalah Arsitek**: Agen AI hanya eksekutor. Keputusan arsitektur, keamanan, dan logika sistem mutlak berada di tangan pengguna.
+- **Dilarang mengubah keputusan arsitektural** tanpa persetujuan eksplisit (contoh: mengganti database, menambah framework baru, mengubah struktur folder utama).
+- **Living Documentation**: Setiap kali modul selesai dikerjakan, agen AI **wajib** memperbarui dokumentasi teknis yang relevan secara real-time.
+
+---
+
+## 2. Environment & Stack (State Aktual)
+
+| Aspek | Nilai |
+|---|---|
+| **Python** | 3.10.11 |
+| **SQLite** | 3.40.1 |
+| **Framework** | FastAPI 0.115.12 |
+| **ORM** | SQLAlchemy 2.0.41 |
+| **App Name** | Paralife AI |
+| **Cookie Session** | `paralife_ai_session` |
+| **DB Lokal** | `source/data/paralife-ai.db` |
+| **DB Production** | `/app/data/paralife-ai.db` (Docker volume) |
+| **Upload Dir Lokal** | `source/data/uploads/` |
+| **Upload Dir Production** | `/app/data/uploads/` |
+| **URL Lokal** | `http://127.0.0.1:8000` |
+| **URL Production** | `https://hub.alindra.my.id` |
+| **Port Production** | `10.10.4.200:8380` |
+| **Container** | `paralife-ai` (Docker Compose) |
+
+---
+
+## 3. Struktur Direktori Aktual
+
+```
+Paralife AI/
+├── .agents/                    ← Buku pedoman AI (kamu ada di sini)
+│   ├── AGENTS.md
+│   ├── rules/
+│   │   ├── architecture.md
+│   │   ├── data-handling.md
+│   │   └── tech-stack.md
+│   └── skills/
+│       ├── feature-development/SKILL.md
+│       ├── database-schema/SKILL.md
+│       ├── n8n-integration/SKILL.md
+│       ├── testing/SKILL.md
+│       └── pusher/SKILL.md
+└── source/
+    ├── .env                    ← Secret key & konfigurasi lokal
+    ├── .env.example            ← Template untuk server production
+    ├── requirements.txt
+    ├── Dockerfile
+    ├── compose.yaml
+    ├── setup-docker.sh
+    ├── data/
+    │   ├── paralife-ai.db      ← Database lokal (JANGAN push ke git)
+    │   └── uploads/            ← File upload lokal
+    └── app/
+        ├── main.py             ← Entry point (~227 baris)
+        ├── models.py           ← Single source of truth schema DB
+        ├── cli.py              ← CLI admin (create-admin, reset-password)
+        ├── core/               ← Modul fondasi (10 file)
+        │   ├── auth.py
+        │   ├── config.py
+        │   ├── crypto.py
+        │   ├── database.py
+        │   ├── attachments.py
+        │   ├── helpers.py
+        │   ├── migrations.py
+        │   ├── schemas.py
+        │   └── serializers.py
+        ├── features/           ← Domain bisnis (8 fitur)
+        │   ├── ai/             ← router.py + service.py
+        │   ├── ardfinance/     ← router.py (placeholder)
+        │   ├── ardspace/       ← router.py
+        │   ├── backup/         ← router.py
+        │   ├── files/          ← router.py
+        │   ├── notes/          ← router.py
+        │   ├── tools/          ← router.py
+        │   └── workspace/      ← router.py
+        ├── static/
+        └── templates/
+```
+
+---
+
+## 4. Manajemen Context Window
+
+- Hanya pindai dan modifikasi file yang **100% relevan** dengan fitur yang sedang dikerjakan.
+- Untuk task di domain `workspace`, cukup buka `features/workspace/router.py` dan modul `core/` yang dibutuhkan.
+- DILARANG membuka seluruh `app/` jika hanya mengerjakan satu fitur.
+
+---
+
+## 5. Skill yang Tersedia
+
+Skill akan otomatis aktif berdasarkan kata kunci di dalam task:
+
+| Skill | Kata Kunci Trigger |
+|---|---|
+| `feature-development` | tambah fitur, buat endpoint, router baru |
+| `database-schema` | model, tabel, kolom, relasi, migrasi, database |
+| `n8n-integration` | n8n, webhook, publish blog, unpublish |
+| `testing` | test, pytest, unit test, pengujian |
+| `pusher` | deploy, push ke server, naik ke production, rilis, release |

@@ -1,0 +1,172 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ...core.auth import AuthContext, require_csrf
+from ...core.database import get_db
+from ...core.helpers import validate_module
+from ...core.schemas import AreaIn, PlaybookIn, RoutineCompleteIn, RoutineIn
+from ...core.serializers import serialize_area, serialize_playbook, serialize_routine
+from ...models import Area, Playbook, Routine, RoutineLog
+
+router = APIRouter(tags=["ardspace"])
+
+def ensure_routine_area(db: Session, module: str, area_id: int | None) -> None:
+    if area_id is None:
+        return
+    area = db.get(Area, area_id)
+    if not area or area.module != module:
+        raise HTTPException(400, "Area tidak valid")
+
+def ensure_playbook_payload(payload: PlaybookIn, db: Session) -> None:
+    if payload.module != "workspace":
+        raise HTTPException(400, "Playbook v1 hanya mendukung Workspace")
+    if payload.status not in {"active", "paused", "archived"}:
+        raise HTTPException(400, "Status playbook tidak valid")
+    if payload.area_id is not None:
+        area = db.get(Area, payload.area_id)
+        if not area or area.module != "workspace":
+            raise HTTPException(400, "Area playbook harus Workspace")
+
+def normalize_routine_days(cadence: str, days: str) -> str:
+    if cadence == "daily":
+        return ""
+    if cadence == "weekday":
+        return "1,2,3,4,5"
+    values = []
+    for raw in (days or "").split(","):
+        raw = raw.strip()
+        if raw == "":
+            continue
+        if raw not in {"0", "1", "2", "3", "4", "5", "6"}:
+            raise HTTPException(400, "Hari routine custom tidak valid")
+        if raw not in values:
+            values.append(raw)
+    if cadence in {"weekly", "custom"} and not values:
+        raise HTTPException(400, "Pilih minimal satu hari untuk cadence ini")
+    return ",".join(values)
+
+@router.post("/api/areas")
+def create_area(payload: AreaIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    validate_module(payload.module)
+    if payload.status not in {"active", "paused", "archived"}:
+        raise HTTPException(400, "Status area tidak valid")
+    item = Area(**payload.model_dump())
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return serialize_area(item)
+
+@router.put("/api/areas/{item_id}")
+def update_area(item_id: int, payload: AreaIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    item = db.get(Area, item_id)
+    if not item:
+        raise HTTPException(404, "Area tidak ditemukan")
+    validate_module(payload.module)
+    if payload.status not in {"active", "paused", "archived"}:
+        raise HTTPException(400, "Status area tidak valid")
+    for key, value in payload.model_dump().items():
+        setattr(item, key, value)
+    db.commit()
+    return serialize_area(item)
+
+@router.delete("/api/areas/{item_id}")
+def delete_area(item_id: int, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    item = db.get(Area, item_id)
+    if not item:
+        raise HTTPException(404, "Area tidak ditemukan")
+    db.delete(item)
+    db.commit()
+    return {"ok": True}
+
+@router.post("/api/playbooks")
+def create_playbook(payload: PlaybookIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    ensure_playbook_payload(payload, db)
+    data = payload.model_dump()
+    data["module"] = "workspace"
+    data["version"] = 1
+    item = Playbook(**data)
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return serialize_playbook(item)
+
+@router.put("/api/playbooks/{item_id}")
+def update_playbook(item_id: int, payload: PlaybookIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    item = db.get(Playbook, item_id)
+    if not item:
+        raise HTTPException(404, "Playbook tidak ditemukan")
+    ensure_playbook_payload(payload, db)
+    data = payload.model_dump()
+    data["module"] = "workspace"
+    for key, value in data.items():
+        setattr(item, key, value)
+    item.version = int(item.version or 1) + 1
+    db.commit()
+    return serialize_playbook(item)
+
+@router.delete("/api/playbooks/{item_id}")
+def delete_playbook(item_id: int, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    item = db.get(Playbook, item_id)
+    if not item:
+        raise HTTPException(404, "Playbook tidak ditemukan")
+    db.delete(item)
+    db.commit()
+    return {"ok": True}
+
+@router.post("/api/routines")
+def create_routine(payload: RoutineIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    validate_module(payload.module)
+    if payload.cadence not in {"daily", "weekly", "weekday", "custom"}:
+        raise HTTPException(400, "Cadence routine tidak valid")
+    if payload.status not in {"active", "paused", "archived"}:
+        raise HTTPException(400, "Status routine tidak valid")
+    ensure_routine_area(db, payload.module, payload.area_id)
+    data = payload.model_dump()
+    data["days"] = normalize_routine_days(payload.cadence, payload.days)
+    item = Routine(**data)
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return serialize_routine(item)
+
+@router.put("/api/routines/{item_id}")
+def update_routine(item_id: int, payload: RoutineIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    item = db.get(Routine, item_id)
+    if not item:
+        raise HTTPException(404, "Routine tidak ditemukan")
+    validate_module(payload.module)
+    if payload.cadence not in {"daily", "weekly", "weekday", "custom"}:
+        raise HTTPException(400, "Cadence routine tidak valid")
+    if payload.status not in {"active", "paused", "archived"}:
+        raise HTTPException(400, "Status routine tidak valid")
+    ensure_routine_area(db, payload.module, payload.area_id)
+    data = payload.model_dump()
+    data["days"] = normalize_routine_days(payload.cadence, payload.days)
+    for key, value in data.items():
+        setattr(item, key, value)
+    db.commit()
+    return serialize_routine(item)
+
+@router.delete("/api/routines/{item_id}")
+def delete_routine(item_id: int, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    item = db.get(Routine, item_id)
+    if not item:
+        raise HTTPException(404, "Routine tidak ditemukan")
+    db.delete(item)
+    db.commit()
+    return {"ok": True}
+
+@router.post("/api/routines/{item_id}/complete")
+def complete_routine(item_id: int, payload: RoutineCompleteIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    item = db.get(Routine, item_id)
+    if not item:
+        raise HTTPException(404, "Routine tidak ditemukan")
+    existing = db.scalar(select(RoutineLog).where(RoutineLog.routine_id == item_id, RoutineLog.done_date == payload.done_date))
+    if existing:
+        existing.notes = payload.notes
+    else:
+        db.add(RoutineLog(routine_id=item_id, done_date=payload.done_date, notes=payload.notes))
+    item.last_done_date = payload.done_date
+    db.commit()
+    return serialize_routine(item)

@@ -10,13 +10,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    app_name: str = "Kendali"
+    app_name: str = "Paralife AI"
     app_env: str = "production"
     app_secret_key: str
-    database_path: str = "/app/data/kendali.db"
+    database_path: str = "/app/data/paralife-ai.db"
     upload_dir: str = "/app/data/uploads"
     max_upload_bytes: int = 25 * 1024 * 1024
-    cookie_name: str = "kendali_session"
+    cookie_name: str = "paralife_ai_session"
     cookie_secure: bool = True
     session_days: int = 14
     app_hosts: str = "localhost,127.0.0.1"

@@ -6,8 +6,8 @@ from datetime import datetime, timezone
 
 from sqlalchemy import select
 
-from .auth import make_password_hash
-from .database import Base, SessionLocal, engine
+from .core.auth import make_password_hash
+from .core.database import Base, SessionLocal, engine
 from .models import User
 
 

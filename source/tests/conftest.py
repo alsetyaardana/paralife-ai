@@ -4,10 +4,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base, get_db
+from app.core.database import Base, get_db
 from app.main import app
 from app.models import User
-from app.auth import make_password_hash, create_session
+from app.core.auth import make_password_hash, create_session
 
 SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
 
@@ -60,5 +60,5 @@ def auth_client(client, db_session, test_user):
         headers = {"user-agent": "test-agent"}
         
     token, auth_session = create_session(db_session, test_user, FakeRequest())
-    client.cookies.set("kendali_session", token)
+    client.cookies.set("paralife_ai_session", token)
     return client, auth_session.csrf_token

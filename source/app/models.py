@@ -5,7 +5,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .database import Base
+from .core.database import Base
 
 
 def utcnow() -> datetime:

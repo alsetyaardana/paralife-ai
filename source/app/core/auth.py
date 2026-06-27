@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from .config import get_settings
 from .database import get_db
-from .models import AuthSession, LoginAttempt, User
+from ..models import AuthSession, LoginAttempt, User
 
 settings = get_settings()
 password_hash = PasswordHasher()

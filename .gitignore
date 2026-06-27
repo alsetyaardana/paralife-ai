@@ -11,7 +11,7 @@ __pycache__/
 *.db
 *.sqlite
 *.sqlite3
-kendali.db
+paralife-ai.db
 
 # IDEs
 .vscode/
@@ -31,3 +31,6 @@ logs/
 .coverage
 htmlcov/
 scratch/
+
+source/data/uploads/*
+!source/data/uploads/.gitkeep
