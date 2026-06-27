@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ note.title }} · Ardnotes</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,700;1,400;1,700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="{{ url_for('static', path='/app-v1.1.css') }}?v=v1.1"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ note.title }} · Ardnotes</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,700;1,400;1,700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="{{ url_for('static', path='/app-v1.2.css') }}?v=v1.2"></head>
 <body class="public-body"><div id="readingProgress" class="reading-bar"></div><main class="article-wrap"><a href="/notes" class="back-link">← Ardnotes</a><article class="article"><header><time>{{ note.note_date }}</time><h1>{{ note.title }}</h1><p>{{ note.keywords }}</p></header><div class="prose">{{ rendered }}</div></article></main>
 <script>
   window.addEventListener('scroll', () => {

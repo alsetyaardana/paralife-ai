@@ -5,64 +5,67 @@ description: SOP lengkap untuk menjalankan test suite Paralife AI, setup environ
 
 # Skill: Testing — Paralife AI
 
-## Setup Environment Testing
+## ⚡ PROSEDUR EKSEKUSI (Wajib Diikuti Urutan Ini)
 
-### Prasyarat
-Pastikan berada di direktori `source/`:
+Setiap kali task melibatkan pengujian atau ada perubahan kode yang perlu divalidasi:
+
+### LANGKAH 1 — Jalankan Full Test Suite
 ```powershell
 cd "C:\Users\Admin\Documents\Paralife AI\source"
-```
-
-Pastikan virtual environment aktif (jika ada):
-```powershell
-.\venv\Scripts\Activate
-```
-
-### Menjalankan Semua Test
-```powershell
 python -m pytest tests/ -v
 ```
+Pastikan **18/18 passed**. Jika ada yang gagal, perbaiki dulu sebelum lanjut.
 
-### Menjalankan Test Spesifik
+### LANGKAH 2 — Jika Ada Fitur Baru, Buat Test
+Buat file `tests/test_{nama_fitur}.py` dengan mengikuti pola berikut:
+```python
+def test_nama_fungsi(client):
+    r = client.post("/api/endpoint", json={"field": "value"})
+    assert r.status_code == 200
+    assert r.json()["field"] == "value"
+```
+
+### LANGKAH 3 — Jalankan Ulang Setelah Penambahan Test
 ```powershell
-python -m pytest tests/test_auth.py -v
-python -m pytest tests/test_workspace.py -v
-python -m pytest tests/test_backup.py -v
-python -m pytest tests/test_ai_apply.py -v
+python -m pytest tests/ -v --tb=short
+```
+
+### LANGKAH 4 — Update PATCH_NOTES.md (WAJIB)
+```markdown
+## [YYYY-MM-DD] — Testing
+
+### 🧪 Testing
+- Total test: XX passed
+- Test baru: `tests/test_{nama}.py` — [deskripsi apa yang diuji]
+- Hasil: ✅ Semua passed / ❌ [sebutkan yang gagal dan solusinya]
 ```
 
 ---
 
-## Struktur Test Suite
+## Cara Kerja Test Environment
 
+| Aspek | Nilai |
+|---|---|
+| Database | SQLite **in-memory** (tidak menyentuh `paralife-ai.db` asli) |
+| User test | `testuser` dibuat otomatis oleh `conftest.py` |
+| Session | Login otomatis, cookie `paralife_ai_session` sudah diset |
+| Import model | Selalu dari `app.models` |
+| Import core | Selalu dari `app.core.*` |
+
+## Perintah Berguna
+
+```powershell
+# Jalankan satu file test saja
+python -m pytest tests/test_auth.py -v
+
+# Jalankan dengan detail traceback
+python -m pytest tests/ -v --tb=long
+
+# Jalankan dan stop di error pertama
+python -m pytest tests/ -v -x
 ```
-tests/
-├── conftest.py          ← Setup DB in-memory + client + auto-login
-├── test_auth.py         ← Login, logout, session management
-├── test_workspace.py    ← CRUD projects, tasks, activities, categories
-├── test_backup.py       ← Export JSON & ZIP backup
-└── test_ai_apply.py     ← Endpoint AI apply
-```
 
-## Cara Kerja `conftest.py`
-
-- Menggunakan **SQLite in-memory** (`sqlite:///`) agar test terisolasi dan tidak merusak database lokal.
-- Otomatis membuat semua tabel via `Base.metadata.create_all`.
-- Otomatis membuat user `testuser` dan melakukan login sehingga semua test sudah dalam kondisi terautentikasi.
-- **Session cookie** menggunakan `paralife_ai_session` (bukan `kendali_session`).
-
-## Penting: Aturan Penulisan Test Baru
-
-1. **Jangan pernah** menyentuh file `data/paralife-ai.db` dalam test — selalu gunakan fixture `client` dari `conftest.py`.
-2. Import model selalu dari `app.models`, bukan dari lokasi lain.
-3. Import core selalu dari `app.core.*`.
-4. Jika menambahkan fitur baru, **wajib** tambahkan minimal 1 test untuk endpoint utamanya.
-
-## Contoh Test Endpoint Baru
-
-```python
-def test_create_item(client):
-    r = client.post("/api/nama-fitur", json={"field": "value"})
-    assert r.status_code == 200
-    assert r.json()["field"] == "value"
-```
+## Aturan Penulisan Test Baru
+1. Gunakan fixture `client` dari `conftest.py` — jangan buat koneksi DB sendiri.
+2. Jangan hardcode data di test — gunakan payload yang realistis.
+3. Setiap fitur baru **wajib** punya minimal 1 test endpoint utama.

@@ -1,47 +1,18 @@
 ---
 name: pusher
-description: SOP deployment ke server production Paralife AI. Aktif ketika task menyebut deploy, push ke server, update production, naik ke server, rilis, atau release. Mencakup backup otomatis, perbandingan database, dan pembuatan laporan.
+description: SOP deployment ke server production Paralife AI. Aktif ketika task menyebut deploy, push ke server, naik ke production, rilis, atau release. Mencakup backup otomatis, perbandingan database, dan pembuatan laporan.
 ---
 
 # Skill: Pusher — Deploy ke Production
 
-Skill ini mengatur seluruh alur kerja deployment dari lokal ke server production Paralife AI secara aman.
+## ⚡ PROSEDUR EKSEKUSI (Wajib Diikuti Urutan Ini)
 
-## Topologi Environment
+Setiap kali task meminta deployment ke production, eksekusi langkah berikut **secara berurutan tanpa dilewati**:
 
-| Aspek | Lokal (Testing) | Production |
-|---|---|---|
-| **URL** | `http://127.0.0.1:8000` | `https://hub.alindra.my.id` |
-| **Database** | `source/data/paralife-ai.db` | Docker volume `paralife_ai_data:/app/data` |
-| **DB filename** | `paralife-ai.db` | `paralife-ai.db` |
-| **Container** | ❌ Tidak ada | `paralife-ai` (Docker) |
-| **Port** | `8000` | `10.10.4.200:8380` |
-| **Cookie** | `paralife_ai_session` | `paralife_ai_session` |
-| **Secret Key** | `source/.env` | `/app/.env` di server |
-| **Upload dir** | `source/data/uploads/` | `/app/data/uploads/` |
+### 🔒 LANGKAH 1 — Backup Database Production (WAJIB, TIDAK BOLEH DILEWATI)
 
----
-
-## Perbedaan Database Lokal vs Production
-
-> **KRITIS**: Database lokal adalah **dummy/testing data**. Database production adalah data nyata pengguna. JANGAN pernah menimpa database production dengan database lokal.
-
-Perbedaan yang PASTI ada:
-- Production memiliki user dan session nyata.
-- Data activities, tasks, notes di production adalah data asli.
-- AI Settings (API keys, webhook) di production sudah dikonfigurasi dan terenkripsi.
-- Schema (struktur tabel) **harus sama** antara lokal dan production.
-
----
-
-## SOP Deployment (Wajib Diikuti Urutan Ini)
-
-### 🔒 LANGKAH 1: Backup Production Sebelum Apapun
-
-Sebelum push kode apapun, ambil backup database production terlebih dahulu:
-
+Minta user menjalankan perintah ini di server production via SSH **sebelum apapun**:
 ```bash
-# Di server (via SSH)
 docker exec paralife-ai python -c "
 import shutil, datetime
 src='/app/data/paralife-ai.db'
@@ -50,97 +21,87 @@ shutil.copy2(src, dst)
 print('Backup OK:', dst)
 "
 ```
+**Tunggu konfirmasi dari user bahwa backup berhasil sebelum lanjut ke langkah berikutnya.**
 
-### 🔍 LANGKAH 2: Cek Perbedaan Schema (Migrasi)
-
-Bandingkan apakah ada perubahan model (`models.py`) yang memerlukan migrasi:
-
-```bash
-# Jalankan di lokal — periksa apakah migrations.py perlu diupdate
-python -c "from app.core.migrations import run_migrations; run_migrations()"
+### 🔍 LANGKAH 2 — Cek Migrasi Schema
+Jalankan di lokal untuk memverifikasi tidak ada perubahan schema yang tertinggal:
+```powershell
+cd "C:\Users\Admin\Documents\Paralife AI\source"
+python -c "from app.core.migrations import run_migrations; run_migrations(); print('Migrasi OK')"
 ```
+Jika ada error atau ada kolom baru → update `app/core/migrations.py` terlebih dahulu.
 
-Jika ada kolom baru di `models.py`, **wajib** tambahkan migrasi di `app/core/migrations.py` sebelum deploy.
+### 🧪 LANGKAH 3 — Final Test Lokal
+```powershell
+python -m pytest tests/ -v
+```
+Deploy hanya boleh dilanjutkan jika **semua test passed**.
 
-### 🏗️ LANGKAH 3: Build Image Docker Baru
-
+### 📦 LANGKAH 4 — Push Kode ke Server
+Minta user menjalankan di server (sesuaikan dengan metode deploy yang digunakan):
 ```bash
-# Di direktori source/ di server (via SSH atau lokal jika registry dipakai)
+# Jika menggunakan git pull di server
+cd /path/to/paralife-ai/source
+git pull origin main
+
+# Build image baru
 docker compose build --pull
-```
 
-### 🚀 LANGKAH 4: Restart Container
-
-```bash
+# Restart container
 docker compose up -d --force-recreate
 ```
 
-### ✅ LANGKAH 5: Verifikasi Health Check
-
+### ✅ LANGKAH 5 — Verifikasi Health Check
+Setelah container naik (tunggu ±20 detik), verifikasi:
 ```bash
-# Tunggu 20 detik lalu cek
 docker compose ps
-curl -s http://10.10.4.200:8380/health
+curl -s https://hub.alindra.my.id/health
 ```
+Respons yang diharapkan: `{"status": "ok"}` atau HTTP 200.
 
----
+### 📝 LANGKAH 6 — Buat Laporan Deploy & Update PATCH_NOTES.md (WAJIB)
 
-## Backup Otomatis via API
-
-Aplikasi memiliki endpoint backup bawaan. Gunakan ini untuk mengambil snapshot database sebelum perubahan besar:
-
-```bash
-# Dari lokal ke production (perlu session aktif)
-curl -X POST https://hub.alindra.my.id/api/backup/json \
-     -H "Cookie: paralife_ai_session=TOKEN" \
-     -o "backup-$(date +%Y%m%d).json"
-```
-
-Atau gunakan fitur backup di UI: **Settings → Backup → Export JSON / Export ZIP**.
-
----
-
-## Format Laporan Deployment (WAJIB)
-
-Setiap kali selesai melakukan deployment, buat laporan dengan format berikut:
+Buat laporan deploy dan tambahkan entri ke `.agents/PATCH_NOTES.md`:
 
 ```markdown
-# Laporan Deploy — {TANGGAL}
+## [YYYY-MM-DD] — Deploy ke Production
 
-## Ringkasan Perubahan
-- [Daftar fitur/bugfix yang di-deploy]
-
-## Status Backup
-- [ ] Backup production sebelum deploy: `backup-pre-deploy-{TANGGAL}.db`
-- [ ] Verifikasi backup dapat dibuka
-
-## Migrasi Database
-- [ ] Tidak ada perubahan schema / Ada migrasi: [deskripsi]
-
-## Hasil Health Check
-- URL: https://hub.alindra.my.id/health
-- Status: ✅ OK / ❌ GAGAL
-
-## Catatan
-- [Hal-hal penting yang perlu diingat]
+### 🚀 Deploy
+- Ringkasan perubahan yang di-deploy: [daftar]
+- Backup DB: `backup-pre-deploy-{TANGGAL}.db` ✅
+- Migrasi schema: Tidak ada / Ada — [deskripsi]
+- Test hasil lokal: XX/XX passed ✅
+- Health check production: ✅ OK / ❌ GAGAL
+- Catatan: [hal penting]
 ```
+
+---
+
+## Topologi Environment
+
+| Aspek | Lokal (Testing) | Production |
+|---|---|---|
+| **URL** | `http://127.0.0.1:8000` | `https://hub.alindra.my.id` |
+| **Database** | `source/data/paralife-ai.db` | Docker volume `paralife_ai_data` |
+| **Port** | `8000` | `10.10.4.200:8380` |
+| **Cookie** | `paralife_ai_session` | `paralife_ai_session` |
+| **Container** | ❌ Tidak ada | `paralife-ai` |
+
+> [!CAUTION]
+> Database lokal berisi **dummy/testing data**. JANGAN pernah menimpa database production dengan database lokal.
 
 ---
 
 ## Rollback Darurat
 
-Jika setelah deploy ada masalah kritis:
-
+Jika setelah deploy ada masalah kritis, minta user jalankan:
 ```bash
-# 1. Hentikan container baru
+# 1. Stop container
 docker compose down
 
-# 2. Restore database dari backup
+# 2. Restore backup
 docker exec paralife-ai cp /app/data/backup-pre-deploy-TANGGAL.db /app/data/paralife-ai.db
 
-# 3. Checkout ke versi kode sebelumnya
-git checkout HEAD~1
-
-# 4. Build & jalankan ulang
-docker compose build && docker compose up -d
+# 3. Kembali ke versi sebelumnya & rebuild
+git checkout HEAD~1 && docker compose build && docker compose up -d
 ```

@@ -5,24 +5,54 @@ description: Kontrak integrasi antara Paralife AI dan n8n webhook. Aktif ketika 
 
 # Skill: n8n Integration — Paralife AI
 
-## Daftar Webhook yang Terkonfigurasi
+## ⚡ PROSEDUR EKSEKUSI (Wajib Diikuti Urutan Ini)
 
-| Fungsi | Field DB | Webhook yang dipakai |
-|---|---|---|
-| Publish konten blog | `publish_content_webhook_url` | `https://n8n.alindra.my.id/webhook/management-blog` |
-| Upload gambar blog | `publish_image_webhook_url` | (sama dengan konten) |
-| AI Capture | `capture_webhook_url` | Dikonfigurasi via Settings UI |
-| AI Plan Day | `plan_webhook_url` | Dikonfigurasi via Settings UI |
+Setiap kali task melibatkan integrasi n8n atau webhook:
 
-> **Penting**: `publish_content_webhook_url` dan `publish_image_webhook_url` selalu disimpan dengan nilai yang sama saat user mengisi Webhook URL di Settings. Ini dikonfigurasi di `app/features/ai/router.py`.
+### LANGKAH 1 — Identifikasi Jenis Task
+- **Publish blog** → cek `app/features/notes/router.py` fungsi `publish_note()`
+- **Unpublish blog** → cek `app/features/notes/router.py` fungsi `unpublish_note()`
+- **Ubah konfigurasi webhook** → cek `app/features/ai/router.py` dan `app/core/schemas.py`
+- **AI capture/plan** → cek `app/features/ai/service.py`
+
+### LANGKAH 2 — Verifikasi Konfigurasi Webhook
+Pastikan kedua field ini selalu diisi bersamaan (sudah diperbaiki di router):
+```python
+row.publish_content_webhook_url = payload.ardnotes_blog_webhook_url.strip()
+row.publish_image_webhook_url   = payload.ardnotes_blog_webhook_url.strip()
+```
+
+### LANGKAH 3 — Test Integrasi
+Gunakan n8n UI → aktifkan listener webhook sebelum melakukan test publish dari aplikasi.
+- Batas timeout: `AI_TIMEOUT_SECONDS` (default 60 detik)
+- Pastikan gunakan **mode test** n8n, bukan production trigger
+
+### LANGKAH 4 — Update PATCH_NOTES.md (WAJIB)
+```markdown
+## [YYYY-MM-DD] — Nama Perubahan Integrasi
+
+### 🔧 Bugfix / 🏗️ Feature
+- Webhook: [URL yang terdampak]
+- Perubahan: [deskripsi]
+- File: `app/features/notes/router.py` atau `app/features/ai/router.py`
+```
 
 ---
 
-## Kontrak Request — Publish Blog
+## Daftar Webhook Aktif
 
-**Endpoint Backend**: `POST /api/notes/{id}/publish`
+| Fungsi | Field DB (`ai_settings`) | URL Aktif |
+|---|---|---|
+| Publish konten blog | `publish_content_webhook_url` | `https://n8n.alindra.my.id/webhook/management-blog` |
+| Upload gambar blog | `publish_image_webhook_url` | (selalu sama dengan konten) |
+| AI Capture | `capture_webhook_url` | Dikonfigurasi via Settings UI |
+| AI Plan Day | `plan_webhook_url` | Dikonfigurasi via Settings UI |
 
-**Payload yang dikirim ke n8n**:
+---
+
+## Kontrak Payload
+
+### Publish Blog
 ```json
 {
   "action": "publish",
@@ -36,11 +66,7 @@ description: Kontrak integrasi antara Paralife AI dan n8n webhook. Aktif ketika 
 }
 ```
 
-## Kontrak Request — Unpublish Blog
-
-**Endpoint Backend**: `POST /api/notes/{id}/unpublish`
-
-**Payload yang dikirim ke n8n**:
+### Unpublish Blog
 ```json
 {
   "action": "unpublish",
@@ -48,30 +74,3 @@ description: Kontrak integrasi antara Paralife AI dan n8n webhook. Aktif ketika 
   "image_filenames": ["1-judul-artikel-slug.jpg"]
 }
 ```
-
-## Kontrak Request — Upload Gambar Blog
-
-**Endpoint Backend**: `POST /api/notes/{id}/publish-images`
-
-Gambar dikirim sebagai multipart stream ke webhook:
-- Header: `X-Filename: {nama_file}`
-- Body: binary image content
-
----
-
-## Lokasi Kode Integrasi
-
-| Komponen | File |
-|---|---|
-| Simpan konfigurasi webhook | `app/features/ai/router.py` |
-| Logic publish/unpublish | `app/features/notes/router.py` |
-| Model settings | `app/models.py` → `AISettings` |
-| Schema input | `app/core/schemas.py` → `AISettingsPayload` |
-
----
-
-## Aturan Pengujian n8n
-
-- Gunakan **mode test** n8n (aktifkan webhook listener di UI n8n sebelum test).
-- Endpoint unpublish **tidak menghapus postingan dari WordPress** secara otomatis — n8n yang mengatur logika tersebut.
-- Batas timeout request ke n8n: `AI_TIMEOUT_SECONDS` (default 60 detik, dikonfigurasi via env).

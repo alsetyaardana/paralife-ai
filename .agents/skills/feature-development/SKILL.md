@@ -5,41 +5,24 @@ description: Panduan menambah fitur baru, membuat endpoint API, membuat router b
 
 # Skill: Feature Development — Paralife AI
 
-Skill ini aktif ketika task melibatkan penambahan fitur baru, pembuatan endpoint baru, atau perubahan logika bisnis pada proyek **Paralife AI**.
+## ⚡ PROSEDUR EKSEKUSI (Wajib Diikuti Urutan Ini)
 
-## Arsitektur Wajib
+Setiap kali task melibatkan penambahan fitur atau endpoint baru, eksekusi langkah-langkah berikut **secara otomatis tanpa menunggu instruksi tambahan**:
 
-Proyek ini menggunakan **Feature-Based Architecture**. Setiap domain bisnis diisolasi ke dalam folder masing-masing.
+### LANGKAH 1 — Pahami Scope
+- Baca `app/models.py` untuk memahami model yang relevan
+- Baca `app/core/schemas.py` untuk schema input yang sudah ada
+- Baca `app/features/{domain}/router.py` jika fitur masuk ke domain yang sudah ada
 
+### LANGKAH 2 — Buat/Update File Fitur
+Jika domain baru → buat folder `app/features/{nama}/` dengan:
 ```
-source/
-└── app/
-    ├── core/           ← Modul dasar (auth, config, db, schema, helpers)
-    ├── features/       ← Domain bisnis (SATU fitur = SATU folder)
-    │   ├── ai/
-    │   ├── ardfinance/
-    │   ├── ardspace/
-    │   ├── backup/
-    │   ├── files/
-    │   ├── notes/
-    │   ├── tools/
-    │   └── workspace/
-    ├── models.py       ← Satu-satunya sumber kebenaran schema DB
-    ├── main.py         ← Entry point (include_router saja, bukan logika)
-    └── cli.py          ← CLI admin
+__init__.py   (kosong)
+router.py     (APIRouter dengan endpoint)
+service.py    (opsional, jika logika bisnis kompleks)
 ```
 
-## SOP Membuat Fitur Baru
-
-### Langkah 1: Buat folder fitur
-```
-app/features/{nama_fitur}/
-    __init__.py
-    router.py       ← Endpoint HTTP (FastAPI APIRouter)
-    service.py      ← (Opsional) Logika bisnis kompleks
-```
-
-### Langkah 2: Struktur `router.py`
+Template `router.py`:
 ```python
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -55,27 +38,42 @@ def list_items(db: Session = Depends(get_db), _=Depends(require_session)):
     ...
 ```
 
-### Langkah 3: Daftarkan di `main.py`
+### LANGKAH 3 — Daftarkan Router di main.py
 ```python
 from app.features.nama_fitur.router import router as nama_fitur_router
 app.include_router(nama_fitur_router)
 ```
 
-### Langkah 4: Jika butuh schema baru
-Tambahkan di `app/core/schemas.py`:
-```python
-class NamaSchema(BaseModel):
-    field: str
-    ...
+### LANGKAH 4 — Jalankan Test Suite
+```powershell
+cd "C:\Users\Admin\Documents\Paralife AI\source"
+python -m pytest tests/ -v
+```
+Pastikan **semua test lama masih hijau** sebelum melanjutkan.
+
+### LANGKAH 5 — Tulis Test Baru (Wajib)
+Tambahkan minimal 1 test untuk endpoint utama fitur baru di `tests/`.
+
+### LANGKAH 6 — Update PATCH_NOTES.md (WAJIB, Jangan Dilewati)
+Tambahkan entri baru di `.agents/PATCH_NOTES.md`:
+```markdown
+## [YYYY-MM-DD] — Nama Fitur
+
+### 🏗️ Feature
+- Deskripsi fitur yang ditambahkan
+- File baru: `app/features/{nama}/router.py`
+- Endpoint baru: `GET/POST /api/...`
 ```
 
-### Langkah 5: Jika butuh serializer baru
-Tambahkan fungsi di `app/core/serializers.py`.
+---
 
-## Aturan Keras
+## Aturan Arsitektur
 
-- **DILARANG** menaruh logika SQL langsung di dalam `main.py`.
-- **DILARANG** membuat file baru di root `app/` kecuali `models.py`, `main.py`, `cli.py`.
-- **DILARANG** menginstal library pihak ketiga baru tanpa izin eksplisit Arsitek.
-- Semua model data **WAJIB** dideklarasikan di `app/models.py`.
-- Semua dependency injection auth menggunakan `Depends(require_session)`.
+| Aturan | Detail |
+|---|---|
+| Isolasi fitur | Jangan campur logika beda domain |
+| Models | Selalu di `app/models.py` — tidak boleh di tempat lain |
+| Schema | Selalu di `app/core/schemas.py` |
+| Serializer | Fungsi format dict di `app/core/serializers.py` |
+| main.py | Hanya `include_router()` — tidak ada logika bisnis |
+| Library baru | DILARANG tanpa izin eksplisit Arsitek |

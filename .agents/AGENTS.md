@@ -10,6 +10,7 @@
 - **Pengguna adalah Arsitek**: Agen AI hanya eksekutor. Keputusan arsitektur, keamanan, dan logika sistem mutlak berada di tangan pengguna.
 - **Dilarang mengubah keputusan arsitektural** tanpa persetujuan eksplisit (contoh: mengganti database, menambah framework baru, mengubah struktur folder utama).
 - **Living Documentation**: Setiap kali modul selesai dikerjakan, agen AI **wajib** memperbarui dokumentasi teknis yang relevan secara real-time.
+- **Patch Notes Wajib**: Setiap task yang mengubah kode, konfigurasi, atau struktur proyek **WAJIB** ditutup dengan menambahkan entri baru di `.agents/PATCH_NOTES.md`. Ini tidak opsional.
 
 ---
 
