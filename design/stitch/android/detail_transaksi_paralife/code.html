@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+
+<html class="light" lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Detail Transaksi - Personal OS</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container-lowest": "#ffffff",
+                    "primary": "#041627",
+                    "surface-bright": "#f7fafc",
+                    "secondary-container": "#d5e0f7",
+                    "error": "#ba1a1a",
+                    "secondary-fixed-dim": "#bcc7dd",
+                    "tertiary-fixed-dim": "#a2c9ff",
+                    "on-surface-variant": "#44474c",
+                    "surface-container-low": "#f1f4f6",
+                    "on-background": "#181c1e",
+                    "outline-variant": "#c4c6cd",
+                    "surface": "#f7fafc",
+                    "tertiary-fixed": "#d3e4ff",
+                    "inverse-primary": "#b7c8de",
+                    "inverse-surface": "#2d3133",
+                    "background": "#f7fafc",
+                    "secondary": "#545f72",
+                    "error-container": "#ffdad6",
+                    "tertiary-container": "#002b51",
+                    "on-tertiary": "#ffffff",
+                    "on-surface": "#181c1e",
+                    "on-primary-fixed": "#0b1d2d",
+                    "on-primary-container": "#8192a7",
+                    "surface-container-highest": "#e0e3e5",
+                    "primary-fixed": "#d2e4fb",
+                    "on-tertiary-fixed": "#001c38",
+                    "tertiary": "#00162e",
+                    "surface-dim": "#d7dadc",
+                    "on-secondary": "#ffffff",
+                    "secondary-fixed": "#d8e3fa",
+                    "primary-container": "#1a2b3c",
+                    "on-tertiary-container": "#5994da",
+                    "on-tertiary-fixed-variant": "#004881",
+                    "surface-tint": "#4f6073",
+                    "on-secondary-fixed": "#111c2c",
+                    "surface-container": "#ebeef0",
+                    "surface-variant": "#e0e3e5",
+                    "primary-fixed-dim": "#b7c8de",
+                    "on-primary-fixed-variant": "#38485a",
+                    "inverse-on-surface": "#eef1f3",
+                    "surface-container-high": "#e5e9eb",
+                    "outline": "#74777d",
+                    "on-secondary-container": "#586377",
+                    "on-secondary-fixed-variant": "#3c475a",
+                    "on-error": "#ffffff",
+                    "on-primary": "#ffffff",
+                    "on-error-container": "#93000a"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "container-padding": "20px",
+                    "gutter": "16px",
+                    "stack-lg": "24px",
+                    "base": "8px",
+                    "stack-sm": "4px",
+                    "stack-md": "12px"
+            },
+            "fontFamily": {
+                    "headline-md": ["Inter"],
+                    "label-caps": ["Inter"],
+                    "headline-md-mobile": ["Inter"],
+                    "display-lg": ["Inter"],
+                    "title-sm": ["Inter"],
+                    "body-md": ["Inter"],
+                    "label-sm": ["Inter"],
+                    "body-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                    "headline-md-mobile": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "display-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "title-sm": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+                    "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .receipt-gradient {
+            background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(0,0,0,0.02) 100%);
+        }
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface min-h-screen pb-32">
+<!-- Top AppBar -->
+<nav class="bg-background dark:bg-on-background w-full sticky top-0 z-50 flex items-center justify-between px-container-padding py-base w-full max-w-full">
+<div class="flex items-center gap-4">
+<button class="hover:bg-surface-container-low transition-colors p-2 rounded-full active:opacity-80 transition-opacity">
+<span class="material-symbols-outlined text-primary">arrow_back</span>
+</button>
+<h1 class="font-headline-md-mobile text-headline-md-mobile text-primary dark:text-primary-fixed">Detail Transaksi</h1>
+</div>
+<div class="flex gap-2">
+<button class="hover:bg-surface-container-low transition-colors p-2 rounded-full active:opacity-80 transition-opacity">
+<span class="material-symbols-outlined text-primary">share</span>
+</button>
+</div>
+</nav>
+<main class="px-container-padding pt-stack-lg flex flex-col gap-stack-lg max-w-xl mx-auto">
+<!-- Transaction Summary Header -->
+<div class="flex flex-col items-center justify-center py-stack-lg border-b border-outline-variant">
+<span class="font-label-sm text-label-sm text-on-surface-variant mb-base">Total Pengeluaran</span>
+<h2 class="font-display-lg text-display-lg text-primary tracking-tighter">Rp58.000</h2>
+<div class="mt-stack-md flex items-center gap-2 px-3 py-1 bg-error-container text-on-error-container rounded-full text-label-sm font-label-sm">
+<span class="material-symbols-outlined text-[16px]">trending_down</span>
+<span>Pengeluaran</span>
+</div>
+</div>
+<!-- Detail Cards Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-stack-md">
+<!-- Category & Account -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">restaurant</span>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Kategori</p>
+<p class="font-title-sm text-title-sm text-primary">Food &amp; Beverage</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">account_balance_wallet</span>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Akun</p>
+<p class="font-title-sm text-title-sm text-primary">BCA</p>
+</div>
+</div>
+<!-- Date & Project -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined">calendar_today</span>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Tanggal</p>
+<p class="font-title-sm text-title-sm text-primary">Kemarin, 23 Oct</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined">folder</span>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Proyek</p>
+<p class="font-title-sm text-title-sm text-on-surface-variant italic">Tidak ada relasi</p>
+</div>
+</div>
+</div>
+<!-- Note Section -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+<p class="font-label-sm text-label-sm text-on-surface-variant mb-2">Catatan</p>
+<p class="font-body-lg text-body-lg text-primary">Starbucks Coffee - Caramel Macchiato Venti</p>
+</div>
+<!-- Photo Upload / Receipt -->
+<div class="bg-surface-container-lowest border border-dashed border-outline-variant rounded-xl p-8 flex flex-col items-center justify-center text-center gap-base receipt-gradient transition-all hover:border-primary group cursor-pointer" onclick="document.getElementById('fileInput').click()">
+<input accept="image/*" class="hidden" id="fileInput" type="file"/>
+<div class="w-14 h-14 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-[32px]">add_a_photo</span>
+</div>
+<div>
+<p class="font-title-sm text-title-sm text-primary">Unggah Struk</p>
+<p class="font-body-md text-body-md text-on-surface-variant">Ambil foto atau pilih dari galeri</p>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex gap-4 mt-stack-lg">
+<button class="flex-1 h-12 rounded-lg bg-surface-container-high text-error font-title-sm text-title-sm flex items-center justify-center gap-2 active:scale-95 transition-transform" id="deleteBtn">
+<span class="material-symbols-outlined">delete</span>
+                Hapus
+            </button>
+<button class="flex-1 h-12 rounded-lg bg-primary text-white font-title-sm text-title-sm flex items-center justify-center gap-2 active:scale-95 transition-transform">
+<span class="material-symbols-outlined">edit</span>
+                Edit
+            </button>
+</div>
+</main>
+<!-- Bottom Navigation (Shared Component) -->
+<nav class="fixed bottom-0 w-full z-50 h-16 rounded-t-xl bg-surface dark:bg-inverse-surface border-t border-outline-variant shadow-sm flex justify-around items-center px-base pb-safe">
+<div class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all active:scale-90 duration-200">
+<span class="material-symbols-outlined">calendar_today</span>
+<span class="font-label-sm text-label-sm">Today</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all active:scale-90 duration-200">
+<span class="material-symbols-outlined">add_circle</span>
+<span class="font-label-sm text-label-sm">Capture</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all active:scale-90 duration-200">
+<span class="material-symbols-outlined">check_circle</span>
+<span class="font-label-sm text-label-sm">Tasks</span>
+</div>
+<!-- Active Nav: Finance -->
+<div class="flex flex-col items-center justify-center bg-secondary-container text-on-secondary-container rounded-full px-4 py-1 active:scale-90 transition-all duration-200">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">payments</span>
+<span class="font-label-sm text-label-sm">Finance</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all active:scale-90 duration-200">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-label-sm text-label-sm">More</span>
+</div>
+</nav>
+<!-- Confirmation Dialog Overlay -->
+<div class="fixed inset-0 z-[100] modal-overlay hidden flex items-center justify-center p-container-padding" id="deleteModal">
+<div class="bg-white rounded-2xl w-full max-w-sm p-stack-lg shadow-xl scale-90 transition-all duration-300 transform opacity-0" id="modalContent">
+<div class="w-12 h-12 bg-error-container text-error rounded-full flex items-center justify-center mb-stack-md">
+<span class="material-symbols-outlined">warning</span>
+</div>
+<h3 class="font-headline-md-mobile text-headline-md-mobile text-primary mb-base">Hapus Transaksi?</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-stack-lg">
+                Tindakan ini tidak dapat dibatalkan. Data transaksi sebesar <span class="font-bold text-primary">Rp58.000</span> akan dihapus selamanya.
+            </p>
+<div class="flex flex-col gap-2">
+<button class="w-full h-12 rounded-lg bg-error text-white font-title-sm text-title-sm active:scale-95 transition-transform" id="confirmDelete">
+                    Hapus Sekarang
+                </button>
+<button class="w-full h-12 rounded-lg bg-surface-container-low text-primary font-title-sm text-title-sm active:scale-95 transition-transform" id="cancelDelete">
+                    Batal
+                </button>
+</div>
+</div>
+</div>
+<script>
+        // Modal Logic
+        const deleteBtn = document.getElementById('deleteBtn');
+        const deleteModal = document.getElementById('deleteModal');
+        const modalContent = document.getElementById('modalContent');
+        const cancelDelete = document.getElementById('cancelDelete');
+        const confirmDelete = document.getElementById('confirmDelete');
+
+        const openModal = () => {
+            deleteModal.classList.remove('hidden');
+            deleteModal.classList.add('flex');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-90', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        };
+
+        const closeModal = () => {
+            modalContent.classList.add('scale-90', 'opacity-0');
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            setTimeout(() => {
+                deleteModal.classList.add('hidden');
+                deleteModal.classList.remove('flex');
+            }, 300);
+        };
+
+        deleteBtn.addEventListener('click', openModal);
+        cancelDelete.addEventListener('click', closeModal);
+        deleteModal.addEventListener('click', (e) => {
+            if (e.target === deleteModal) closeModal();
+        });
+
+        confirmDelete.addEventListener('click', () => {
+            // Add visual feedback before closing
+            confirmDelete.innerHTML = `<span class="material-symbols-outlined animate-spin">refresh</span>`;
+            setTimeout(() => {
+                alert('Transaksi berhasil dihapus');
+                closeModal();
+                confirmDelete.innerHTML = "Hapus Sekarang";
+            }, 1000);
+        });
+
+        // Simple haptic feedback simulation
+        const buttons = document.querySelectorAll('button');
+        buttons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (window.navigator.vibrate) {
+                    window.navigator.vibrate(10);
+                }
+            });
+        });
+    </script>
+</body></html>

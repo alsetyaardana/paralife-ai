@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+
+<html class="light" lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Perencana Harian - Personal OS</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container-lowest": "#ffffff",
+                    "primary": "#041627",
+                    "surface-bright": "#f7fafc",
+                    "secondary-container": "#d5e0f7",
+                    "error": "#ba1a1a",
+                    "secondary-fixed-dim": "#bcc7dd",
+                    "tertiary-fixed-dim": "#a2c9ff",
+                    "on-surface-variant": "#44474c",
+                    "surface-container-low": "#f1f4f6",
+                    "on-background": "#181c1e",
+                    "outline-variant": "#c4c6cd",
+                    "surface": "#f7fafc",
+                    "tertiary-fixed": "#d3e4ff",
+                    "inverse-primary": "#b7c8de",
+                    "inverse-surface": "#2d3133",
+                    "background": "#f7fafc",
+                    "secondary": "#545f72",
+                    "error-container": "#ffdad6",
+                    "tertiary-container": "#002b51",
+                    "on-tertiary": "#ffffff",
+                    "on-surface": "#181c1e",
+                    "on-primary-fixed": "#0b1d2d",
+                    "on-primary-container": "#8192a7",
+                    "surface-container-highest": "#e0e3e5",
+                    "primary-fixed": "#d2e4fb",
+                    "on-tertiary-fixed": "#001c38",
+                    "tertiary": "#00162e",
+                    "surface-dim": "#d7dadc",
+                    "on-secondary": "#ffffff",
+                    "secondary-fixed": "#d8e3fa",
+                    "primary-container": "#1a2b3c",
+                    "on-tertiary-container": "#5994da",
+                    "on-tertiary-fixed-variant": "#004881",
+                    "surface-tint": "#4f6073",
+                    "on-secondary-fixed": "#111c2c",
+                    "surface-container": "#ebeef0",
+                    "surface-variant": "#e0e3e5",
+                    "primary-fixed-dim": "#b7c8de",
+                    "on-primary-fixed-variant": "#38485a",
+                    "inverse-on-surface": "#eef1f3",
+                    "surface-container-high": "#e5e9eb",
+                    "outline": "#74777d",
+                    "on-secondary-container": "#586377",
+                    "on-secondary-fixed-variant": "#3c475a",
+                    "on-error": "#ffffff",
+                    "on-primary": "#ffffff",
+                    "on-error-container": "#93000a"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "container-padding": "20px",
+                    "gutter": "16px",
+                    "stack-lg": "24px",
+                    "base": "8px",
+                    "stack-sm": "4px",
+                    "stack-md": "12px"
+            },
+            "fontFamily": {
+                    "headline-md": ["Inter"],
+                    "label-caps": ["Inter"],
+                    "headline-md-mobile": ["Inter"],
+                    "display-lg": ["Inter"],
+                    "title-sm": ["Inter"],
+                    "body-md": ["Inter"],
+                    "label-sm": ["Inter"],
+                    "body-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                    "headline-md-mobile": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "display-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "title-sm": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+                    "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        .time-slot {
+            height: 80px;
+            position: relative;
+        }
+        .time-slot::after {
+            content: '';
+            position: absolute;
+            left: 60px;
+            right: 0;
+            bottom: 0;
+            height: 1px;
+            background-color: #E2E8F0;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface">
+<!-- Top App Bar -->
+<header class="bg-background dark:bg-on-background w-full sticky top-0 z-50 flex items-center justify-between px-container-padding py-base">
+<div class="flex items-center gap-stack-md">
+<div class="w-10 h-10 rounded-full overflow-hidden border border-outline-variant">
+<img class="w-full h-full object-cover" data-alt="A professional headshot of a young Indonesian creative professional, clean studio lighting, soft neutral background, wearing a minimalist navy blue blazer, sharp focus, executive aesthetic, light-mode friendly." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDmP2e1ivExOnryXKWXYgFH9dE1xq0_OgKOpsrCEJcUNaLJ7k-oSqIlmciMoj3q-rvYASz7W38mmUnKX5ch8xHeWVRbLyAL6tyjwIl1XHdgO1mNSMm5g5uwFQHbup8FE2gkY6zCswF6iuw9LD3dvjw_WXpWPVyY8dNJUO9LB5Bh_xCtb7XJO2Lx6LkwCNU7CUfKp3gyOzFkZqISN4TduDYEZqlvBRIfj4SBm2bBdeqkV1GiqZlhnF45"/>
+</div>
+<h1 class="font-headline-md-mobile text-headline-md-mobile text-primary dark:text-primary-fixed">Hari Ini, 24 Okt</h1>
+</div>
+<button class="material-symbols-outlined text-primary p-2 hover:bg-surface-container-low transition-colors rounded-full">settings</button>
+</header>
+<main class="pb-32">
+<!-- Date Selector -->
+<section class="px-container-padding py-stack-md bg-background">
+<div class="flex justify-between items-center mb-stack-md">
+<h2 class="font-title-sm text-title-sm text-primary">Oktober 2024</h2>
+<div class="flex gap-2">
+<button class="p-1 hover:bg-surface-container rounded-full transition-colors">
+<span class="material-symbols-outlined">chevron_left</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-full transition-colors">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</div>
+</div>
+<div class="flex justify-between">
+<!-- Date Chips -->
+<div class="flex flex-col items-center gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sen</span>
+<button class="w-10 h-10 flex items-center justify-center rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container">21</button>
+</div>
+<div class="flex flex-col items-center gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sel</span>
+<button class="w-10 h-10 flex items-center justify-center rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container">22</button>
+</div>
+<div class="flex flex-col items-center gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Rab</span>
+<button class="w-10 h-10 flex items-center justify-center rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container">23</button>
+</div>
+<div class="flex flex-col items-center gap-1">
+<span class="font-label-sm text-label-sm text-primary">Kam</span>
+<button class="w-10 h-10 flex items-center justify-center rounded-lg font-body-md text-body-md bg-primary text-on-primary shadow-sm">24</button>
+</div>
+<div class="flex flex-col items-center gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Jum</span>
+<button class="w-10 h-10 flex items-center justify-center rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container">25</button>
+</div>
+<div class="flex flex-col items-center gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sab</span>
+<button class="w-10 h-10 flex items-center justify-center rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container">26</button>
+</div>
+<div class="flex flex-col items-center gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Min</span>
+<button class="w-10 h-10 flex items-center justify-center rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container">27</button>
+</div>
+</div>
+</section>
+<!-- Timeline Section -->
+<section class="mt-stack-lg px-container-padding">
+<div class="relative bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<!-- Vertical Timeline -->
+<div class="py-4">
+<!-- 08:00 -->
+<div class="time-slot flex">
+<div class="w-[60px] pr-4 text-right">
+<span class="font-label-sm text-label-sm text-on-surface-variant">08:00</span>
+</div>
+<div class="flex-1 relative pr-4">
+<!-- Activity Card -->
+<div class="absolute inset-x-0 top-1 bottom-1 mx-2 bg-secondary-container text-on-secondary-container rounded-lg p-3 border-l-4 border-primary shadow-sm flex flex-col justify-between">
+<div>
+<h3 class="font-title-sm text-[14px] leading-tight font-bold">Deep Work: Desain UI</h3>
+<p class="font-label-sm text-[12px] opacity-80">Projek Dashboard</p>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-[10px] font-bold uppercase tracking-wider">08:00 - 10:00</span>
+<span class="material-symbols-outlined text-[18px]">lock</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 09:00 -->
+<div class="time-slot flex">
+<div class="w-[60px] pr-4 text-right">
+<span class="font-label-sm text-label-sm text-on-surface-variant">09:00</span>
+</div>
+<div class="flex-1"></div>
+</div>
+<!-- 10:00 - Conflict Indicator -->
+<div class="time-slot flex">
+<div class="w-[60px] pr-4 text-right">
+<span class="font-label-sm text-label-sm text-on-surface-variant">10:00</span>
+</div>
+<div class="flex-1 relative pr-4">
+<!-- Conflicting Item 1 -->
+<div class="absolute inset-x-0 top-1 h-[40px] mx-2 bg-surface border border-error text-error rounded-lg p-2 flex items-center gap-2 z-10">
+<span class="material-symbols-outlined text-[16px]">warning</span>
+<span class="font-label-sm font-bold truncate">Meeting Vendor</span>
+<span class="text-[10px] ml-auto">10:00 - 10:30</span>
+</div>
+<!-- Conflicting Item 2 -->
+<div class="absolute inset-x-0 top-6 h-[50px] mx-4 bg-error-container text-on-error-container rounded-lg p-2 border-l-4 border-error shadow-md z-20 flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-label-sm font-bold">Sinkronisasi Tim Intern</span>
+<button class="bg-error text-on-error rounded px-2 py-0.5 text-[10px]">Tunda</button>
+</div>
+<span class="text-[10px] font-medium italic">Konflik Jadwal</span>
+</div>
+</div>
+</div>
+<!-- 11:00 -->
+<div class="time-slot flex">
+<div class="w-[60px] pr-4 text-right">
+<span class="font-label-sm text-label-sm text-on-surface-variant">11:00</span>
+</div>
+<div class="flex-1 relative pr-4">
+<div class="absolute inset-x-0 top-1 bottom-1 mx-2 bg-tertiary-fixed text-on-tertiary-fixed-variant rounded-lg p-3 border-l-4 border-on-tertiary-fixed-variant shadow-sm">
+<h3 class="font-title-sm text-[14px] leading-tight font-bold">Review Portofolio</h3>
+<p class="font-label-sm text-[12px] opacity-80">11:00 - 12:00</p>
+</div>
+</div>
+</div>
+<!-- 12:00 -->
+<div class="time-slot flex">
+<div class="w-[60px] pr-4 text-right">
+<span class="font-label-sm text-label-sm text-on-surface-variant">12:00</span>
+</div>
+<div class="flex-1 flex items-center px-4">
+<div class="w-full h-[1px] bg-outline-variant flex items-center justify-center">
+<span class="bg-surface px-3 text-[10px] font-bold text-outline uppercase tracking-widest">Istirahat</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Unscheduled Items (Backlog) -->
+<section class="mt-stack-lg px-container-padding">
+<div class="flex items-center justify-between mb-stack-md">
+<h2 class="font-title-sm text-title-sm text-primary flex items-center gap-2">
+<span class="material-symbols-outlined">inventory_2</span>
+                    Belum Terjadwal
+                </h2>
+<span class="bg-surface-container-high px-2 py-0.5 rounded-full text-[10px] font-bold text-on-surface-variant">3 Item</span>
+</div>
+<div class="space-y-stack-md">
+<!-- Backlog Card 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex items-center justify-between hover:shadow-sm transition-shadow">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">mail</span>
+</div>
+<div>
+<h4 class="font-body-md font-semibold text-primary">Balas Email Klien</h4>
+<p class="text-[12px] text-on-surface-variant">Estimasi: 15 Menit</p>
+</div>
+</div>
+<button class="flex items-center gap-1 bg-primary text-on-primary px-3 py-1.5 rounded-lg text-label-sm font-bold transition-transform active:scale-95">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+                        Atur
+                    </button>
+</div>
+<!-- Backlog Card 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex items-center justify-between hover:shadow-sm transition-shadow">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">payments</span>
+</div>
+<div>
+<h4 class="font-body-md font-semibold text-primary">Bayar Tagihan Listrik</h4>
+<p class="text-[12px] text-on-surface-variant">Prioritas Tinggi</p>
+</div>
+</div>
+<button class="flex items-center gap-1 bg-primary text-on-primary px-3 py-1.5 rounded-lg text-label-sm font-bold transition-transform active:scale-95">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+                        Atur
+                    </button>
+</div>
+<!-- Backlog Card 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex items-center justify-between hover:shadow-sm transition-shadow">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">fitness_center</span>
+</div>
+<div>
+<h4 class="font-body-md font-semibold text-primary">Olahraga Sore</h4>
+<p class="text-[12px] text-on-surface-variant">Estimasi: 45 Menit</p>
+</div>
+</div>
+<button class="flex items-center gap-1 bg-primary text-on-primary px-3 py-1.5 rounded-lg text-label-sm font-bold transition-transform active:scale-95">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+                        Atur
+                    </button>
+</div>
+</div>
+</section>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 w-full z-50 h-16 rounded-t-xl bg-surface dark:bg-inverse-surface border-t border-outline-variant shadow-sm flex justify-around items-center px-base pb-safe">
+<button class="flex flex-col items-center justify-center bg-secondary-container text-on-secondary-container rounded-full px-4 py-1 transition-transform active:scale-90 duration-200">
+<span class="material-symbols-outlined">calendar_today</span>
+<span class="font-label-sm text-label-sm">Today</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all active:scale-90 duration-200">
+<span class="material-symbols-outlined">add_circle</span>
+<span class="font-label-sm text-label-sm">Capture</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all active:scale-90 duration-200">
+<span class="material-symbols-outlined">check_circle</span>
+<span class="font-label-sm text-label-sm">Tasks</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all active:scale-90 duration-200">
+<span class="material-symbols-outlined">payments</span>
+<span class="font-label-sm text-label-sm">Finance</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all active:scale-90 duration-200">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-label-sm text-label-sm">More</span>
+</button>
+</nav>
+<!-- Floating Action Button (Contextual for Home/Planner) -->
+<button class="fixed right-6 bottom-24 w-14 h-14 bg-primary text-on-primary rounded-full shadow-lg flex items-center justify-center transition-transform active:scale-90 z-40">
+<span class="material-symbols-outlined text-[32px]">add</span>
+</button>
+<script>
+        // Simple Micro-interaction for date selection
+        const dateButtons = document.querySelectorAll('.flex.justify-between button');
+        dateButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                dateButtons.forEach(b => {
+                    b.classList.remove('bg-primary', 'text-on-primary');
+                    b.classList.add('text-on-surface-variant');
+                });
+                btn.classList.add('bg-primary', 'text-on-primary');
+                btn.classList.remove('text-on-surface-variant');
+            });
+        });
+
+        // Current time indicator logic
+        function createTimeIndicator() {
+            const timeline = document.querySelector('.relative.bg-surface-container-lowest');
+            const indicator = document.createElement('div');
+            indicator.className = 'absolute left-0 right-0 h-[2px] bg-error z-30 flex items-center pointer-events-none';
+            indicator.innerHTML = '<div class="w-2 h-2 rounded-full bg-error -ml-1"></div>';
+            
+            // Simulating position for 10:45 AM for demo purposes
+            // In a real app, this would be calculated: ((currentHour - startHour) * 80) + ((currentMinute/60) * 80) + padding
+            const demoHour = 10;
+            const demoMin = 45;
+            const startHour = 8;
+            const topPos = ((demoHour - startHour) * 80) + ((demoMin / 60) * 80) + 16;
+            
+            indicator.style.top = topPos + 'px';
+            timeline.appendChild(indicator);
+        }
+
+        window.onload = createTimeIndicator;
+    </script>
+</body></html>

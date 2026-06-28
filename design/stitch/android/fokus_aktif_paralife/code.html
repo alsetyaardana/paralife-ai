@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+
+<html class="light" lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-lowest": "#ffffff",
+                        "primary": "#041627",
+                        "surface-bright": "#f7fafc",
+                        "secondary-container": "#d5e0f7",
+                        "error": "#ba1a1a",
+                        "secondary-fixed-dim": "#bcc7dd",
+                        "tertiary-fixed-dim": "#a2c9ff",
+                        "on-surface-variant": "#44474c",
+                        "surface-container-low": "#f1f4f6",
+                        "on-background": "#181c1e",
+                        "outline-variant": "#c4c6cd",
+                        "surface": "#f7fafc",
+                        "tertiary-fixed": "#d3e4ff",
+                        "inverse-primary": "#b7c8de",
+                        "inverse-surface": "#2d3133",
+                        "background": "#f7fafc",
+                        "secondary": "#545f72",
+                        "error-container": "#ffdad6",
+                        "tertiary-container": "#002b51",
+                        "on-tertiary": "#ffffff",
+                        "on-surface": "#181c1e",
+                        "on-primary-fixed": "#0b1d2d",
+                        "on-primary-container": "#8192a7",
+                        "surface-container-highest": "#e0e3e5",
+                        "primary-fixed": "#d2e4fb",
+                        "on-tertiary-fixed": "#001c38",
+                        "tertiary": "#00162e",
+                        "surface-dim": "#d7dadc",
+                        "on-secondary": "#ffffff",
+                        "secondary-fixed": "#d8e3fa",
+                        "primary-container": "#1a2b3c",
+                        "on-tertiary-container": "#5994da",
+                        "on-tertiary-fixed-variant": "#004881",
+                        "surface-tint": "#4f6073",
+                        "on-secondary-fixed": "#111c2c",
+                        "surface-container": "#ebeef0",
+                        "surface-variant": "#e0e3e5",
+                        "primary-fixed-dim": "#b7c8de",
+                        "on-primary-fixed-variant": "#38485a",
+                        "inverse-on-surface": "#eef1f3",
+                        "surface-container-high": "#e5e9eb",
+                        "outline": "#74777d",
+                        "on-secondary-container": "#586377",
+                        "on-secondary-fixed-variant": "#3c475a",
+                        "on-error": "#ffffff",
+                        "on-primary": "#ffffff",
+                        "on-error-container": "#93000a"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "container-padding": "20px",
+                        "gutter": "16px",
+                        "stack-lg": "24px",
+                        "base": "8px",
+                        "stack-sm": "4px",
+                        "stack-md": "12px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "label-caps": ["Inter"],
+                        "headline-md-mobile": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "title-sm": ["Inter"],
+                        "body-md": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "body-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                        "headline-md-mobile": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "display-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "title-sm": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                        "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            line-height: 1;
+            text-transform: none;
+            letter-spacing: normal;
+            word-wrap: normal;
+            white-space: nowrap;
+            direction: ltr;
+        }
+        .timer-glow {
+            box-shadow: 0 0 40px rgba(4, 22, 39, 0.05);
+        }
+        .progress-ring {
+            transition: stroke-dashoffset 0.35s;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen flex flex-col items-center">
+<!-- TopAppBar -->
+<header class="bg-background w-full sticky top-0 z-50 flex items-center justify-between px-container-padding py-base max-w-full">
+<div class="flex items-center gap-base">
+<span class="material-symbols-outlined text-primary" data-icon="timer">timer</span>
+<h1 class="font-headline-md-mobile text-headline-md-mobile text-primary">Sesi Fokus</h1>
+</div>
+<div class="flex items-center gap-stack-md">
+<button class="material-symbols-outlined text-on-surface-variant hover:bg-surface-container-low transition-colors p-2 rounded-full" data-icon="settings">settings</button>
+</div>
+</header>
+<main class="flex-1 w-full max-w-md px-container-padding py-stack-lg flex flex-col items-center space-y-stack-lg">
+<!-- Task Header -->
+<div class="w-full text-center space-y-stack-sm">
+<p class="font-label-caps text-label-caps text-on-secondary-container bg-secondary-container px-3 py-1 rounded-full inline-block">SEDANG BERJALAN</p>
+<h2 class="font-headline-md text-headline-md text-primary mt-2">Review Laporan Finansial</h2>
+<div class="flex items-center justify-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]" data-icon="schedule">schedule</span>
+<span class="font-body-md text-body-md">Target: 45 Menit</span>
+</div>
+</div>
+<!-- Timer Circle -->
+<div class="relative flex items-center justify-center w-64 h-64 md:w-80 md:h-80">
+<svg class="w-full h-full">
+<circle class="text-surface-container-highest stroke-current" cx="50%" cy="50%" fill="transparent" r="48%" stroke-width="8"></circle>
+<circle class="text-primary stroke-current progress-ring" cx="50%" cy="50%" fill="transparent" r="48%" stroke-linecap="round" stroke-width="8" style="stroke-dasharray: 603; stroke-dashoffset: 325;"></circle>
+</svg>
+<div class="absolute flex flex-col items-center">
+<span class="font-display-lg text-[64px] leading-none tracking-tighter text-primary font-extrabold" id="timer-display">24:15</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest mt-2">Menit Tersisa</span>
+</div>
+</div>
+<!-- Action Controls -->
+<div class="w-full grid grid-cols-2 gap-gutter">
+<!-- Main Actions -->
+<button class="col-span-1 bg-surface-container-low text-primary h-14 rounded-xl font-title-sm text-title-sm flex items-center justify-center gap-2 border border-outline-variant hover:bg-surface-container-high active:scale-95 transition-all" id="btn-pause">
+<span class="material-symbols-outlined" data-icon="pause">pause</span>
+                Jeda
+            </button>
+<button class="col-span-1 bg-primary text-on-primary h-14 rounded-xl font-title-sm text-title-sm flex items-center justify-center gap-2 hover:opacity-90 active:scale-95 transition-all" id="btn-finish">
+<span class="material-symbols-outlined" data-icon="check_circle">check_circle</span>
+                Selesai
+            </button>
+<!-- Secondary Actions -->
+<button class="col-span-2 text-error h-12 rounded-xl font-body-md text-body-md flex items-center justify-center gap-2 hover:bg-error-container/20 transition-colors">
+<span class="material-symbols-outlined text-[20px]" data-icon="cancel">cancel</span>
+                Batalkan Sesi
+            </button>
+</div>
+<!-- Session Summary Card (Initially visible as per prompt, but can be toggled) -->
+<div class="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-stack-md mt-auto">
+<div class="flex items-center justify-between border-b border-outline-variant pb-2">
+<h3 class="font-title-sm text-title-sm text-primary">Ringkasan Sesi</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant">24 Okt 2023</span>
+</div>
+<div class="grid grid-cols-3 gap-stack-sm text-center">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Durasi</span>
+<span class="font-title-sm text-title-sm text-primary">20m 45s</span>
+</div>
+<div class="flex flex-col border-x border-outline-variant">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Efisiensi</span>
+<span class="font-title-sm text-title-sm text-primary">92%</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Gangguan</span>
+<span class="font-title-sm text-title-sm text-primary">0</span>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-lg p-3 flex items-start gap-3">
+<span class="material-symbols-outlined text-primary-container" data-icon="insights">insights</span>
+<p class="font-body-md text-body-md text-on-surface-variant">Anda 15% lebih cepat dibanding rata-rata review laporan sebelumnya. Pertahankan fokus!</p>
+</div>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 w-full z-50 h-16 rounded-t-xl bg-surface border-t border-outline-variant shadow-sm flex justify-around items-center px-base pb-safe">
+<button class="flex flex-col items-center justify-center bg-secondary-container text-on-secondary-container rounded-full px-4 py-1 active:scale-90 transition-transform duration-200">
+<span class="material-symbols-outlined" data-icon="calendar_today">calendar_today</span>
+<span class="font-label-sm text-label-sm">Today</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all active:scale-90 duration-200">
+<span class="material-symbols-outlined" data-icon="add_circle">add_circle</span>
+<span class="font-label-sm text-label-sm">Capture</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all active:scale-90 duration-200">
+<span class="material-symbols-outlined" data-icon="check_circle">check_circle</span>
+<span class="font-label-sm text-label-sm">Tasks</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all active:scale-90 duration-200">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+<span class="font-label-sm text-label-sm">Finance</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all active:scale-90 duration-200">
+<span class="material-symbols-outlined" data-icon="more_horiz">more_horiz</span>
+<span class="font-label-sm text-label-sm">More</span>
+</button>
+</nav>
+<script>
+        // Simple Interaction logic
+        const btnPause = document.getElementById('btn-pause');
+        const timerDisplay = document.getElementById('timer-display');
+        const progressRing = document.querySelector('.progress-ring');
+        let isPaused = false;
+        let timeLeft = 24 * 60 + 15; // 24:15 in seconds
+
+        btnPause.addEventListener('click', () => {
+            isPaused = !isPaused;
+            btnPause.innerHTML = isPaused ? 
+                `<span class="material-symbols-outlined" data-icon="play_arrow">play_arrow</span> Lanjutkan` : 
+                `<span class="material-symbols-outlined" data-icon="pause">pause</span> Jeda`;
+            
+            if(isPaused) {
+                btnPause.classList.add('bg-secondary-container');
+            } else {
+                btnPause.classList.remove('bg-secondary-container');
+            }
+        });
+
+        // Basic timer simulation for visual effect
+        setInterval(() => {
+            if (!isPaused && timeLeft > 0) {
+                timeLeft--;
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                timerDisplay.innerText = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                
+                // Update progress ring offset
+                const total = 45 * 60;
+                const progress = timeLeft / total;
+                const dashoffset = 603 * (1 - progress);
+                progressRing.style.strokeDashoffset = dashoffset;
+            }
+        }, 1000);
+
+        // Micro-interaction for buttons
+        document.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('touchstart', function() {
+                this.classList.add('opacity-70');
+            });
+            btn.addEventListener('touchend', function() {
+                this.classList.remove('opacity-70');
+            });
+        });
+    </script>
+</body></html>

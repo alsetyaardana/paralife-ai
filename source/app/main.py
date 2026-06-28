@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
+from pydantic import BaseModel
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -216,6 +217,46 @@ def bootstrap(auth: AuthContext = Depends(get_auth_context), db: Session = Depen
         },
         "settings": {"timezone": settings.timezone, "max_upload_bytes": settings.max_upload_bytes},
     }
+
+class _LoginPayload(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/api/login")
+def api_login(payload: _LoginPayload, request: Request, db: Session = Depends(get_db)):
+    ip = client_ip(request)
+    if login_is_rate_limited(db, ip):
+        raise HTTPException(status_code=429, detail="Terlalu banyak percobaan.")
+    user = db.scalar(select(User).where(User.username == payload.username))
+    ok = bool(user and user.is_active and verify_password(payload.password, user.password_hash))
+    record_login_attempt(db, ip, ok)
+    if not ok:
+        raise HTTPException(status_code=401, detail="Username atau password salah.")
+    token, session = create_session(db, user, request)
+    response = JSONResponse({
+        "csrf_token": session.csrf_token,
+        "user": {"id": user.id, "username": user.username},
+    })
+    response.set_cookie(
+        settings.cookie_name,
+        token,
+        max_age=settings.session_days * 86400,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax",
+        path="/",
+    )
+    return response
+
+
+@app.post("/api/logout")
+def api_logout(request: Request, db: Session = Depends(get_db)):
+    destroy_session(db, request.cookies.get(settings.cookie_name))
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(settings.cookie_name, path="/")
+    return response
+
 
 app.include_router(tools_router)
 app.include_router(backup_router)

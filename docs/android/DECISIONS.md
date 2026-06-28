@@ -1,0 +1,95 @@
+# Architecture Decisions
+
+Decisions recorded here are owner-approved and binding for all future agents.
+Claims are marked: **[Confirmed]** / **[Proposed]** / **[Not Yet Verified]**
+
+---
+
+## Android client
+
+**[Confirmed] Native Kotlin + Jetpack Compose**
+No WebView, no React Native, no Flutter. The Android client is a native Compose app.
+
+**[Confirmed] Single-activity architecture**
+One `MainActivity`, Compose `NavHost` handles all screen transitions.
+
+---
+
+## Navigation
+
+**[Confirmed] Bottom navigation with five tabs**
+
+| Tab | Label | Domain |
+|-----|-------|--------|
+| 1 | Today | Command Day — daily schedule |
+| 2 | Capture | Quick Capture + AI Capture |
+| 3 | Tasks | Projects + Tasks (quadrant) |
+| 4 | Finance | Ardfinance |
+| 5 | More | Search, Focus Timer, Routines, Planner, Settings |
+
+Label text in English (matching Stitch HTML). Screen content in Indonesian (matching Stitch mockups).
+
+---
+
+## Authentication
+
+**[Confirmed] Cookie session + CSRF for Android MVP**
+Android will reuse the existing `paralife_ai_session` cookie (HttpOnly, 14-day TTL) via `OkHttp CookieJar`. CSRF token is obtained from `/api/bootstrap` and sent as `X-CSRF-Token` header on all mutating requests. No new auth mechanism will be introduced for MVP.
+
+Implementation deferred to M2.
+
+---
+
+## Data storage
+
+**[Confirmed] SQLite retained on backend**
+No migration to PostgreSQL or other database. SQLite with WAL mode to be enabled in M2.
+
+**[Confirmed] UTC storage, WIB display**
+All datetimes stored as naive UTC in the database. WIB (Asia/Jakarta, UTC+7) is applied in Android business logic for display and user-facing date defaults. The existing `utcnow()` helper on the backend is kept as-is.
+
+---
+
+## Finance domain
+
+**[Confirmed] Finance (Ardfinance) is a separate domain**
+Ardfinance has its own table prefix (`fin_accounts`, `fin_categories`, `fin_transactions`, `fin_budgets`), its own API router (`/api/finance/*`), and its own Android feature package (`feature/finance`).
+
+**[Confirmed] Optional cross-domain reference**
+A finance transaction may optionally reference a `related_project_id` from the workspace domain. This is a soft link — Ardfinance does not depend on workspace tables structurally.
+
+**[Proposed] Quick Expense as MVP Finance entry point**
+The first Finance screen interaction will be adding a transaction (Quick Expense). Full account/budget management is post-MVP.
+
+---
+
+## Focus Timer
+
+**[Confirmed] Timer state is local during session**
+The Focus Timer runs in local Android state (no polling, no server-side countdown). The timer value is not persisted to the backend while running.
+
+**[Confirmed] Completed sessions saved to backend**
+When the user completes or stops a focus session, the session record is saved to the backend. Interrupted app kills will lose the in-progress session — this is accepted behavior for MVP.
+
+**[Proposed] FocusSession history screen**
+A history view for past focus sessions will be added. Not in M1 scope. Design reference: `design/stitch/android/detail_fokus_paralife/`.
+
+---
+
+## Web vs Android roles
+
+**[Confirmed] Web is the full-management client**
+The web app (`source/`) handles all complex management operations: project creation, note editing, AI planning, playbooks, area management, settings. The web app is not being deprecated.
+
+**[Confirmed] Android is the daily-execution client**
+Android is optimised for speed-of-use: today's view, quick capture, Quick Expense, Focus Timer, routine check-in. Features requiring complex forms or bulk editing remain web-only in MVP.
+
+---
+
+## Design system
+
+**[Confirmed] Stitch "Tactical Calm" as the Android design system**
+All visual tokens (color, typography, spacing, shape) come from `design/stitch/android/tactical_calm/DESIGN.md`. The web app uses a different palette (blue/green accent) — this divergence is intentional.
+
+**[Proposed] Inter font via Google Fonts**
+Inter is specified in Stitch. Currently using `FontFamily.SansSerif` as a placeholder. Will be wired up via `GoogleFont.Provider` once `font_certs.xml` is added. Not a blocking gap for M2.

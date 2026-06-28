@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+
+<html class="light" lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Today - Personal OS</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .bento-card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .bento-card:active {
+            transform: scale(0.98);
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "background": "#f7fafc",
+                        "on-primary": "#ffffff",
+                        "inverse-surface": "#2d3133",
+                        "on-tertiary-container": "#5994da",
+                        "on-surface-variant": "#44474c",
+                        "surface-container-high": "#e5e9eb",
+                        "on-primary-fixed-variant": "#38485a",
+                        "on-tertiary": "#ffffff",
+                        "tertiary-container": "#002b51",
+                        "surface-container-lowest": "#ffffff",
+                        "secondary-fixed": "#d8e3fa",
+                        "outline": "#74777d",
+                        "inverse-primary": "#b7c8de",
+                        "secondary-container": "#d5e0f7",
+                        "error": "#ba1a1a",
+                        "on-primary-container": "#8192a7",
+                        "on-error-container": "#93000a",
+                        "surface": "#f7fafc",
+                        "primary-fixed": "#d2e4fb",
+                        "on-secondary": "#ffffff",
+                        "surface-tint": "#4f6073",
+                        "error-container": "#ffdad6",
+                        "surface-container-low": "#f1f4f6",
+                        "surface-container": "#ebeef0",
+                        "on-tertiary-fixed": "#001c38",
+                        "primary-fixed-dim": "#b7c8de",
+                        "surface-bright": "#f7fafc",
+                        "primary-container": "#1a2b3c",
+                        "inverse-on-surface": "#eef1f3",
+                        "outline-variant": "#c4c6cd",
+                        "tertiary-fixed": "#d3e4ff",
+                        "surface-container-highest": "#e0e3e5",
+                        "on-secondary-fixed-variant": "#3c475a",
+                        "on-background": "#181c1e",
+                        "on-primary-fixed": "#0b1d2d",
+                        "on-tertiary-fixed-variant": "#004881",
+                        "on-secondary-container": "#586377",
+                        "surface-variant": "#e0e3e5",
+                        "on-secondary-fixed": "#111c2c",
+                        "on-error": "#ffffff",
+                        "secondary-fixed-dim": "#bcc7dd",
+                        "primary": "#041627",
+                        "secondary": "#545f72",
+                        "surface-dim": "#d7dadc",
+                        "tertiary": "#00162e",
+                        "tertiary-fixed-dim": "#a2c9ff",
+                        "on-surface": "#181c1e"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "container-padding": "20px",
+                        "stack-lg": "24px",
+                        "base": "8px",
+                        "gutter": "16px",
+                        "stack-sm": "4px",
+                        "stack-md": "12px"
+                    },
+                    "fontFamily": {
+                        "display-lg": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "label-caps": ["Inter"],
+                        "headline-md-mobile": ["Inter"],
+                        "title-sm": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "body-md": ["Inter"],
+                        "body-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "display-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                        "headline-md-mobile": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "title-sm": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                        "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+                        "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background selection:bg-primary-fixed">
+<!-- Top App Bar -->
+<header class="w-full sticky top-0 z-50 bg-background dark:bg-on-background flex items-center justify-between px-container-padding py-base w-full max-w-full">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest overflow-hidden border border-outline-variant">
+<img class="w-full h-full object-cover" data-alt="Close-up professional headshot of a person with a friendly expression, captured with high-end studio lighting on a neutral grey background. The style is clean and corporate, reflecting a modern light-mode aesthetic with sharp focus and subtle skin textures." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDNu0XfBF1Ut9n0yTGbY_mGn429dQ_hLrFhpzv1S9qGDhhpS1tlBi1uINZztHKqASVqn3i2Z0Ld8QuxPG_bc1eOgIne5soer7gt2ryiW93T4Yhs_1q-xEhEJ9-rU45a2WtLJAM0GAfzKJ_qC7y-0c-t2F2dcXJqK6dKkWwCV6yeXp_V1jAazlW7eSHdH4qeLBgblskLEyBYWqsXodD6uHjKzPIcdxKSQNwfX1Y69-UsYifKk6pF0F1F"/>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Halo, Rian</span>
+<h1 class="font-headline-md-mobile text-headline-md-mobile text-primary font-bold">Today, 24 Oct</h1>
+</div>
+</div>
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-low transition-colors active:opacity-80">
+<span class="material-symbols-outlined text-primary">settings</span>
+</button>
+</header>
+<main class="px-container-padding pb-32 space-y-stack-lg mt-stack-md">
+<!-- Summary & Focus Session Indicator -->
+<section class="grid grid-cols-2 gap-stack-md">
+<div class="bento-card col-span-2 p-4 bg-primary-container text-on-primary border-none shadow-md relative overflow-hidden">
+<!-- Ambient Glow Effect -->
+<div class="absolute -top-12 -right-12 w-32 h-32 bg-on-tertiary-container opacity-20 blur-3xl"></div>
+<div class="flex items-center justify-between relative z-10">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps uppercase opacity-80">Sedang Berjalan</span>
+<span class="font-headline-md-mobile text-headline-md-mobile font-bold text-white">Deep Work: UI Design</span>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-display-lg text-display-lg text-white">24:15</span>
+<div class="flex gap-2 mt-2">
+<span class="material-symbols-outlined text-on-primary-container text-[20px]">pause_circle</span>
+<span class="material-symbols-outlined text-on-primary-container text-[20px]">stop_circle</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Beban Kerja -->
+<div class="bento-card p-4 flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant mb-1">Beban Kerja</span>
+<div class="flex items-baseline gap-1">
+<span class="font-display-lg text-display-lg text-primary">85</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">%</span>
+</div>
+<div class="w-full bg-surface-container-high h-1.5 rounded-full mt-2">
+<div class="bg-primary h-full rounded-full" style="width: 85%"></div>
+</div>
+</div>
+<!-- Tunggakan -->
+<div class="bento-card p-4 border-error/20 bg-error-container/10">
+<span class="font-label-sm text-label-sm text-error mb-1">Tunggakan</span>
+<div class="flex items-baseline gap-1">
+<span class="font-display-lg text-display-lg text-error">3</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">item</span>
+</div>
+<div class="flex mt-2 items-center text-error">
+<span class="material-symbols-outlined text-[16px] mr-1">priority_high</span>
+<span class="font-label-sm text-label-sm">Butuh Atensi</span>
+</div>
+</div>
+</section>
+<!-- Timeboxes: Upcoming -->
+<section class="space-y-stack-md">
+<div class="flex items-center justify-between">
+<h2 class="font-title-sm text-title-sm text-primary">Agenda Mendatang</h2>
+<span class="font-label-sm text-label-sm text-on-primary-fixed-variant">Lihat Kalender</span>
+</div>
+<div class="space-y-stack-sm">
+<!-- Task Item 1 -->
+<div class="bento-card p-4 flex items-center gap-4 hover:bg-surface-container-low cursor-pointer">
+<div class="w-12 h-12 rounded-xl bg-secondary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-secondary-container">groups</span>
+</div>
+<div class="flex-1 min-w-0">
+<h3 class="font-body-lg text-body-lg text-primary font-semibold truncate">Meeting Produk Baru</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">14:00 - 15:30 • Ruang Rapat A</p>
+</div>
+<span class="material-symbols-outlined text-outline">chevron_right</span>
+</div>
+<!-- Task Item 2 -->
+<div class="bento-card p-4 flex items-center gap-4 hover:bg-surface-container-low cursor-pointer">
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-tertiary-fixed-variant">payments</span>
+</div>
+<div class="flex-1 min-w-0">
+<h3 class="font-body-lg text-body-lg text-primary font-semibold truncate">Review Laporan Keuangan</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">16:30 • Deadline Hari Ini</p>
+</div>
+<span class="material-symbols-outlined text-outline">chevron_right</span>
+</div>
+</div>
+</section>
+<!-- Routine Check-in -->
+<section class="bento-card p-4 bg-surface-variant/30">
+<div class="flex items-center justify-between mb-stack-md">
+<h2 class="font-title-sm text-title-sm text-primary">Rutinitas Harian</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">4/6 Selesai</span>
+</div>
+<div class="flex gap-3 overflow-x-auto hide-scrollbar pb-1">
+<button class="shrink-0 flex flex-col items-center gap-2 p-3 rounded-2xl bg-white border border-outline-variant w-20">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-on-secondary-fixed-variant" style="font-variation-settings: 'FILL' 1;">water_drop</span>
+</div>
+<span class="font-label-sm text-label-sm">Air</span>
+</button>
+<button class="shrink-0 flex flex-col items-center gap-2 p-3 rounded-2xl bg-white border border-outline-variant w-20">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-on-secondary-fixed-variant" style="font-variation-settings: 'FILL' 1;">fitness_center</span>
+</div>
+<span class="font-label-sm text-label-sm">Olahraga</span>
+</button>
+<button class="shrink-0 flex flex-col items-center gap-2 p-3 rounded-2xl bg-white border border-outline-variant w-20 opacity-50">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center">
+<span class="material-symbols-outlined text-on-surface-variant">self_improvement</span>
+</div>
+<span class="font-label-sm text-label-sm">Meditasi</span>
+</button>
+<button class="shrink-0 flex flex-col items-center gap-2 p-3 rounded-2xl bg-white border border-outline-variant w-20 opacity-50">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center">
+<span class="material-symbols-outlined text-on-surface-variant">menu_book</span>
+</div>
+<span class="font-label-sm text-label-sm">Baca</span>
+</button>
+</div>
+</section>
+<!-- Quick Actions -->
+<section class="space-y-stack-md">
+<h2 class="font-title-sm text-title-sm text-primary">Aksi Cepat</h2>
+<div class="grid grid-cols-2 gap-4">
+<button class="flex items-center gap-3 p-4 bento-card hover:bg-surface-container-high transition-all active:scale-95 text-left">
+<span class="material-symbols-outlined text-primary">add_task</span>
+<span class="font-body-md text-body-md font-medium text-on-surface">Tambah Tugas</span>
+</button>
+<button class="flex items-center gap-3 p-4 bento-card hover:bg-surface-container-high transition-all active:scale-95 text-left">
+<span class="material-symbols-outlined text-primary">mic</span>
+<span class="font-body-md text-body-md font-medium text-on-surface">Quick Capture</span>
+</button>
+<button class="flex items-center gap-3 p-4 bento-card hover:bg-surface-container-high transition-all active:scale-95 text-left">
+<span class="material-symbols-outlined text-primary">receipt_long</span>
+<span class="font-body-md text-body-md font-medium text-on-surface">Tambah Pengeluaran</span>
+</button>
+<button class="flex items-center gap-3 p-4 bento-card border-tertiary/20 bg-tertiary-fixed hover:bg-tertiary-fixed-dim transition-all active:scale-95 text-left">
+<span class="material-symbols-outlined text-tertiary">psychology</span>
+<span class="font-body-md text-body-md font-bold text-tertiary">Rencanakan Hari (AI)</span>
+</button>
+</div>
+</section>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 w-full z-50 h-16 rounded-t-xl bg-surface dark:bg-inverse-surface border-t border-outline-variant shadow-sm flex justify-around items-center px-base pb-safe">
+<a class="flex flex-col items-center justify-center bg-secondary-container text-on-secondary-container rounded-full px-4 py-1 active:scale-90 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">calendar_today</span>
+<span class="font-label-sm text-label-sm">Today</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high active:scale-90 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">add_circle</span>
+<span class="font-label-sm text-label-sm">Capture</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high active:scale-90 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">check_circle</span>
+<span class="font-label-sm text-label-sm">Tasks</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high active:scale-90 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">payments</span>
+<span class="font-label-sm text-label-sm">Finance</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high active:scale-90 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-label-sm text-label-sm">More</span>
+</a>
+</nav>
+<script>
+        // Micro-interaction for cards
+        document.querySelectorAll('.bento-card').forEach(card => {
+            card.addEventListener('touchstart', function() {
+                this.classList.add('opacity-80');
+            });
+            card.addEventListener('touchend', function() {
+                this.classList.remove('opacity-80');
+            });
+        });
+
+        // Simple Clock logic for demonstration
+        function updateDate() {
+            const now = new Date();
+            const options = { day: 'numeric', month: 'short' };
+            // Simulate Indonesian locale or use provided string
+            // header logic is already static per JSON but can be dynamic
+        }
+        updateDate();
+    </script>
+</body></html>

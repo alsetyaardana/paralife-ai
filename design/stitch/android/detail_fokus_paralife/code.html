@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+
+<html class="light" lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Task Detail &amp; Focus Timer</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Use the provided Tailwind Config -->
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "background": "#f7fafc",
+                    "on-primary": "#ffffff",
+                    "inverse-surface": "#2d3133",
+                    "on-tertiary-container": "#5994da",
+                    "on-surface-variant": "#44474c",
+                    "surface-container-high": "#e5e9eb",
+                    "on-primary-fixed-variant": "#38485a",
+                    "on-tertiary": "#ffffff",
+                    "tertiary-container": "#002b51",
+                    "surface-container-lowest": "#ffffff",
+                    "secondary-fixed": "#d8e3fa",
+                    "outline": "#74777d",
+                    "inverse-primary": "#b7c8de",
+                    "secondary-container": "#d5e0f7",
+                    "error": "#ba1a1a",
+                    "on-primary-container": "#8192a7",
+                    "on-error-container": "#93000a",
+                    "surface": "#f7fafc",
+                    "primary-fixed": "#d2e4fb",
+                    "on-secondary": "#ffffff",
+                    "surface-tint": "#4f6073",
+                    "error-container": "#ffdad6",
+                    "surface-container-low": "#f1f4f6",
+                    "surface-container": "#ebeef0",
+                    "on-tertiary-fixed": "#001c38",
+                    "primary-fixed-dim": "#b7c8de",
+                    "surface-bright": "#f7fafc",
+                    "primary-container": "#1a2b3c",
+                    "inverse-on-surface": "#eef1f3",
+                    "outline-variant": "#c4c6cd",
+                    "tertiary-fixed": "#d3e4ff",
+                    "surface-container-highest": "#e0e3e5",
+                    "on-secondary-fixed-variant": "#3c475a",
+                    "on-background": "#181c1e",
+                    "on-primary-fixed": "#0b1d2d",
+                    "on-tertiary-fixed-variant": "#004881",
+                    "on-secondary-container": "#586377",
+                    "surface-variant": "#e0e3e5",
+                    "on-secondary-fixed": "#111c2c",
+                    "on-error": "#ffffff",
+                    "secondary-fixed-dim": "#bcc7dd",
+                    "primary": "#041627",
+                    "secondary": "#545f72",
+                    "surface-dim": "#d7dadc",
+                    "tertiary": "#00162e",
+                    "tertiary-fixed-dim": "#a2c9ff",
+                    "on-surface": "#181c1e"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "container-padding": "20px",
+                    "stack-lg": "24px",
+                    "base": "8px",
+                    "gutter": "16px",
+                    "stack-sm": "4px",
+                    "stack-md": "12px"
+            },
+            "fontFamily": {
+                    "display-lg": ["Inter"],
+                    "headline-md": ["Inter"],
+                    "label-caps": ["Inter"],
+                    "headline-md-mobile": ["Inter"],
+                    "title-sm": ["Inter"],
+                    "label-sm": ["Inter"],
+                    "body-md": ["Inter"],
+                    "body-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "display-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                    "headline-md-mobile": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "title-sm": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+                    "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .timer-ring {
+            transition: stroke-dashoffset 1s linear;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .animate-pulse-subtle {
+            animation: pulse-subtle 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse-subtle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen flex flex-col">
+<!-- Top App Bar -->
+<header class="bg-background dark:bg-on-background w-full sticky top-0 z-50 flex items-center justify-between px-container-padding py-base w-full max-w-full">
+<div class="flex items-center gap-base">
+<button class="p-base hover:bg-surface-container-low transition-colors rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">arrow_back</span>
+</button>
+<h1 class="font-headline-md-mobile text-headline-md-mobile text-primary dark:text-primary-fixed">Review Laporan Finansial</h1>
+</div>
+<div class="flex items-center gap-base">
+<button class="p-base hover:bg-surface-container-low transition-colors rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">settings</span>
+</button>
+</div>
+</header>
+<main class="flex-1 px-container-padding pb-32">
+<!-- Task Details Section -->
+<section class="mt-stack-lg space-y-stack-lg transition-opacity duration-500" id="task-detail-canvas">
+<!-- Context Header Card -->
+<div class="bg-surface-container-lowest border border-outline-variant p-gutter rounded-xl shadow-sm">
+<div class="flex justify-between items-start mb-stack-md">
+<div>
+<span class="font-label-caps text-label-caps text-on-secondary-container bg-secondary-container px-2 py-1 rounded-sm">Project X: Finance Q4</span>
+<h2 class="font-headline-md text-headline-md mt-stack-sm">Review Laporan Finansial</h2>
+</div>
+<div class="flex flex-col items-end">
+<span class="bg-error-container text-error font-label-caps text-label-caps px-2 py-1 rounded-sm border border-error/20">Q1: URGENT</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mb-stack-lg leading-relaxed">
+                    Melakukan audit internal pada berkas pengeluaran operasional bulan Oktober dan mencocokkan dengan saldo kas perusahaan sebelum rapat direksi besok pagi.
+                </p>
+<div class="grid grid-cols-2 gap-gutter">
+<div class="flex items-center gap-base">
+<span class="material-symbols-outlined text-primary text-[20px]">calendar_today</span>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Deadline</p>
+<p class="font-title-sm text-title-sm text-primary">Hari ini, 17:00</p>
+</div>
+</div>
+<div class="flex items-center gap-base">
+<span class="material-symbols-outlined text-primary text-[20px]">schedule</span>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Timebox</p>
+<p class="font-title-sm text-title-sm text-primary">45 Menit</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Progress Card -->
+<div class="bg-surface-container-lowest border border-outline-variant p-gutter rounded-xl shadow-sm">
+<div class="flex justify-between items-center mb-stack-sm">
+<p class="font-label-caps text-label-caps text-on-surface-variant">Progress Eksekusi</p>
+<p class="font-label-caps text-label-caps text-primary">60%</p>
+</div>
+<div class="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full w-[60%] transition-all duration-1000"></div>
+</div>
+</div>
+<!-- Start Button -->
+<button class="w-full h-12 bg-primary text-on-primary rounded-lg font-title-sm text-title-sm flex items-center justify-center gap-base active:scale-[0.98] transition-transform" onclick="toggleFocusMode()">
+<span class="material-symbols-outlined">play_arrow</span>
+                Mulai Fokus
+            </button>
+</section>
+<!-- Focus Timer View (Hidden Initially) -->
+<section class="hidden mt-stack-lg flex flex-col items-center opacity-0 transition-opacity duration-500" id="focus-timer-canvas">
+<!-- Immersive Circular Timer -->
+<div class="relative w-72 h-72 flex items-center justify-center my-stack-lg">
+<!-- Outer Glow and Ring Background -->
+<div class="absolute inset-0 rounded-full border-4 border-surface-container-high opacity-50"></div>
+<!-- SVG Circle for Timer -->
+<svg class="absolute inset-0 w-full h-full -rotate-90">
+<circle class="text-primary timer-ring" cx="144" cy="144" fill="transparent" r="140" stroke="currentColor" stroke-dasharray="880" stroke-dashoffset="220" stroke-width="8">
+</circle>
+</svg>
+<div class="text-center z-10">
+<p class="font-label-caps text-label-caps text-on-surface-variant tracking-widest mb-1">FOKUS</p>
+<span class="font-display-lg text-[64px] font-bold text-primary" id="countdown-text">25:00</span>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">Menuju Istirahat</p>
+</div>
+</div>
+<!-- Focus Status Information -->
+<div class="w-full glass-panel border border-outline-variant rounded-2xl p-gutter text-center shadow-sm">
+<p class="font-title-sm text-title-sm text-primary mb-1">Mengerjakan:</p>
+<p class="font-body-lg text-body-lg text-on-surface font-semibold mb-gutter">Review Laporan Finansial</p>
+<div class="flex justify-center gap-gutter">
+<button class="flex-1 h-14 bg-secondary-container text-on-secondary-container rounded-xl font-title-sm text-title-sm flex items-center justify-center gap-base active:scale-[0.95] transition-transform" id="pause-btn" onclick="togglePause()">
+<span class="material-symbols-outlined" id="pause-icon">pause</span>
+<span id="pause-text">Jeda</span>
+</button>
+<button class="flex-1 h-14 bg-background border border-outline-variant text-on-surface-variant rounded-xl font-title-sm text-title-sm flex items-center justify-center gap-base active:scale-[0.95] transition-transform" onclick="stopFocus()">
+<span class="material-symbols-outlined">done_all</span>
+                        Selesai
+                    </button>
+</div>
+</div>
+<!-- Atmosphere/Ambient Visual -->
+<div class="mt-stack-lg w-full h-32 rounded-xl overflow-hidden relative border border-outline-variant">
+
+<div class="absolute inset-0 bg-gradient-to-t from-background to-transparent pointer-events-none"></div>
+<div class="absolute inset-0 flex items-center justify-center">
+<p class="font-label-sm text-label-sm text-on-surface-variant/70 italic">Ketenangan Terkendali...</p>
+</div>
+</div>
+</section>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 w-full z-50 h-16 rounded-t-xl bg-surface dark:bg-inverse-surface border-t border-outline-variant shadow-sm flex justify-around items-center px-base pb-safe" id="global-nav">
+<a class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all" href="#">
+<span class="material-symbols-outlined">calendar_today</span>
+<span class="font-label-sm text-label-sm">Today</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all" href="#">
+<span class="material-symbols-outlined">add_circle</span>
+<span class="font-label-sm text-label-sm">Capture</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-secondary-container text-on-secondary-container rounded-full px-4 py-1 transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-label-sm text-label-sm">Tasks</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all" href="#">
+<span class="material-symbols-outlined">payments</span>
+<span class="font-label-sm text-label-sm">Finance</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all" href="#">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-label-sm text-label-sm">More</span>
+</a>
+</nav>
+<script>
+        let timerSeconds = 1500; // 25:00
+        let isPaused = false;
+        let timerInterval;
+
+        function toggleFocusMode() {
+            const detailCanvas = document.getElementById('task-detail-canvas');
+            const timerCanvas = document.getElementById('focus-timer-canvas');
+            const nav = document.getElementById('global-nav');
+
+            detailCanvas.classList.add('opacity-0');
+            setTimeout(() => {
+                detailCanvas.classList.add('hidden');
+                timerCanvas.classList.remove('hidden');
+                nav.classList.add('translate-y-20');
+                nav.classList.add('opacity-0');
+                setTimeout(() => {
+                    timerCanvas.classList.remove('opacity-0');
+                    startTimer();
+                }, 50);
+            }, 300);
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (!isPaused) {
+                    timerSeconds--;
+                    updateTimerUI();
+                    if (timerSeconds <= 0) {
+                        clearInterval(timerInterval);
+                        alert('Waktu fokus selesai! Ambil istirahat sejenak.');
+                        stopFocus();
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const minutes = Math.floor(timerSeconds / 60);
+            const seconds = timerSeconds % 60;
+            document.getElementById('countdown-text').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Update Ring Offset (total dasharray is 880)
+            const ring = document.querySelector('.timer-ring');
+            const percentage = timerSeconds / 1500;
+            const offset = 880 - (percentage * 880);
+            ring.style.strokeDashoffset = offset;
+        }
+
+        function togglePause() {
+            isPaused = !isPaused;
+            const btnText = document.getElementById('pause-text');
+            const btnIcon = document.getElementById('pause-icon');
+            
+            if (isPaused) {
+                btnText.textContent = "Lanjut";
+                btnIcon.textContent = "play_arrow";
+            } else {
+                btnText.textContent = "Jeda";
+                btnIcon.textContent = "pause";
+            }
+        }
+
+        function stopFocus() {
+            clearInterval(timerInterval);
+            const detailCanvas = document.getElementById('task-detail-canvas');
+            const timerCanvas = document.getElementById('focus-timer-canvas');
+            const nav = document.getElementById('global-nav');
+
+            timerCanvas.classList.add('opacity-0');
+            setTimeout(() => {
+                timerCanvas.classList.add('hidden');
+                detailCanvas.classList.remove('hidden');
+                nav.classList.remove('translate-y-20');
+                nav.classList.remove('opacity-0');
+                setTimeout(() => {
+                    detailCanvas.classList.remove('opacity-0');
+                }, 50);
+            }, 300);
+            
+            // Reset state
+            timerSeconds = 1500;
+            isPaused = false;
+            updateTimerUI();
+        }
+
+        // Micro-interaction for buttons
+        document.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                btn.classList.add('scale-95');
+                setTimeout(() => btn.classList.remove('scale-95'), 150);
+            });
+        });
+    </script>
+</body></html>

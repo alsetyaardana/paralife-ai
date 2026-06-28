@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+
+<html class="light" lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Tangkap Cepat - Personal OS</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "background": "#f7fafc",
+                    "on-primary": "#ffffff",
+                    "inverse-surface": "#2d3133",
+                    "on-tertiary-container": "#5994da",
+                    "on-surface-variant": "#44474c",
+                    "surface-container-high": "#e5e9eb",
+                    "on-primary-fixed-variant": "#38485a",
+                    "on-tertiary": "#ffffff",
+                    "tertiary-container": "#002b51",
+                    "surface-container-lowest": "#ffffff",
+                    "secondary-fixed": "#d8e3fa",
+                    "outline": "#74777d",
+                    "inverse-primary": "#b7c8de",
+                    "secondary-container": "#d5e0f7",
+                    "error": "#ba1a1a",
+                    "on-primary-container": "#8192a7",
+                    "on-error-container": "#93000a",
+                    "surface": "#f7fafc",
+                    "primary-fixed": "#d2e4fb",
+                    "on-secondary": "#ffffff",
+                    "surface-tint": "#4f6073",
+                    "error-container": "#ffdad6",
+                    "surface-container-low": "#f1f4f6",
+                    "surface-container": "#ebeef0",
+                    "on-tertiary-fixed": "#001c38",
+                    "primary-fixed-dim": "#b7c8de",
+                    "surface-bright": "#f7fafc",
+                    "primary-container": "#1a2b3c",
+                    "inverse-on-surface": "#eef1f3",
+                    "outline-variant": "#c4c6cd",
+                    "tertiary-fixed": "#d3e4ff",
+                    "surface-container-highest": "#e0e3e5",
+                    "on-secondary-fixed-variant": "#3c475a",
+                    "on-background": "#181c1e",
+                    "on-primary-fixed": "#0b1d2d",
+                    "on-tertiary-fixed-variant": "#004881",
+                    "on-secondary-container": "#586377",
+                    "surface-variant": "#e0e3e5",
+                    "on-secondary-fixed": "#111c2c",
+                    "on-error": "#ffffff",
+                    "secondary-fixed-dim": "#bcc7dd",
+                    "primary": "#041627",
+                    "secondary": "#545f72",
+                    "surface-dim": "#d7dadc",
+                    "tertiary": "#00162e",
+                    "tertiary-fixed-dim": "#a2c9ff",
+                    "on-surface": "#181c1e"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "container-padding": "20px",
+                    "stack-lg": "24px",
+                    "base": "8px",
+                    "gutter": "16px",
+                    "stack-sm": "4px",
+                    "stack-md": "12px"
+            },
+            "fontFamily": {
+                    "display-lg": ["Inter"],
+                    "headline-md": ["Inter"],
+                    "label-caps": ["Inter"],
+                    "headline-md-mobile": ["Inter"],
+                    "title-sm": ["Inter"],
+                    "label-sm": ["Inter"],
+                    "body-md": ["Inter"],
+                    "body-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "display-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                    "headline-md-mobile": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "title-sm": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+                    "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .mic-active {
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(4, 22, 39, 0.4); }
+            70% { transform: scale(1.1); box-shadow: 0 0 0 10px rgba(4, 22, 39, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(4, 22, 39, 0); }
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface min-h-screen pb-20">
+<!-- Top App Bar -->
+<header class="bg-background dark:bg-on-background w-full sticky top-0 z-50 flex items-center justify-between px-container-padding py-base w-full max-w-full">
+<div class="flex items-center gap-base">
+<div class="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A sharp, professional headshot of a young Indonesian executive with a confident expression, set against a blurred modern office background with soft bokeh lighting and neutral corporate colors. Professional lighting with deep blacks and clean whites." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCBPNLe1EwYz_fHiLQrKyT2rrUrvMTwJUfo8XCYVQihj4yQKaKPcgTwilr3vTTGDYnfUlHborcJEjESWjS5VU3JELPq0KDQrq15SSp7vlNMqom28A930DO6U6O_dQhjb-U-82TsnABCSrq6T21ANpt_ORIcNP-pci-FGGum48x04X1HEiXOqQeaEUi8bHKW_r4iZdkd7ktb646pv0uRjUCems5XpKBKiOYd5PUtwVeMDFDBgq9KSSh0"/>
+</div>
+<h1 class="font-headline-md-mobile text-headline-md-mobile text-primary dark:text-primary-fixed">Tangkap Cepat</h1>
+</div>
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-low transition-colors active:opacity-80 transition-opacity">
+<span class="material-symbols-outlined text-primary dark:text-primary-fixed">settings</span>
+</button>
+</header>
+<main class="px-container-padding py-gutter max-w-lg mx-auto space-y-stack-lg">
+<!-- Input Section -->
+<section class="space-y-stack-md">
+<div class="relative">
+<textarea class="w-full h-40 p-gutter bg-surface-container-lowest border border-outline-variant rounded-xl font-body-lg text-body-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all placeholder:text-outline-variant resize-none" id="mainInput" placeholder="Apa yang ingin Anda simpan? Contoh: 'Beli makan 35 ribu pakai BCA'"></textarea>
+<div class="absolute bottom-4 right-4 flex gap-base">
+<button class="w-12 h-12 bg-secondary-container text-on-secondary-container rounded-full flex items-center justify-center shadow-sm active:scale-95 transition-transform" id="micBtn">
+<span class="material-symbols-outlined">mic</span>
+</button>
+<button class="px-gutter bg-primary text-on-primary rounded-full flex items-center gap-base font-title-sm text-title-sm shadow-sm active:scale-95 transition-transform" id="submitAi">
+<span>Kirim ke AI</span>
+<span class="material-symbols-outlined">auto_awesome</span>
+</button>
+</div>
+</div>
+<!-- Target Selector Chips -->
+<div class="flex flex-wrap gap-base">
+<button class="px-4 py-2 rounded-full border border-primary bg-primary text-on-primary font-label-sm text-label-sm transition-colors">Auto-detect</button>
+<button class="px-4 py-2 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm hover:border-primary transition-colors">Kerja</button>
+<button class="px-4 py-2 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm hover:border-primary transition-colors">Pribadi</button>
+<button class="px-4 py-2 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm hover:border-primary transition-colors">Keuangan</button>
+<button class="px-4 py-2 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm hover:border-primary transition-colors">Catatan</button>
+</div>
+</section>
+<!-- Parsed Preview Card -->
+<section class="hidden animate-in fade-in slide-in-from-bottom-4 duration-500" id="previewCard">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter shadow-sm space-y-gutter">
+<div class="flex items-center justify-between">
+<h2 class="font-title-sm text-title-sm text-primary flex items-center gap-base">
+<span class="material-symbols-outlined text-on-tertiary-container" style="font-variation-settings: 'FILL' 1;">analytics</span>
+                        Pratinjau Hasil
+                    </h2>
+<span class="px-base py-stack-sm bg-secondary-container text-on-secondary-container rounded font-label-caps text-label-caps">KEUANGAN</span>
+</div>
+<div class="grid grid-cols-2 gap-gutter">
+<div class="space-y-1">
+<label class="font-label-sm text-label-sm text-outline-variant">Tipe</label>
+<p class="font-body-md text-body-md text-on-surface font-medium">Pengeluaran</p>
+</div>
+<div class="space-y-1">
+<label class="font-label-sm text-label-sm text-outline-variant">Jumlah</label>
+<p class="font-body-md text-body-md text-on-surface font-medium">Rp 35.000</p>
+</div>
+<div class="space-y-1">
+<label class="font-label-sm text-label-sm text-outline-variant">Akun</label>
+<p class="font-body-md text-body-md text-on-surface font-medium">BCA (Mandiri)</p>
+</div>
+<div class="space-y-1">
+<label class="font-label-sm text-label-sm text-outline-variant">Kategori</label>
+<p class="font-body-md text-body-md text-on-surface font-medium">Makanan &amp; Minuman</p>
+</div>
+<div class="col-span-2 space-y-1 border-t border-outline-variant pt-base">
+<label class="font-label-sm text-label-sm text-outline-variant">Catatan</label>
+<p class="font-body-md text-body-md text-on-surface">"Beli makan siang"</p>
+</div>
+</div>
+<div class="flex gap-gutter pt-base">
+<button class="flex-1 py-3 rounded-lg bg-surface-container-high text-on-surface font-title-sm text-title-sm active:scale-95 transition-transform">Edit</button>
+<button class="flex-[2] py-3 rounded-lg bg-primary text-on-primary font-title-sm text-title-sm active:scale-95 transition-transform flex items-center justify-center gap-base" id="confirmBtn">
+<span class="material-symbols-outlined">check_circle</span>
+                        Simpan Sekarang
+                    </button>
+</div>
+</div>
+</section>
+<!-- Dynamic Contextual Helper -->
+<section class="bg-secondary-container/30 border border-secondary-container rounded-xl p-gutter flex gap-gutter items-start">
+<span class="material-symbols-outlined text-on-secondary-container">tips_and_updates</span>
+<div class="space-y-stack-sm">
+<p class="font-title-sm text-title-sm text-on-secondary-container">Tips AI</p>
+<p class="font-body-md text-body-md text-on-secondary-fixed-variant">Gunakan perintah suara untuk menangkap ide saat bepergian. AI akan otomatis mengkategorikan input Anda.</p>
+</div>
+</section>
+</main>
+<!-- Bottom Nav Bar -->
+<nav class="fixed bottom-0 w-full z-50 h-16 rounded-t-xl bg-surface dark:bg-inverse-surface border-t border-outline-variant shadow-sm flex justify-around items-center px-base pb-safe">
+<a class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all scale-95 active:scale-90 duration-200" href="#">
+<span class="material-symbols-outlined">calendar_today</span>
+<span class="font-label-sm text-label-sm">Today</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-secondary-container text-on-secondary-container rounded-full px-4 py-1 hover:bg-surface-container-high transition-all scale-95 active:scale-90 duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">add_circle</span>
+<span class="font-label-sm text-label-sm">Capture</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all scale-95 active:scale-90 duration-200" href="#">
+<span class="material-symbols-outlined">check_circle</span>
+<span class="font-label-sm text-label-sm">Tasks</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all scale-95 active:scale-90 duration-200" href="#">
+<span class="material-symbols-outlined">payments</span>
+<span class="font-label-sm text-label-sm">Finance</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all scale-95 active:scale-90 duration-200" href="#">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-label-sm text-label-sm">More</span>
+</a>
+</nav>
+<script>
+        const input = document.getElementById('mainInput');
+        const submitAi = document.getElementById('submitAi');
+        const previewCard = document.getElementById('previewCard');
+        const micBtn = document.getElementById('micBtn');
+        const confirmBtn = document.getElementById('confirmBtn');
+
+        submitAi.addEventListener('click', () => {
+            if (input.value.trim() === "") return;
+            
+            // Simulating AI processing
+            submitAi.innerHTML = '<span>Memproses...</span><span class="material-symbols-outlined animate-spin">refresh</span>';
+            submitAi.disabled = true;
+            
+            setTimeout(() => {
+                previewCard.classList.remove('hidden');
+                submitAi.innerHTML = '<span>Kirim ke AI</span><span class="material-symbols-outlined">auto_awesome</span>';
+                submitAi.disabled = false;
+                
+                // Scroll to preview
+                previewCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 800);
+        });
+
+        let isRecording = false;
+        micBtn.addEventListener('click', () => {
+            isRecording = !isRecording;
+            if (isRecording) {
+                micBtn.classList.add('mic-active', 'bg-error', 'text-on-error');
+                micBtn.innerHTML = '<span class="material-symbols-outlined">stop</span>';
+                input.placeholder = "Mendengarkan...";
+            } else {
+                micBtn.classList.remove('mic-active', 'bg-error', 'text-on-error');
+                micBtn.classList.add('bg-secondary-container', 'text-on-secondary-container');
+                micBtn.innerHTML = '<span class="material-symbols-outlined">mic</span>';
+                input.placeholder = "Apa yang ingin Anda simpan? Contoh: 'Beli makan 35 ribu pakai BCA'";
+                input.value = "Beli makan 35 ribu pakai BCA"; // Simulated speech-to-text
+            }
+        });
+
+        confirmBtn.addEventListener('click', () => {
+            confirmBtn.innerHTML = '<span class="material-symbols-outlined animate-spin">refresh</span>';
+            setTimeout(() => {
+                confirmBtn.innerHTML = '<span class="material-symbols-outlined">done_all</span> Berhasil';
+                setTimeout(() => {
+                    previewCard.classList.add('hidden');
+                    input.value = "";
+                    confirmBtn.innerHTML = '<span class="material-symbols-outlined">check_circle</span> Simpan Sekarang';
+                }, 1000);
+            }, 600);
+        });
+
+        // Target chips logic
+        const chips = document.querySelectorAll('.flex.gap-base button');
+        chips.forEach(chip => {
+            chip.addEventListener('click', () => {
+                chips.forEach(c => {
+                    c.classList.remove('bg-primary', 'text-on-primary', 'border-primary');
+                    c.classList.add('bg-surface-container-lowest', 'text-on-surface-variant', 'border-outline-variant');
+                });
+                chip.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant', 'border-outline-variant');
+                chip.classList.add('bg-primary', 'text-on-primary', 'border-primary');
+            });
+        });
+    </script>
+</body></html>

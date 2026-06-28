@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+
+<html class="light" lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .skeleton-shimmer {
+            background: linear-gradient(90deg, #f1f4f6 25%, #e0e3e5 50%, #f1f4f6 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-container-lowest": "#ffffff",
+                      "primary": "#041627",
+                      "surface-bright": "#f7fafc",
+                      "secondary-container": "#d5e0f7",
+                      "error": "#ba1a1a",
+                      "secondary-fixed-dim": "#bcc7dd",
+                      "tertiary-fixed-dim": "#a2c9ff",
+                      "on-surface-variant": "#44474c",
+                      "surface-container-low": "#f1f4f6",
+                      "on-background": "#181c1e",
+                      "outline-variant": "#c4c6cd",
+                      "surface": "#f7fafc",
+                      "tertiary-fixed": "#d3e4ff",
+                      "inverse-primary": "#b7c8de",
+                      "inverse-surface": "#2d3133",
+                      "background": "#f7fafc",
+                      "secondary": "#545f72",
+                      "error-container": "#ffdad6",
+                      "tertiary-container": "#002b51",
+                      "on-tertiary": "#ffffff",
+                      "on-surface": "#181c1e",
+                      "on-primary-fixed": "#0b1d2d",
+                      "on-primary-container": "#8192a7",
+                      "surface-container-highest": "#e0e3e5",
+                      "primary-fixed": "#d2e4fb",
+                      "on-tertiary-fixed": "#001c38",
+                      "tertiary": "#00162e",
+                      "surface-dim": "#d7dadc",
+                      "on-secondary": "#ffffff",
+                      "secondary-fixed": "#d8e3fa",
+                      "primary-container": "#1a2b3c",
+                      "on-tertiary-container": "#5994da",
+                      "on-tertiary-fixed-variant": "#004881",
+                      "surface-tint": "#4f6073",
+                      "on-secondary-fixed": "#111c2c",
+                      "surface-container": "#ebeef0",
+                      "surface-variant": "#e0e3e5",
+                      "primary-fixed-dim": "#b7c8de",
+                      "on-primary-fixed-variant": "#38485a",
+                      "inverse-on-surface": "#eef1f3",
+                      "surface-container-high": "#e5e9eb",
+                      "outline": "#74777d",
+                      "on-secondary-container": "#586377",
+                      "on-secondary-fixed-variant": "#3c475a",
+                      "on-error": "#ffffff",
+                      "on-primary": "#ffffff",
+                      "on-error-container": "#93000a"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "container-padding": "20px",
+                      "gutter": "16px",
+                      "stack-lg": "24px",
+                      "base": "8px",
+                      "stack-sm": "4px",
+                      "stack-md": "12px"
+              },
+              "fontFamily": {
+                      "headline-md": ["Inter"],
+                      "label-caps": ["Inter"],
+                      "headline-md-mobile": ["Inter"],
+                      "display-lg": ["Inter"],
+                      "title-sm": ["Inter"],
+                      "body-md": ["Inter"],
+                      "label-sm": ["Inter"],
+                      "body-lg": ["Inter"]
+              },
+              "fontSize": {
+                      "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                      "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                      "headline-md-mobile": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                      "display-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "title-sm": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                      "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                      "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+                      "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+              }
+            },
+          },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface font-body-md min-h-screen pb-24">
+<!-- Top AppBar -->
+<header class="bg-background dark:bg-on-background w-full sticky top-0 z-50 flex items-center justify-between px-container-padding py-base w-full max-w-full">
+<div class="flex items-center gap-stack-md">
+<span class="material-symbols-outlined text-primary" style="font-size: 24px;">arrow_back</span>
+<h1 class="font-headline-md-mobile text-headline-md-mobile text-primary dark:text-primary-fixed">Status Sistem</h1>
+</div>
+<div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center overflow-hidden border border-outline-variant">
+<img class="w-full h-full object-cover" data-alt="Close-up professional portrait of a tech executive in a brightly lit, modern office environment. The lighting is crisp and high-contrast, emphasizing a corporate light-mode aesthetic with clean lines and a professional demeanor. The background features a blurred corporate workspace with neutral tones and subtle navy blue accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBsdjkIZ6naJbtHIrWKR5ApkgKZEUzwhhgCIp-nbbCvtv0MHZ6YKD_3SgOuVZAs2-3wV-ACCRQqw1h6muYWAwdn1tzGwcJjf_UCvcqiwlEul_8Ix5GyZKO90ZBcd7Ga0gjrwWJj8Tdvm-7Y5yiQff4CW9SFE2k0gc2q1aaf_ZLxL9FeENfkDgRPPVbpP1IivrNFiF-f30J9q-vikguafcsE-jfa-5SKm7AT8cqGVDscwpfZt0vNXCqU"/>
+</div>
+</header>
+<main class="px-container-padding pt-stack-lg flex flex-col gap-stack-lg max-w-md mx-auto">
+<!-- VARIATION 1: LOADING SKELETON (Placeholder Pulsa) -->
+<section>
+<div class="flex items-center justify-between mb-base">
+<span class="font-label-caps text-label-caps text-outline">MEMUAT DATA (SKELETON)</span>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col gap-stack-md">
+<div class="flex items-center justify-between">
+<div class="h-6 w-32 skeleton-shimmer rounded-lg"></div>
+<div class="h-8 w-8 skeleton-shimmer rounded-full"></div>
+</div>
+<div class="h-10 w-3/4 skeleton-shimmer rounded-lg"></div>
+<div class="grid grid-cols-3 gap-stack-md mt-base">
+<div class="h-20 skeleton-shimmer rounded-lg"></div>
+<div class="h-20 skeleton-shimmer rounded-lg"></div>
+<div class="h-20 skeleton-shimmer rounded-lg"></div>
+</div>
+</div>
+</section>
+<!-- VARIATION 2: EMPTY STATE (Status Kosong) -->
+<section>
+<div class="flex items-center justify-between mb-base">
+<span class="font-label-caps text-label-caps text-outline">STATUS KOSONG</span>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-8 flex flex-col items-center text-center">
+<div class="w-24 h-24 mb-stack-lg bg-surface-container-low rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-on-surface-variant" style="font-size: 48px;">inbox</span>
+</div>
+<h3 class="font-title-sm text-title-sm text-primary mb-stack-sm">Belum Ada Transaksi</h3>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-[240px]">
+                    Sepertinya Anda belum melakukan pembelian pulsa atau paket data apa pun.
+                </p>
+</div>
+</section>
+<!-- VARIATION 3: NETWORK ERROR (Kesalahan Jaringan) -->
+<section>
+<div class="flex items-center justify-between mb-base">
+<span class="font-label-caps text-label-caps text-outline">KESALAHAN JARINGAN</span>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-8 flex flex-col items-center text-center">
+<div class="w-24 h-24 mb-stack-lg bg-error-container rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-error" style="font-size: 48px;">wifi_off</span>
+</div>
+<h3 class="font-title-sm text-title-sm text-primary mb-stack-sm">Koneksi Terputus</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-stack-lg max-w-[240px]">
+                    Gagal menghubungi server. Periksa koneksi internet Anda dan coba lagi.
+                </p>
+<button class="bg-primary text-on-primary w-full h-12 rounded-lg font-body-lg flex items-center justify-center gap-base active:scale-95 transition-transform">
+<span class="material-symbols-outlined" style="font-size: 20px;">refresh</span>
+                    Coba Lagi
+                </button>
+</div>
+</section>
+<!-- VARIATION 4: SESSION EXPIRED (Sesi Berakhir) -->
+<section>
+<div class="flex items-center justify-between mb-base">
+<span class="font-label-caps text-label-caps text-outline">SESI BERAKHIR</span>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-8 flex flex-col items-center text-center relative overflow-hidden">
+<!-- Subtle background design for urgency -->
+<div class="absolute top-0 left-0 w-full h-1 bg-primary"></div>
+<div class="w-24 h-24 mb-stack-lg bg-secondary-container rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-primary" style="font-size: 48px;">timer_off</span>
+</div>
+<h3 class="font-title-sm text-title-sm text-primary mb-stack-sm">Sesi Telah Berakhir</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-stack-lg max-w-[240px]">
+                    Demi keamanan akun Anda, silakan masuk kembali untuk melanjutkan transaksi.
+                </p>
+<div class="flex flex-col gap-stack-md w-full">
+<button class="bg-primary text-on-primary w-full h-12 rounded-lg font-body-lg active:scale-95 transition-transform">
+                        Masuk Sekarang
+                    </button>
+<button class="bg-surface-container-low text-primary w-full h-12 rounded-lg font-body-lg border border-outline-variant active:scale-95 transition-transform">
+                        Kembali ke Beranda
+                    </button>
+</div>
+</div>
+</section>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 w-full z-50 h-16 rounded-t-xl bg-surface dark:bg-inverse-surface border-t border-outline-variant shadow-sm flex justify-around items-center px-base pb-safe">
+<div class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all">
+<span class="material-symbols-outlined">calendar_today</span>
+<span class="font-label-sm text-label-sm">Today</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all">
+<span class="material-symbols-outlined">add_circle</span>
+<span class="font-label-sm text-label-sm">Capture</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all">
+<span class="material-symbols-outlined">check_circle</span>
+<span class="font-label-sm text-label-sm">Tasks</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-secondary-fixed-variant px-4 py-1 hover:bg-surface-container-high transition-all">
+<span class="material-symbols-outlined">payments</span>
+<span class="font-label-sm text-label-sm">Finance</span>
+</div>
+<div class="flex flex-col items-center justify-center bg-secondary-container text-on-secondary-container rounded-full px-4 py-1">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-label-sm text-label-sm">More</span>
+</div>
+</nav>
+<script>
+        // Simple micro-interaction for the "Coba Lagi" button
+        document.querySelector('button.bg-primary').addEventListener('click', function() {
+            const icon = this.querySelector('.material-symbols-outlined');
+            icon.classList.add('animate-spin');
+            setTimeout(() => {
+                icon.classList.remove('animate-spin');
+            }, 1000);
+        });
+    </script>
+</body></html>

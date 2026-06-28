@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Minimal Activity window theme for a Compose-only app.
+         The android platform theme suppresses the ActionBar; Compose's ParalifTheme
+         handles all visual design. No AppCompat or Material3 view library required. -->
+    <style name="Theme.Paralife" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
