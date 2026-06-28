@@ -15,4 +15,7 @@ interface ParalifApiService {
 
     @POST("api/logout")
     suspend fun logout(): Response<LogoutResponse>
+
+    @GET("api/command-day")
+    suspend fun commandDay(): Response<CommandDayResponse>
 }

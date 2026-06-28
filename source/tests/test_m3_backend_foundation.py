@@ -4,7 +4,7 @@ from sqlalchemy import text
 
 from app.core.database import engine
 from app.core.dates import business_today
-from app.models import Activity, Area, Category, Project, Routine, Task
+from app.models import Activity, Area, Category, Project, Routine, RoutineLog, Task
 
 
 def test_sqlite_wal_enabled_for_configured_database():
@@ -43,7 +43,18 @@ def seed_command_day(db_session):
     )
     area = Area(module="ardspace", name="Health", status="active")
     routine = Routine(module="ardspace", area=area, title="Morning check", cadence="daily", status="active")
-    db_session.add_all([category, project, task, activity, area, routine])
+    overdue_task = Task(
+        project=project,
+        title="Close yesterday",
+        quadrant="Q1",
+        status="todo",
+        timebox_date=date(2026, 6, 28),
+        timebox_start="16:00",
+        timebox_end="16:30",
+        estimate_minutes=30,
+    )
+    routine_log = RoutineLog(routine=routine, done_date=date(2026, 6, 29), notes="done")
+    db_session.add_all([category, project, task, activity, overdue_task, area, routine, routine_log])
     db_session.commit()
     return task, activity, routine
 
@@ -59,7 +70,9 @@ def test_command_day_and_timeboxes(auth_client, db_session):
     assert [item["entity_type"] for item in payload["timeboxes"]] == ["task", "activity"]
     assert payload["timeboxes"][0]["id"] == task.id
     assert payload["timeboxes"][1]["id"] == activity.id
+    assert payload["overdue"][0]["title"] == "Close yesterday"
     assert payload["routines"][0]["title"] == "Morning check"
+    assert payload["routine_logs"][0]["routine_id"] == payload["routines"][0]["id"]
 
     timeboxes = client.get("/api/timeboxes?date=2026-06-29")
     assert timeboxes.status_code == 200

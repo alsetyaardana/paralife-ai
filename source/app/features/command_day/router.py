@@ -10,8 +10,14 @@ from ...core.api import api_error
 from ...core.auth import AuthContext, get_auth_context
 from ...core.database import get_db
 from ...core.dates import business_today, parse_business_date
-from ...core.serializers import serialize_activity, serialize_project, serialize_routine, serialize_task
-from ...models import Activity, Project, Routine, Task
+from ...core.serializers import (
+    serialize_activity,
+    serialize_project,
+    serialize_routine,
+    serialize_routine_log,
+    serialize_task,
+)
+from ...models import Activity, Project, Routine, RoutineLog, Task
 
 router = APIRouter(tags=["command-day"])
 
@@ -53,6 +59,25 @@ def scheduled_items(db: Session, target_date: date) -> list[dict]:
     return sorted(items, key=lambda item: (item.get("timebox_start") or "99:99", item["entity_type"], item["id"]))
 
 
+def overdue_items(db: Session, target_date: date) -> list[dict]:
+    tasks = db.scalars(
+        select(Task)
+        .join(Task.project)
+        .where(Task.timebox_date < target_date, Task.status.notin_(["done", "archived"]))
+        .order_by(Task.timebox_date, Task.timebox_start, Task.sort_order, Task.id)
+    ).all()
+    activities = db.scalars(
+        select(Activity)
+        .where(Activity.timebox_date < target_date, Activity.status.notin_(["done", "archived"]))
+        .order_by(Activity.timebox_date, Activity.timebox_start, Activity.id)
+    ).all()
+    items = [task_item(item) for item in tasks] + [activity_item(item) for item in activities]
+    return sorted(
+        items,
+        key=lambda item: (item.get("timebox_date") or "", item.get("timebox_start") or "99:99", item["entity_type"], item["id"]),
+    )
+
+
 def active_routines(db: Session) -> list[dict]:
     routines = db.scalars(
         select(Routine)
@@ -60,6 +85,15 @@ def active_routines(db: Session) -> list[dict]:
         .order_by(Routine.sort_order, Routine.id)
     ).all()
     return [serialize_routine(item) for item in routines]
+
+
+def routine_logs_for_date(db: Session, target_date: date) -> list[dict]:
+    logs = db.scalars(
+        select(RoutineLog)
+        .where(RoutineLog.done_date == target_date)
+        .order_by(RoutineLog.id)
+    ).all()
+    return [serialize_routine_log(item) for item in logs]
 
 
 @router.get("/api/command-day")
@@ -73,7 +107,9 @@ def command_day(
         "date": target_date.isoformat(),
         "today": business_today().isoformat(),
         "timeboxes": scheduled_items(db, target_date),
+        "overdue": overdue_items(db, target_date),
         "routines": active_routines(db),
+        "routine_logs": routine_logs_for_date(db, target_date),
     }
 
 

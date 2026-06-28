@@ -124,3 +124,31 @@ Verification expectations:
 
 Do not implement drag-to-reorder, note editing, AI features, or Focus Timer in M3.
 Do not implement Finance or Android UI in M3 backend foundation.
+
+## M4 Today / Command Day
+
+Branch: `feature/android-today`, based on completed M3.
+
+Android additions:
+- `TodayScreen` now loads real data from `GET /api/command-day`.
+- `TodayViewModel` and `TodayRepository` manage loading, refresh, network error, and content state.
+- Transport DTOs live in `core/network/ApiModels.kt`; Today UI models and mapping live in `feature/today/TodayModels.kt`.
+- Today shows current date, scheduled tasks/activities, overdue items, upcoming timeboxes, routine status, empty state, and overloaded state.
+- Existing bottom navigation and Stitch Tactical Calm styling are preserved.
+- Finance remains a placeholder.
+
+Backend delta:
+- `GET /api/command-day` keeps the existing payload and adds backward-compatible `overdue` and `routine_logs`.
+- `/api/bootstrap` and legacy web auth behavior remain unchanged.
+
+M4 physical-device verification:
+- Device: Infinix `9526213000005181` via ADB.
+- Local backend: `127.0.0.1:8380`, ADB reverse, isolated `.tmp/paralife-m4-device.db`.
+- Login: `testuser` / `password123` in the isolated local DB.
+- Confirmed Today data load, overdue display, upcoming display, routine status (`1/2 selesai`), refresh, empty state, session-expired return to Login, network error state, and no crash on missing/empty data.
+
+M4 checks:
+- Android: `.\gradlew.bat assembleDebug test` passes.
+- Backend: `..\.venv\Scripts\python.exe -m pytest tests -v --tb=short` from `source/` passes when `APP_SECRET_KEY`, `DATABASE_PATH`, and `UPLOAD_DIR` point to writable local paths.
+
+Do not implement task creation/editing, Planner, Focus, Finance, Quick Capture, or M5 work from this branch.

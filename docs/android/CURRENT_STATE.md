@@ -1,58 +1,61 @@
-# Current State - M3 Backend Foundation
+# Current State - M4 Today / Command Day
 
-**Milestone:** M3 Backend Foundation
+**Milestone:** M4 Today / Command Day
 **Date closed:** 2026-06-29
-**Branch:** `feature/android-backend-foundation`
+**Branch:** `feature/android-today`
 **Worktree:** `C:\Users\Admin\Documents\Paralife Android Worktree\`
 
 ## Build status
 
 | Check | Result |
 |-------|--------|
-| Android build | Not run for M3 - backend-only milestone |
+| Android build | PASS - `.\gradlew.bat assembleDebug test` |
+| Android unit tests | PASS |
 | Backend tests | PASS - 24/24 |
-| Backend compile | PASS - `python -m compileall app` |
-| SQLite WAL | PASS - `PRAGMA journal_mode=wal` |
-| WIB boundary tests | PASS |
+| Physical device | PASS - Infinix `9526213000005181` via ADB |
+| Existing web compatibility | PASS - backend tests keep `/api/bootstrap` and web login coverage green |
 
 ## M2 baseline
 
 M2 closed at commit `b80b61a` with native Android foundation and cookie-session authentication.
 
-## M3 implemented
+## M4 implemented
 
-- [Confirmed] SQLite connection hook enables `PRAGMA journal_mode=WAL`, foreign keys, and busy timeout.
-- [Confirmed] Shared business-date helper uses `Asia/Jakarta` from settings while timestamps remain UTC-naive for SQLite.
-- [Confirmed] Python runtimes without IANA `tzdata` fall back safely to UTC+7 for `Asia/Jakarta`.
-- [Confirmed] Server-local date defaults replaced where backend code supplied implicit "today" values.
-- [Confirmed] New Android-facing APIs use a small JSON error shape: `{"detail":{"error":{"code","message"}}}`.
-- [Confirmed] `/api/bootstrap` and existing web auth routes remain compatible.
+- [Confirmed] Android Today placeholder replaced with real `GET /api/command-day` data.
+- [Confirmed] Today screen shows current date, scheduled tasks/activities, overdue items, upcoming timeboxes, routine status, empty state, and overloaded state.
+- [Confirmed] Loading, manual refresh, network error, and session-expired flows are handled through the existing auth stack.
+- [Confirmed] API DTOs are separate from Today UI models and mapping logic.
+- [Confirmed] Stitch Tactical Calm visual language and existing bottom navigation are preserved.
+- [Confirmed] Finance remains a placeholder.
 
-## M3 endpoints
+## M4 API delta
 
-| Endpoint | Method | Auth | Description |
-|----------|--------|------|-------------|
-| `/api/command-day` | GET | cookie | Returns target date, today in WIB, scheduled task/activity timeboxes, active routines |
-| `/api/workspace/projects` | GET | cookie | Returns workspace projects |
-| `/api/workspace/tasks` | GET | cookie | Returns workspace tasks with project name/module metadata |
-| `/api/ardspace/routines` | GET | cookie | Returns Ardspace routines |
-| `/api/timeboxes?date=YYYY-MM-DD` | GET | cookie | Returns scheduled task/activity items for one business date |
+`GET /api/command-day` remains the source for Today and now includes two backward-compatible fields:
+
+- `overdue`: unfinished task/activity timeboxes before the target date.
+- `routine_logs`: routine completion logs for the target date.
+
+No changes were made to `/api/bootstrap` or legacy web behavior.
 
 ## Verification
 
-- Existing tests pass: 18/18 pre-M3 tests still green.
-- New endpoint tests pass: 6/6 M3 tests.
-- WAL confirmed with `PRAGMA journal_mode=wal`.
-- WIB boundary test confirms UTC evening maps to next Asia/Jakarta date.
-- `/api/bootstrap` still returns CSRF and existing payload shape.
-- Web `/login` still redirects after valid credentials.
+- Android build and unit tests pass.
+- Backend tests pass: 24/24.
+- Physical device verification used isolated local backend/database, ADB reverse, and debug APK install.
+- Confirmed Today data loads with scheduled tasks, activities, overdue item, upcoming section, and routine status.
+- Confirmed refresh updates the screen.
+- Confirmed empty state after clearing scheduled/routine data.
+- Confirmed session expiry by deleting `auth_sessions`; refresh returned to Login.
+- Confirmed network error state by stopping backend; refresh showed retryable error instead of crashing.
+- Confirmed missing/empty data does not crash the Today screen.
 
 ## Remaining risks
 
 1. **Inter font not loaded** - `FontFamily.SansSerif` placeholder. Deferred from M1.
-2. **Command Day payload is backend foundation only** - Android UI consumption is not implemented in this milestone.
-3. **No Finance endpoints** - explicitly deferred.
+2. **No pull-to-refresh gesture** - M4 uses an explicit refresh icon to stay within current dependencies.
+3. **No Today item actions** - creation/editing/completion remain out of scope.
+4. **No Finance endpoints** - explicitly deferred.
 
 ## Next milestone
 
-M3 Android integration can consume these read-only backend endpoints. Finance remains out of scope.
+M5 can build the next approved Android milestone. Do not start Planner, Focus, Finance, Quick Capture, or task editing from M4.
