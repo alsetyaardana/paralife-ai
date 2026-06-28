@@ -1,74 +1,58 @@
-# Current State - M2 Authentication Spike
+# Current State - M3 Backend Foundation
 
-**Milestone:** M2 Authentication Spike
+**Milestone:** M3 Backend Foundation
 **Date closed:** 2026-06-29
-**Branch:** `feature/android-foundation`
+**Branch:** `feature/android-backend-foundation`
 **Worktree:** `C:\Users\Admin\Documents\Paralife Android Worktree\`
 
 ## Build status
 
 | Check | Result |
 |-------|--------|
-| `assembleDebug` | PASS - `app-debug.apk` |
-| `test` (unit) | PASS |
-| Backend auth regression | PASS - 7/7 existing auth tests |
+| Android build | Not run for M3 - backend-only milestone |
+| Backend tests | PASS - 24/24 |
 | Backend compile | PASS - `python -m compileall app` |
+| SQLite WAL | PASS - `PRAGMA journal_mode=wal` |
+| WIB boundary tests | PASS |
 
-## Device verification (Infinix X6879, ADB, local backend)
+## M2 baseline
 
-Backend URL used: `http://127.0.0.1:8380/` via ADB reverse port forwarding (`adb reverse tcp:8380 tcp:8380`).
+M2 closed at commit `b80b61a` with native Android foundation and cookie-session authentication.
 
-Local-only test environment:
-- `DATABASE_PATH=C:/Users/Admin/AppData/Local/Temp/paralife-m2-device.db`
-- `UPLOAD_DIR=C:/Users/Admin/AppData/Local/Temp/paralife-m2-device-uploads`
-- `COOKIE_SECURE=false`
-- Test user: `testadmin`
+## M3 implemented
 
-| Check | Result | Evidence |
-|-------|--------|----------|
-| Clean launch starts unauthenticated | PASS | `pm clear` + launch showed Login screen |
-| Login succeeds | PASS | App moved from Login to authenticated Today screen |
-| Server session created | PASS | `auth_sessions` count was `1` after login |
-| `Keluar` is visible and tappable | PASS | More screen shows `Keluar` above bottom nav |
-| Server session invalidated | PASS | `auth_sessions` count was `0` after tapping `Keluar` |
-| Local cookies/auth state cleared | PASS | App returned to Login immediately after logout |
-| Relaunch remains unauthenticated | PASS | `am force-stop` + relaunch showed Login screen |
-| Dark/light theme | Not retested | Carried over from M1 |
+- [Confirmed] SQLite connection hook enables `PRAGMA journal_mode=WAL`, foreign keys, and busy timeout.
+- [Confirmed] Shared business-date helper uses `Asia/Jakarta` from settings while timestamps remain UTC-naive for SQLite.
+- [Confirmed] Python runtimes without IANA `tzdata` fall back safely to UTC+7 for `Asia/Jakarta`.
+- [Confirmed] Server-local date defaults replaced where backend code supplied implicit "today" values.
+- [Confirmed] New Android-facing APIs use a small JSON error shape: `{"detail":{"error":{"code","message"}}}`.
+- [Confirmed] `/api/bootstrap` and existing web auth routes remain compatible.
 
-## Implemented
+## M3 endpoints
 
-- [Confirmed] `POST /api/login` - JSON endpoint, sets `paralife_ai_session` cookie, returns `{csrf_token, user}`
-- [Confirmed] `POST /api/logout` - JSON endpoint, destroys session, deletes cookie
-- [Removed] `POST /api/ping` - M2 spike diagnostic endpoint removed before M3
-- [Confirmed] `PersistentCookieJar` - `SharedPreferences`-backed, survives force-stop, sends Secure cookies over HTTP for local native dev
-- [Confirmed] `CsrfInterceptor` - adds `X-CSRF-Token` header to all non-GET/HEAD requests automatically
-- [Confirmed] `UnauthorizedInterceptor` - emits 401 signal, excluding `/api/login`, then clears local auth state
-- [Confirmed] `AuthRepository` - `checkSession()`, `login()`, `logout()`, `handleSessionExpired()`
-- [Confirmed] `AuthViewModel` - Hilt ViewModel, exposes `StateFlow<AuthState>`
-- [Confirmed] `AuthState` sealed class - `Loading`, `Authenticated(username)`, `Unauthenticated`, `Error(message)`
-- [Confirmed] `LoginScreen` - Tactical Calm design tokens, username/password fields, error display, loading state
-- [Confirmed] `NavGraph` - auth gate: `Loading` spinner, unauthenticated/error LoginScreen, authenticated MainGraph
-- [Confirmed] `MoreScreen` - `Keluar` button wired to `onLogout` and visible above bottom navigation
-- [Confirmed] `network_security_config.xml` - cleartext permitted for `127.0.0.1` only
+| Endpoint | Method | Auth | Description |
+|----------|--------|------|-------------|
+| `/api/command-day` | GET | cookie | Returns target date, today in WIB, scheduled task/activity timeboxes, active routines |
+| `/api/workspace/projects` | GET | cookie | Returns workspace projects |
+| `/api/workspace/tasks` | GET | cookie | Returns workspace tasks with project name/module metadata |
+| `/api/ardspace/routines` | GET | cookie | Returns Ardspace routines |
+| `/api/timeboxes?date=YYYY-MM-DD` | GET | cookie | Returns scheduled task/activity items for one business date |
 
-## Route conflict review
+## Verification
 
-- `/login` and `/logout` remain existing web form routes.
-- `/api/login` and `/api/logout` are JSON Android endpoints and do not conflict with web routes.
-- `/api/bootstrap` remains the authenticated session check and CSRF source.
-- `/api/ping` was spike-only and has been removed from backend and Retrofit.
+- Existing tests pass: 18/18 pre-M3 tests still green.
+- New endpoint tests pass: 6/6 M3 tests.
+- WAL confirmed with `PRAGMA journal_mode=wal`.
+- WIB boundary test confirms UTC evening maps to next Asia/Jakarta date.
+- `/api/bootstrap` still returns CSRF and existing payload shape.
+- Web `/login` still redirects after valid credentials.
 
-## Remaining gaps before M3
+## Remaining risks
 
 1. **Inter font not loaded** - `FontFamily.SansSerif` placeholder. Deferred from M1.
-2. **Local test backend** - still requires `adb reverse tcp:8380 tcp:8380` plus local uvicorn env vars. Not production.
-3. **Cookie Secure flag** - local backend uses `COOKIE_SECURE=false`; production via HTTPS should keep Secure cookies.
+2. **Command Day payload is backend foundation only** - Android UI consumption is not implemented in this milestone.
+3. **No Finance endpoints** - explicitly deferred.
 
-## Next milestone: M3 - Today Screen + Finance Screen (real data)
+## Next milestone
 
-Objective: Replace placeholder screens with real data from backend, using the authenticated OkHttp client established in M2.
-
-Scope candidates:
-- `GET /api/today` - timeboxed tasks for today
-- `GET /api/finance/transactions` - transaction list
-- `POST /api/finance/transactions` - Quick Expense, CSRF-protected
+M3 Android integration can consume these read-only backend endpoints. Finance remains out of scope.

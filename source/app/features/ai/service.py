@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from ...core.config import get_settings
 from ...core.crypto import decrypt_text
+from ...core.dates import business_today
 from ...core.serializers import d
 from ...core.schemas import AICaptureIn, AIPlanIn
 from ...models import AISettings, Activity, Area, Category, Playbook, Project, Routine, Task
@@ -149,7 +150,7 @@ def normalized_ai_items(raw_items: list, module: str, db: Session) -> list[dict]
                     "keywords": ", ".join(raw.get("tags") or []) if isinstance(raw.get("tags"), list) else str(raw.get("tags") or ""),
                     "status": common["status"] if common["status"] in {"draft", "ready"} else "draft",
                     "visibility": "internal",
-                    "note_date": raw.get("note_date") or date.today().isoformat(),
+                    "note_date": raw.get("note_date") or business_today().isoformat(),
                 }
             )
     return normalized
@@ -236,7 +237,7 @@ async def call_ai_completion(system_prompt: str, user_prompt: str, row: AISettin
 
 async def call_ai_capture(payload: AICaptureIn, db: Session, row: AISettings) -> dict:
     context = ai_context(db, payload.module)
-    today_value = date.today().isoformat()
+    today_value = business_today().isoformat()
     revision_block = ""
     if payload.draft:
         revision_block = f"\nDRAFT_JSON_SEBELUMNYA:\n{json.dumps(payload.draft, ensure_ascii=False)}\nINSTRUKSI_REVISI:\n{payload.revision}"

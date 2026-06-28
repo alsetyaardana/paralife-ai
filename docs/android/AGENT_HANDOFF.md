@@ -95,14 +95,32 @@ Removed:
 - Android checks: `assembleDebug` and `test` pass.
 - Backend checks: `tests/test_auth.py` passes 7/7; `compileall app` passes.
 
-## M3 objective - Today + Finance real data
+## M3 backend foundation
 
-**Scope:**
-1. `GET /api/today` - backend endpoint returning today's timeboxed tasks + active routines.
-2. `GET /api/finance/transactions` - transaction list (Ardfinance, `fin_` prefix).
-3. `POST /api/finance/transactions` - Quick Expense entry, CSRF-protected.
-4. Today screen shows real data.
-5. Finance screen shows real transaction list + Quick Expense form.
-6. WAL mode on local SQLite backend.
+Branch: `feature/android-backend-foundation`, based on `b80b61a`.
+
+Backend-only additions:
+- SQLite WAL is enabled in the SQLAlchemy SQLite connect hook.
+- `app.core.dates` provides UTC timestamp helper plus `Asia/Jakarta` business date helpers.
+- Server-side implicit "today" defaults use WIB business date while timestamps remain UTC.
+- New Android-facing APIs use `{"detail":{"error":{"code","message"}}}` for their own validation errors.
+
+Read-only endpoints:
+
+| Endpoint | Method | Auth | Description |
+|----------|--------|------|-------------|
+| `/api/command-day` | GET | cookie | Command Day date, scheduled timeboxes, active routines |
+| `/api/workspace/projects` | GET | cookie | Workspace project list |
+| `/api/workspace/tasks` | GET | cookie | Workspace task list |
+| `/api/ardspace/routines` | GET | cookie | Ardspace routine list |
+| `/api/timeboxes?date=YYYY-MM-DD` | GET | cookie | Scheduled task/activity list for one date |
+
+Verification expectations:
+- Full backend tests pass: 24/24.
+- Backend compile passes.
+- WAL test confirms `PRAGMA journal_mode=wal`.
+- WIB boundary test confirms UTC evening maps to next Asia/Jakarta business date.
+- `/api/bootstrap` and web `/login` remain compatible.
 
 Do not implement drag-to-reorder, note editing, AI features, or Focus Timer in M3.
+Do not implement Finance or Android UI in M3 backend foundation.

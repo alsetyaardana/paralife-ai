@@ -3,7 +3,7 @@ import shutil
 import sqlite3
 import tempfile
 import zipfile
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Depends
@@ -15,6 +15,7 @@ from starlette.background import BackgroundTask
 from ...core.auth import AuthContext, get_auth_context
 from ...core.config import get_settings
 from ...core.database import get_db
+from ...core.dates import business_today
 from ...core.serializers import (
     attachment_json, serialize_activity, serialize_area, serialize_category,
     serialize_note, serialize_note_category, serialize_playbook, serialize_project,
@@ -48,7 +49,7 @@ def backup_json(_auth: AuthContext = Depends(get_auth_context), db: Session = De
     path = Path(handle.name)
     handle.write(json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8"))
     handle.close()
-    return FileResponse(path, filename=f"paralife-ai-export-{date.today().isoformat()}.json", background=BackgroundTask(path.unlink, missing_ok=True))
+    return FileResponse(path, filename=f"paralife-ai-export-{business_today().isoformat()}.json", background=BackgroundTask(path.unlink, missing_ok=True))
 
 
 @router.get("/api/backup/full")
@@ -74,6 +75,6 @@ def backup_full(_auth: AuthContext = Depends(get_auth_context)):
     shutil.rmtree(temp_dir, ignore_errors=True)
     return FileResponse(
         zip_path,
-        filename=f"paralife-ai-full-{date.today().isoformat()}.zip",
+        filename=f"paralife-ai-full-{business_today().isoformat()}.zip",
         background=BackgroundTask(zip_path.unlink, missing_ok=True),
     )

@@ -1,16 +1,12 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 
 from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .core.database import Base
-
-
-def utcnow() -> datetime:
-    """Return current UTC time as naive datetime (timezone info stripped for SQLite compatibility)."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+from .core.dates import business_today, utcnow
 
 
 class User(Base):
@@ -251,7 +247,7 @@ class Note(Base):
     keywords: Mapped[str] = mapped_column(Text, default="", nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="draft", nullable=False)
     visibility: Mapped[str] = mapped_column(String(20), default="internal", nullable=False)
-    note_date: Mapped[date] = mapped_column(Date, default=date.today, nullable=False)
+    note_date: Mapped[date] = mapped_column(Date, default=business_today, nullable=False)
     published_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)

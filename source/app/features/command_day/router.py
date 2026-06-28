@@ -1,0 +1,118 @@
+from __future__ import annotations
+
+from datetime import date
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ...core.api import api_error
+from ...core.auth import AuthContext, get_auth_context
+from ...core.database import get_db
+from ...core.dates import business_today, parse_business_date
+from ...core.serializers import serialize_activity, serialize_project, serialize_routine, serialize_task
+from ...models import Activity, Project, Routine, Task
+
+router = APIRouter(tags=["command-day"])
+
+
+def parse_date_or_400(value: str | None) -> date:
+    try:
+        return parse_business_date(value)
+    except ValueError as error:
+        raise api_error("invalid_date", str(error), 400) from error
+
+
+def task_item(item: Task) -> dict:
+    data = serialize_task(item)
+    data["project_name"] = item.project.name if item.project else ""
+    data["module"] = item.project.module if item.project else "workspace"
+    data["entity_type"] = "task"
+    return data
+
+
+def activity_item(item: Activity) -> dict:
+    data = serialize_activity(item)
+    data["entity_type"] = "activity"
+    return data
+
+
+def scheduled_items(db: Session, target_date: date) -> list[dict]:
+    tasks = db.scalars(
+        select(Task)
+        .join(Task.project)
+        .where(Task.timebox_date == target_date, Task.status.notin_(["done", "archived"]))
+        .order_by(Task.timebox_start, Task.sort_order, Task.id)
+    ).all()
+    activities = db.scalars(
+        select(Activity)
+        .where(Activity.timebox_date == target_date, Activity.status.notin_(["done", "archived"]))
+        .order_by(Activity.timebox_start, Activity.id)
+    ).all()
+    items = [task_item(item) for item in tasks] + [activity_item(item) for item in activities]
+    return sorted(items, key=lambda item: (item.get("timebox_start") or "99:99", item["entity_type"], item["id"]))
+
+
+def active_routines(db: Session) -> list[dict]:
+    routines = db.scalars(
+        select(Routine)
+        .where(Routine.status == "active")
+        .order_by(Routine.sort_order, Routine.id)
+    ).all()
+    return [serialize_routine(item) for item in routines]
+
+
+@router.get("/api/command-day")
+def command_day(
+    date: str | None = Query(default=None),
+    _auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    target_date = parse_date_or_400(date)
+    return {
+        "date": target_date.isoformat(),
+        "today": business_today().isoformat(),
+        "timeboxes": scheduled_items(db, target_date),
+        "routines": active_routines(db),
+    }
+
+
+@router.get("/api/workspace/projects")
+def workspace_projects(_auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    projects = db.scalars(
+        select(Project)
+        .where(Project.module == "workspace")
+        .order_by(Project.sort_order, Project.id)
+    ).unique().all()
+    return {"projects": [serialize_project(item) for item in projects]}
+
+
+@router.get("/api/workspace/tasks")
+def workspace_tasks(_auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    tasks = db.scalars(
+        select(Task)
+        .join(Task.project)
+        .where(Project.module == "workspace")
+        .order_by(Task.sort_order, Task.id)
+    ).all()
+    return {"tasks": [task_item(item) for item in tasks]}
+
+
+@router.get("/api/ardspace/routines")
+def ardspace_routines(_auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    routines = db.scalars(
+        select(Routine)
+        .where(Routine.module == "ardspace")
+        .order_by(Routine.sort_order, Routine.id)
+    ).all()
+    return {"routines": [serialize_routine(item) for item in routines]}
+
+
+@router.get("/api/timeboxes")
+def timeboxes(
+    date: str | None = Query(default=None),
+    _auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    target_date = parse_date_or_400(date)
+    return {"date": target_date.isoformat(), "items": scheduled_items(db, target_date)}

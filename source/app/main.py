@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
@@ -18,6 +18,7 @@ from .core.auth import (
     get_auth_context, login_is_rate_limited, record_login_attempt, verify_password,
 )
 from .core.config import get_settings
+from .core.dates import business_today
 from .core.database import Base, SessionLocal, engine, get_db
 from .core.helpers import ai_settings_row
 from .core.migrations import ensure_lightweight_migrations
@@ -35,6 +36,7 @@ from .features.ai.router import router as ai_router
 from .features.ardfinance.router import router as ardfinance_router
 from .features.ardspace.router import router as ardspace_router
 from .features.backup.router import router as backup_router
+from .features.command_day.router import router as command_day_router
 from .features.files.router import router as files_router
 from .features.notes.router import router as notes_router
 from .features.tools.router import router as tools_router
@@ -181,7 +183,7 @@ def bootstrap(auth: AuthContext = Depends(get_auth_context), db: Session = Depen
     playbooks = db.scalars(select(Playbook).order_by(Playbook.sort_order, Playbook.id)).all()
     routine_logs = db.scalars(
         select(RoutineLog)
-        .where(RoutineLog.done_date >= date.today() - timedelta(days=45))
+        .where(RoutineLog.done_date >= business_today() - timedelta(days=45))
         .order_by(RoutineLog.done_date.desc(), RoutineLog.id.desc())
     ).all()
     note_categories = db.scalars(select(NoteCategory).order_by(NoteCategory.name)).all()
@@ -260,6 +262,7 @@ def api_logout(request: Request, db: Session = Depends(get_db)):
 
 app.include_router(tools_router)
 app.include_router(backup_router)
+app.include_router(command_day_router)
 app.include_router(workspace_router)
 app.include_router(ardspace_router)
 app.include_router(ardfinance_router)
