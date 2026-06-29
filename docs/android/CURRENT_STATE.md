@@ -1,81 +1,71 @@
-# Current State - M5 Projects, Tasks & Activities
+# Current State - M6 Daily Planner & Timebox
 
-**Milestone:** M5 Projects, Tasks & Activities
+**Milestone:** M6 Daily Planner & Timebox
 **Date closed:** 2026-06-29
-**Branch:** `feature/android-tasks`
+**Branch:** `feature/android-planner`
 **Worktree:** `C:\Users\Admin\Documents\Paralife Android Worktree\`
 
 ## Build status
 
 | Check | Result |
 |-------|--------|
-| Android build | PASS - `.\gradlew.bat assembleDebug test` |
-| Android unit tests | PASS |
-| Backend tests | PASS - 24/24 |
+| Android build | PASS - `.\gradlew.bat assembleDebug` |
+| Backend tests | PASS - 34/34 (24 existing + 10 new) |
 | Physical device | PASS - Infinix `9526213000005181` via ADB |
-| Existing web compatibility | PASS - `/api/bootstrap` and dashboard read updated task/activity data |
+| Existing web compatibility | PASS - `/api/bootstrap` and legacy routes unaffected |
 
-## M5 implemented
+## M6 implemented
 
-- [Confirmed] Android Projects screen loads real projects from the backend.
-- [Confirmed] Work / Personal module filter and status filter are available.
-- [Confirmed] Project progress, deadline, status, and detail navigation are shown.
-- [Confirmed] Project detail separates active, overdue, and completed tasks.
-- [Confirmed] Task create, edit, status update, deadline, quadrant, progress, timebox metadata, and delete confirmation are implemented.
-- [Confirmed] Standalone activities are listed separately from tasks and have create/edit forms.
-- [Confirmed] M5 form usability pass improved Task and Activity forms with clearer labels, required title errors, number input for progress, Material3 date picker, dropdown selectors, scrollable content, and inline Save / Cancel actions.
-- [Confirmed] Loading, empty, network error, validation error, save failure, refresh after mutation, and session-expired handling use the existing auth stack.
-- [Confirmed] API DTOs remain separate from UI models.
-- [Confirmed] Stitch Tactical Calm styling and the existing bottom navigation are preserved.
-- [Confirmed] Finance remains a placeholder.
+- [Confirmed] Daily Planner screen accessible from More tab via "Perencana Harian" button.
+- [Confirmed] Date navigation with WIB (Asia/Jakarta) business date as default, prev/next day chevrons.
+- [Confirmed] Timebox list sorted by start_time, showing time range label, title, project name, and entity type chip.
+- [Confirmed] Create timebox from Task or Activity via PickSource → PickItem → EditForm sheet flow.
+- [Confirmed] Edit timebox: date (DatePickerDialog), start time, end time (Material 3 TimePicker, clock mode, 24h).
+- [Confirmed] Delete timebox: Cancel (keep) and Confirm (remove from schedule, Task/Activity intact).
+- [Confirmed] Client-side validation: start < end; server-side TimeboxPatchIn validator also enforced.
+- [Confirmed] Delete implemented as PATCH with null timebox fields - backward compatible.
+- [Confirmed] Loading, empty, network error (with "Coba lagi"), session-expired states all verified.
+- [Confirmed] Today screen syncs: timebox created in Planner for today's WIB date appears in command-day response.
+- [Confirmed] Refresh via "Coba lagi" button works after network recovery.
+- [Confirmed] No regression on Auth, Today, Projects, Tasks, Activities screens.
 
-## M5 API delta
+## M6 API delta
 
-The Android client reuses existing project/task/activity mutation routes:
+New backend endpoints added to `source/app/features/command_day/router.py`:
 
-- `GET /api/workspace/projects`
-- `GET /api/workspace/tasks`
-- `POST /api/tasks`
-- `PUT /api/tasks/{id}`
-- `DELETE /api/tasks/{id}`
-- `POST /api/activities`
-- `PUT /api/activities/{id}`
+- `GET /api/timeboxes?date=YYYY-MM-DD` — returns scheduled items for a given WIB date
+- `PATCH /api/timeboxes/{entity_type}/{item_id}` — updates timebox_date/start/end fields only
 
-One Android-facing read route was added:
+New Pydantic model in `source/app/core/schemas.py`:
 
-- `GET /api/workspace/activities`
+- `TimeboxPatchIn` — validates timebox_date (date|None), timebox_start (str|None), timebox_end (str|None) with end > start validator
 
-Backward-compatible schema additions:
+New Android network models in `core/network/ApiModels.kt`:
 
-- `tasks.deadline`
-- `activities.deadline`
+- `TimeboxesResponse`, `TimeboxPatchRequest`, `TimeboxPatchResponse`
 
 `/api/bootstrap` and legacy web routes remain compatible.
 
-## Verification
+## Verification on physical device
 
-- Android build and unit tests pass.
-- Backend tests pass: 24/24.
-- Physical device verification used isolated local backend/database, ADB reverse, and debug APK install.
-- Confirmed project list loads.
-- Confirmed project detail loads.
-- Confirmed task create, edit, and status update from Android.
-- Confirmed standalone activities render separately from tasks.
-- Confirmed invalid blank activity input did not create a row.
-- Confirmed Material3 date picker opens on the physical device without being clipped.
-- Confirmed activity create from the physical UI after assigning the default workspace category from `/api/bootstrap`.
-- Confirmed activity edit from the physical UI; edited title appeared in Android and `/api/bootstrap`.
-- Confirmed task delete cancel from the physical UI; confirmation dialog closed and the task remained.
-- Confirmed task delete confirm from the physical UI; task disappeared after refresh and was absent from `/api/bootstrap`.
-- Confirmed session expiry by deleting `auth_sessions`; refresh returned to Login.
-- Confirmed no crash on empty/missing data paths covered by null-safe DTO mapping and screen states.
-- Confirmed web dashboard and `/api/bootstrap` remain functional and can see updated task/activity data.
+- Create timebox (Task): Review laporan Q2 → Sel, 30 Juni 2026 09:00–12:00
+- Create timebox (Activity): Meeting standup → confirmed in list
+- Edit timebox date: changed date using DatePickerDialog
+- Edit timebox time: changed start/end using Material 3 TimePicker (clock mode)
+- Validation error: end ≤ start correctly blocked save
+- Delete Cancel: "Meeting standup" remained after tapping Batal
+- Delete Confirm: "Meeting standup" removed from list after tapping Hapus
+- Empty state: "Belum ada timebox untuk hari ini. Ketuk + untuk menambahkan."
+- Network error: killed backend → "Tidak dapat memuat Planner. Periksa koneksi lalu coba lagi."
+- Refresh: tapped "Coba lagi" after backend restart → content loaded
+- Session expiry: new backend (different secret) invalidated session → Login screen shown
+- Today sync: timebox for today's date appeared in Jadwal Hari Ini after manual refresh
 
 ## Remaining risks
 
-1. **Time input remains text-based** - deadline uses a date picker; timebox start/end remain `HH:MM` text inputs and are deferred for M6 polish.
-2. **Inter font not loaded** - `FontFamily.SansSerif` placeholder remains from earlier milestones.
+1. **Inter font not loaded** - `FontFamily.SansSerif` placeholder remains from earlier milestones.
+2. **Pull-to-refresh not implemented** - retry uses "Coba lagi" button only; swipe-to-refresh deferred.
 
 ## Next milestone
 
-M6 can build the next approved Android milestone. Do not start Planner, Focus, Finance, Quick Capture, bulk edit, or drag reorder from M5.
+M7 can build the next approved Android milestone. Do not merge `feature/android-planner` to `main` without explicit instruction.

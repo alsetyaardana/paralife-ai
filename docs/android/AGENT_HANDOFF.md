@@ -191,3 +191,40 @@ Deferred M6 polish:
 - Timebox start/end remain text inputs (`HH:MM`) on Task and Activity forms; consider replacing with a picker or constrained input in M6.
 
 Do not implement full Daily Planner, Focus, Quick Capture, Finance, bulk edit, drag reorder, or M6 work from this branch.
+
+## M6 Daily Planner & Timebox
+
+Branch: `feature/android-planner`, based on completed M5.
+
+Android additions:
+- New `feature/planner` package: `PlannerModels`, `PlannerRepository`, `PlannerViewModel`, `PlannerScreen`.
+- `PlannerScreen` is a non-bottom-nav screen reachable via `MoreScreen` → "Perencana Harian" button → `navController.navigate("planner")`.
+- Back navigation via `popBackStack()` from `NavGraph`.
+- Date navigation row with WIB business date as default; `LocalDate.now(ZoneId.of("Asia/Jakarta"))`.
+- `ModalBottomSheet` flow: PickSource → PickItem → EditForm (skipPartiallyExpanded=true).
+- Material 3 `TimePicker` (clock mode, `is24Hour=true`) wrapped in `AlertDialog`.
+- Material 3 `DatePickerDialog` with UTC epoch millis ↔ `LocalDate` conversion.
+- Delete = `PATCH /api/timeboxes/{entityType}/{itemId}` with all null timebox fields; keeps Task/Activity intact.
+- `PlannerSheet` sealed interface manages sheet state machine: None, PickSource, PickItem, EditForm, ConfirmDelete.
+- `PlannerUiState` sealed interface: Loading, Content(items, isRefreshing), Error(message).
+- Client-side validation in `saveForm()`: blank end ≤ start blocks submit before API call.
+
+Backend delta:
+- `GET /api/timeboxes?date=YYYY-MM-DD` — returns `{"date": ..., "items": [...]}` using existing `scheduled_items()` helper.
+- `PATCH /api/timeboxes/{entity_type}/{item_id}` — updates only `timebox_date/start/end`, enforces `end > start` server-side.
+- `TimeboxPatchIn` Pydantic model with `@field_validator("timebox_end")` for validation.
+- 10 new backend tests in `source/tests/test_planner.py`; total 34/34 pass.
+- `/api/command-day` already returns timeboxes; Today screen syncs automatically without additional endpoints.
+
+M6 physical-device verification:
+- Device: Infinix `9526213000005181` via ADB.
+- Local backend: `127.0.0.1:8380`, ADB reverse; `.env` file in `source/` (gitignored).
+- Login credentials: `testadmin / paralife2026test` (in main project's `data/paralife-ai.db`).
+- Confirmed: Create (Task + Activity), Edit date/time, Validation error, Delete Cancel, Delete Confirm, Empty state, Network error + Coba lagi, Session expiry, Today sync.
+
+M6 checks:
+- Android: `.\gradlew.bat assembleDebug` passes with `JAVA_HOME=C:\Program Files\Android\Android Studio\jbr`.
+- Backend: 34/34 tests pass (`..\.venv\Scripts\python.exe -m pytest tests -v` from `source/`).
+
+Do not implement Routine/check-in, Focus, Quick Capture, Search, Finance, Drag-and-drop, Calendar integration, Notification, Recurring scheduling, or M7 work from this branch.
+Do not merge `feature/android-planner` to `main` without explicit owner approval.
