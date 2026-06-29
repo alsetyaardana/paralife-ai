@@ -262,7 +262,7 @@ File: `source/app/static/app-v1.2.css`
 - argon2-cffi 25.1.0 (password hashing)
 - pydantic-settings 2.9.1
 - httpx 0.28.1 (AI service calls)
-- cryptography 45.0.4 (key encryption)
+- cryptography 46.0.7 (key encryption)
 - markdown-it-py 3.0.0 (Markdown rendering)
 
 ---
