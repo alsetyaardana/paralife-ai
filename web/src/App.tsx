@@ -1,10 +1,22 @@
+import React from 'react'
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom'
 import { SessionProvider, useSession } from './session/SessionContext'
 import { ToastProvider } from './components/Toast/Toast'
 import { ShellTitleProvider } from './shell/ShellTitleContext'
 import { AppShell } from './shell/AppShell'
 import { Dashboard } from './pages/Dashboard'
-import { FinanceTransactions } from './pages/finance/FinanceTransactions'
+import { FinanceLayout } from './pages/finance/FinanceLayout'
+import { FinanceOverview } from './pages/finance/overview/FinanceOverview'
+import { TransactionList } from './pages/finance/transactions/TransactionList'
+import { TransactionDetail } from './pages/finance/transactions/TransactionDetail'
+import { AccountList } from './pages/finance/accounts/AccountList'
+import { AccountDetail } from './pages/finance/accounts/AccountDetail'
+import { ReimbursementList } from './pages/finance/reimbursements/ReimbursementList'
+import { CategoryList } from './pages/finance/categories/CategoryList'
+import { ImportPage } from './pages/finance/import/ImportPage'
+import { ImportHistoryList } from './pages/finance/import/ImportHistoryList'
+import { ImportBatchDetail } from './pages/finance/import/ImportBatchDetail'
+import { ReportsPlaceholder } from './pages/finance/reports/ReportsPlaceholder'
 import { Placeholder } from './pages/Placeholder'
 import styles from './App.module.css'
 
@@ -49,8 +61,22 @@ export function App() {
                   <Route index element={<Dashboard />} />
                   <Route path="workspace"      element={<Placeholder title="Workspace" />} />
                   <Route path="ardspace"       element={<Placeholder title="Ardspace" />} />
-                  <Route path="finance"        element={<FinanceTransactions />} />
-                  <Route path="finance/transactions" element={<FinanceTransactions />} />
+
+                  {/* Finance — nested under FinanceLayout */}
+                  <Route path="finance" element={<FinanceLayout />}>
+                    <Route index element={<FinanceOverview />} />
+                    <Route path="accounts" element={<AccountList />} />
+                    <Route path="accounts/:id" element={<AccountDetail />} />
+                    <Route path="transactions" element={<TransactionList />} />
+                    <Route path="transactions/:id" element={<TransactionDetail />} />
+                    <Route path="reimbursements" element={<ReimbursementList />} />
+                    <Route path="categories" element={<CategoryList />} />
+                    <Route path="import" element={<ImportPage />} />
+                    <Route path="import/history" element={<ImportHistoryList />} />
+                    <Route path="import/history/:id" element={<ImportBatchDetail />} />
+                    <Route path="reports" element={<ReportsPlaceholder />} />
+                  </Route>
+
                   <Route path="ardnotes"       element={<Placeholder title="Ardnotes" />} />
                   <Route path="areas-routines" element={<Placeholder title="Areas & Routines" />} />
                   <Route path="worknowledge"   element={<Placeholder title="Worknowledge" />} />
