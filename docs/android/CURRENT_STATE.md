@@ -12,7 +12,7 @@
 | Android build | PASS - `.\gradlew.bat assembleDebug` |
 | Android unit tests | PASS - `.\gradlew.bat testDebugUnitTest` |
 | Backend tests | PASS - 93/93 |
-| Physical device | Pending Owner validation |
+| Physical device | PASS - Infinix `9526213000005181` via ADB, Owner validated 2026-06-29 |
 | Existing web compatibility | PASS - `/api/bootstrap` and legacy routes unaffected |
 
 ## M10 implemented
@@ -71,6 +71,35 @@ Modified Android files:
 - `feature/tasks/TasksScreen.kt` — `onNavigateSearch` param, search icon in top bar
 - `feature/more/MoreScreen.kt` — username, account card, Cari button, BuildConfig footer
 - `android/app/build.gradle.kts` — `buildConfig = true` in `buildFeatures`
+
+## Owner physical validation (PASS — 2026-06-29)
+
+- [Confirmed] Search Project — hasil proyek muncul, tap navigasi ke Tasks tab
+- [Confirmed] Search Task — hasil tugas muncul, tap navigasi ke Tasks tab
+- [Confirmed] Search Activity — hasil aktivitas muncul, tap navigasi ke Tasks tab
+- [Confirmed] Search Routine — hasil rutinitas muncul, tap navigasi ke RoutinesScreen
+- [Confirmed] Search Note — hasil catatan muncul, tap membuka NoteDetailSheet dengan konten
+- [Confirmed] Result grouping — hasil dikelompokkan per tipe dengan section header (Proyek/Tugas/Aktivitas/Rutinitas/Catatan)
+- [Confirmed] Note detail — ModalBottomSheet menampilkan judul dan konten catatan
+- [Confirmed] Idle state — query < 2 karakter menampilkan "Ketik minimal 2 karakter untuk mencari"
+- [Confirmed] Empty state — query tanpa hasil menampilkan pesan kosong
+- [Confirmed] Error state — koneksi gagal menampilkan pesan error + tombol "Coba Lagi"
+- [Confirmed] Retry — tombol "Coba Lagi" mengulang pencarian
+- [Confirmed] Search entry dari Today — ikon kaca pembesar di top bar membuka SearchScreen
+- [Confirmed] Search entry dari Tasks — ikon kaca pembesar di top bar membuka SearchScreen
+- [Confirmed] Search entry dari More — tombol "Cari" membuka SearchScreen
+- [Confirmed] Account card — username tampil di MoreScreen dengan ikon AccountCircle dan label "Akun aktif"
+- [Confirmed] Build info — "Paralife AI v1.0.0" tampil di footer MoreScreen
+
+## Backend runtime note
+
+Backend M10 (`source/` dari worktree `feature/android-search-more`) harus berjalan agar `/api/search` tersedia. Backend versi lama (dari branch lain atau main) mengembalikan 404 pada endpoint ini.
+
+```powershell
+# Matikan backend lama jika ada, lalu jalankan dari worktree:
+Set-Location "C:\Users\Admin\Documents\Paralife Android Worktree\source"
+..\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8380
+```
 
 ## Remaining risks
 

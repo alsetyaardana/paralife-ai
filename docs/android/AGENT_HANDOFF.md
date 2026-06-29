@@ -387,7 +387,13 @@ M10 automated verification:
 - Android: `.\gradlew.bat assembleDebug` PASS + `.\gradlew.bat testDebugUnitTest` PASS.
 - Backend: 93/93 tests pass.
 
-M10 status: **Pending Owner physical validation**.
+M10 physical device validation (Owner, 2026-06-29):
+- Device: Infinix `9526213000005181` via ADB.
+- Local backend: `127.0.0.1:8380`, ADB reverse, worktree source (M10 branch required for `/api/search`).
+- Login: `testadmin / paralife2026test` (main project DB).
+- Confirmed: Search Project/Task/Activity/Routine/Note, result grouping dengan section header, NoteDetailSheet, Idle/Empty/Error/Retry states, search entry dari Today/Tasks/More, account card username, build info footer.
+
+M10 status: **Complete**.
 
 Do not implement Finance, Notifications, or M11 work from this branch.
 Do not merge `feature/android-search-more` to `main` without explicit owner approval.
