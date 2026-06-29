@@ -1,7 +1,8 @@
 # Legacy Data Mapping
 
 Audit date: 2026-06-29
-Branch: feature/android-stabilization (base for feature/web-redesign-prep)
+Last updated: 2026-06-29 (M13 decisions applied)
+Branch: feature/web-redesign-prep
 
 ---
 
@@ -22,190 +23,122 @@ The repository contains:
 - `source/data/paralife-ai.db` — the live SQLite database (runtime file, not tracked in git cleanly; `.db-shm` and `.db-wal` WAL files are present as untracked files)
 - `scratch/m3-tests.db` — test database artifact from M3 testing
 
-**No historical Finance data exists in the repository.** The Finance domain is greenfield.
+The Owner has confirmed legacy finance data exists externally. The format described below is derived from the M13 audit brief and Owner decisions. Actual sample data must be provided before import implementation is finalized.
 
 ---
 
-## 2. Design Mockup Signal
+## 2. Finalized Field Mapping
 
-The Android design mockups in `design/stitch/android/` suggest that Finance data will eventually need to be entered or imported. The following screens are present:
-
-- `keuangan_paralife/` — Finance overview (account balances, recent transactions)
-- `detail_transaksi_paralife/` — Transaction detail view
-- `tambah_pengeluaran_paralife/` — Add expense form
-
-These suggest the Owner may have personal finance data in an external source (bank app export, spreadsheet, manual log) that will need to be imported when Finance is built.
-
----
-
-## 3. Expected Legacy Data Schema
-
-When the Owner provides legacy finance data for import, the expected source format is a spreadsheet (Excel/CSV) with the following field pattern (inferred from the audit brief and typical personal finance exports):
-
-| Legacy Field | Type | Notes |
-|---|---|---|
-| `uuid` | string | External unique ID, may be absent in manual exports |
-| `date` | date string | Transaction date (YYYY-MM-DD or DD/MM/YYYY) |
-| `flow_type` | string | `income`, `expense`, or `transfer` |
-| `type` | string | Sub-type or category name (meaning TBD by Owner) |
-| `category` | string | Category label (may overlap with `type`) |
-| `amount` | numeric | Transaction amount (currency TBD — assumed IDR) |
-| `description` | string | Free text description |
-
-**Status**: These fields are from the audit brief specification. They have not been confirmed against actual source data. The Owner must provide sample data before import mapping can be finalized.
-
----
-
-## 4. Field Mapping to Domain Model
-
-Mapping from expected legacy fields to the proposed Finance domain models (see `docs/finance/FINANCE_DISCOVERY.md`):
-
-### 4.1 Transaction mapping
+### 2.1 Transaction mapping
 
 | Legacy Field | Target Field | Target Model | Notes |
 |---|---|---|---|
-| `uuid` | `id` (UUID) | Transaction | Use as PK if present; generate UUID if absent |
-| `date` | `transaction_date` | Transaction | Parse YYYY-MM-DD; handle DD/MM/YYYY variant |
-| `flow_type` | `flow_type` | Transaction | Map: `income` → `income`, `expense` → `expense` |
-| `flow_type = transfer` | — | Transfer | Route to Transfer model, not Transaction |
-| `type` | TBD | TBD | Ambiguous — see Section 5 below |
+| `uuid` | `external_id` | Transaction | Used for import deduplication; nullable in domain |
+| `date` | `transaction_date` | Transaction | Parse ISO `YYYY-MM-DD`; handle `DD/MM/YYYY` variant |
+| `type = EXPENSE` | `direction = expense` | Transaction | See direction/purpose matrix below |
+| `type = INCOME` | `direction = income` | Transaction | See direction/purpose matrix below |
+| `flow_type = REAL` | `purpose = personal` | Transaction | Standard settled personal expense/income |
+| `flow_type = CASHFLOW` | `purpose = reimbursable` | Transaction | See CRITICAL note below |
 | `category` | `category_id` | Transaction | Lookup or create FinanceCategory by name |
-| `amount` | `amount` | Transaction | Convert to integer cents (×100 if decimal; IDR typically no decimal) |
-| `description` | `description` | Transaction | Direct mapping, truncate to 240 chars |
+| `amount` | `amount` | Transaction | Integer IDR — strip symbols/separators, parse to int |
+| `description` | `description` | Transaction | Direct mapping |
 
-### 4.2 Transfer mapping
+### 2.2 Direction + purpose matrix from legacy type/flow_type
 
-When `flow_type = transfer`:
-
-| Legacy Field | Target Field | Target Model | Notes |
-|---|---|---|---|
-| `date` | `transfer_date` | Transfer | |
-| `amount` | `amount` | Transfer | Positive integer |
-| `description` | `description` | Transfer | |
-| `category` | — | Transfer | Transfers have no category; log if present |
-| `type` | — | Transfer | May encode from_account/to_account; Owner clarification needed |
-
-**Risk**: If the legacy data encodes transfer source/destination in the `type` or `description` field, parsing will require pattern matching. Account mapping cannot be automated without knowing the legacy account names.
+| Legacy `type` | Legacy `flow_type` | Mapped `direction` | Mapped `purpose` | Default `status` |
+|---|---|---|---|---|
+| `EXPENSE` | `REAL` | `expense` | `personal` | `settled` |
+| `EXPENSE` | `CASHFLOW` | `expense` | `reimbursable` | `pending` ← see CRITICAL note |
+| `INCOME` | `REAL` | `income` | `personal` | `settled` |
+| `INCOME` | `CASHFLOW` | `income` | `reimbursable` | `settled` |
 
 ---
 
-## 5. Ambiguous Fields
+## 3. CRITICAL: CASHFLOW Status Requires Owner Review
 
-### 5.1 `type` field
+**Do NOT assume every `CASHFLOW` row is still pending.**
 
-The `type` field meaning is marked **TBD** in the audit brief. Possible interpretations:
+The default mapping for `EXPENSE / CASHFLOW` rows is `status = pending`. However, the legacy data may include reimbursable expenses that have already been settled (reimbursement already received). The import system **must not** commit these rows without Owner review.
 
-| Interpretation | Implication |
-|---|---|
-| Transaction sub-type (e.g., "groceries", "coffee") | Maps to FinanceCategory.name or a sub-category |
-| Account type (e.g., "BCA", "GoPay") | Maps to Account.name — import needs account lookup |
-| Activity type (e.g., "transfer", "recurring") | Metadata flag, not a category |
-| Duplicate of `category` | One of the two fields may be redundant |
+**Required behavior:**
+1. The `/api/ardfinance/import/preview/` endpoint must flag all `CASHFLOW` rows in the preview response, making them visible and editable.
+2. The preview UI must display CASHFLOW rows prominently and allow the Owner to change their `status` from `pending` to `settled` (or `cancelled`) before committing.
+3. The `/api/ardfinance/import/commit/` endpoint accepts the corrected status from the preview; it does not re-derive status from the source data.
 
-**Owner decision required**: What does `type` mean in the legacy data? Provide a sample row showing both `type` and `category` values.
-
-### 5.2 Account assignment
-
-The expected legacy schema has no `account` field. If transactions are not tagged with an account, they cannot be imported into the account-centric domain model without a default account assignment rule.
-
-**Owner decision required**: How are accounts assigned during import? Options:
-1. All legacy transactions → single "Default" account
-2. Owner tags each row with account name before import
-3. Import script infers account from `type` field (requires Owner to confirm mapping)
+**This is not optional.** Committing stale `pending` statuses to settled transactions corrupts the reimbursement tracking.
 
 ---
 
-## 6. Normalization Needs
+## 4. Deduplication Strategy (Finalized)
 
-### 6.1 Category normalization
+**Primary deduplication key**: `external_id` (mapped from legacy `uuid`), scoped per user.
 
-Legacy `category` values are likely free-text (e.g., "Makan siang", "makan", "Food", "food & drink"). These must be normalized before import:
+If `external_id` is present and a transaction with the same `external_id` already exists for the user: **skip + log**. Do not raise an error. Do not overwrite.
 
-1. Lowercase and trim all category values
-2. Build a category map (legacy string → canonical FinanceCategory.id)
-3. Allow Owner to review and approve the map before commit
-4. Create FinanceCategory rows for unmapped values
+If `external_id` is absent in the source row: the import system generates no deduplication guarantee for that row. The Owner should be warned in the preview response when rows lack `external_id`.
 
-### 6.2 Amount normalization
+**Collision handling policy (finalized)**: Skip + log. No overwrite. No error response. The ImportBatch result includes counts of skipped rows and their reasons.
 
-IDR amounts may be formatted as:
-- `15000` (integer)
+---
+
+## 5. Normalization Requirements
+
+### 5.1 Amount normalization
+
+IDR amounts in legacy data may be formatted as:
+- `15000` (integer — preferred)
 - `15.000` (thousands separator, dot)
 - `15,000` (thousands separator, comma)
 - `Rp 15.000` (currency prefix)
 
 Import must strip currency symbols and separators, then parse to integer.
 
-### 6.3 Date normalization
+### 5.2 Date normalization
 
 Common Indonesian date formats:
-- `2026-06-29` (ISO, preferred)
+- `2026-06-29` (ISO — preferred)
 - `29/06/2026` (DD/MM/YYYY)
 - `29 Juni 2026` (Indonesian month name)
 - `29-Jun-26` (abbreviated)
 
 Import must detect format and convert to ISO date.
 
----
+### 5.3 Category normalization
 
-## 7. Deduplication Strategy
-
-Since legacy data may be imported incrementally (e.g., monthly batch), deduplication is required to prevent duplicate transactions.
-
-### Recommended deduplication key
-
-If `uuid` is present and stable: use UUID as the deduplication key.
-
-If `uuid` is absent: use a composite key:
-- `(account_id, transaction_date, amount, description_normalized)`
-
-Where `description_normalized` is lowercased, trimmed, whitespace-collapsed.
-
-### Collision handling
-
-On duplicate detected during import:
-1. **Skip** — do not insert, log the duplicate row
-2. **Update** — overwrite if changed (risky: may overwrite manual corrections)
-3. **Flag** — insert with a `needs_review` flag (requires an extra column)
-
-**Owner decision required**: Collision handling policy. Recommended: Skip + log.
+Legacy `category` values are likely free-text. Import must:
+1. Lowercase and trim all category values.
+2. Attempt lookup in `finance_categories` by normalized name.
+3. If not found: create a new FinanceCategory row.
+4. Return the category map in the preview response so the Owner can review new categories before commit.
 
 ---
 
-## 8. Reconciliation Needs
+## 6. Account Assignment
 
-After import, the following reconciliation checks should be performed:
+Legacy data has no `account` field. All imported transactions must be assigned to an existing Account.
 
-1. **Account balance check**: Sum all imported transactions per account. Compare to known balances. Flag discrepancies.
-2. **Transfer balance**: For each transfer, verify the amount is deducted from source and added to destination.
-3. **Category coverage**: List all transactions with null category. Prompt Owner to categorize.
-4. **Date range coverage**: Confirm no gaps in date range (missing months indicate incomplete data).
-5. **Duplicate check**: Run deduplication query after import and report count.
+The import endpoint requires `account_id` as a mandatory parameter. The Owner selects the target account in the import UI before submitting the file. This is the simplest safe default.
+
+**Note**: If the Owner's legacy data spans multiple accounts, the data must be split by account before import, or the import flow must support per-row account overrides (to be decided when actual data is available).
 
 ---
 
-## 9. Import Implementation Plan (When Data is Available)
+## 7. Reconciliation After Import
 
-1. **Define import endpoint**: `POST /api/ardfinance/import` — accepts multipart CSV/XLSX
-2. **Dry-run mode**: Parse, validate, deduplicate, return preview of what would be inserted (do not commit)
-3. **Confirm endpoint**: `POST /api/ardfinance/import/confirm` — commit after Owner approval
-4. **Import log**: Store import session result (rows processed, skipped, inserted, errors) in a simple log table or JSON response
-5. **Web UI**: File upload form with dry-run preview table before confirmation
+After commit, the following checks should be surfaced in the ImportBatch result:
 
-**Prerequisites**:
-- Account model and at least one Account record must exist before import
-- FinanceCategory table must exist (categories created on-the-fly during import is acceptable for MVP)
-- Owner must provide sample data for format validation before implementation
+1. **Rows inserted**: Count of new transactions written.
+2. **Rows skipped**: Count of rows skipped due to duplicate `external_id`.
+3. **Rows with no external_id**: Count of rows where deduplication was not possible.
+4. **CASHFLOW rows**: Count of rows flagged for status review (should be zero after preview approval, but logged for audit).
+5. **New categories created**: List of FinanceCategory rows created during import.
 
 ---
 
-## 10. Open Decisions
+## 8. Remaining Open Decisions
 
 | # | Decision | Blocking |
 |---|---|---|
-| 1 | What does the `type` field mean in legacy data? | Import field mapping |
-| 2 | How are accounts assigned during import? | Import architecture |
-| 3 | Collision handling policy (skip vs. update vs. flag)? | Import implementation |
-| 4 | Will legacy data be provided before M12 implementation starts? | Implementation timing |
-| 5 | Is `uuid` present and stable in legacy data? | Deduplication strategy |
-| 6 | What is the currency and decimal convention? | Amount normalization |
+| 1 | Does the legacy data contain `uuid` for all rows, or only some? | Deduplication completeness |
+| 2 | Does the legacy data span multiple accounts? | Import UI design (single vs. per-row account) |
+| 3 | Are there legacy `flow_type` values beyond REAL and CASHFLOW? | Mapping completeness |

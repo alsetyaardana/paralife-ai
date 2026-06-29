@@ -1,8 +1,24 @@
 # Web Redesign Scope
 
 Audit date: 2026-06-29
+Last updated: 2026-06-29 (M13 framework decision applied)
 Branch target: feature/web-redesign-prep (from feature/android-stabilization @ 206ccab)
 Status: **Pre-planning — no redesign work started**
+
+---
+
+## Framework Decision: React + Vite + TypeScript
+
+**This decision is final. Do not reopen.**
+
+The Web redesign will use **React + Vite + TypeScript**. This was decided by the Owner in M13 planning.
+
+Implications:
+- The current vanilla JS monolith (`app-v1.2.js`) will be replaced by a React application.
+- Vite is the build tool. TypeScript is required for all new Web client code.
+- The Finance module (M13) will be the first section built in this stack.
+- Existing backend APIs and auth (session cookie + CSRF) are unchanged — the React client consumes the same endpoints.
+- The `/notes` public blog routes are preserved as-is and are outside the React app scope.
 
 ---
 
@@ -235,21 +251,11 @@ This is a recommendation pending Owner approval.
 
 ---
 
-## 6. Framework Decision (Owner Required)
+## 6. Framework Decision (Resolved)
 
-The current Web client is vanilla JS. A redesign requires a decision on framework:
+**Decision: React + Vite + TypeScript. Final. See top of this document.**
 
-| Option | Tradeoffs |
-|---|---|
-| Continue vanilla JS | No migration cost, but limits scale, maintainability, and developer tooling |
-| React + Vite | Ecosystem, TypeScript support, component reuse; requires full rewrite |
-| Vue 3 + Vite | Lower learning curve than React; same rewrite cost |
-| Svelte/SvelteKit | Smallest bundle, fast; smaller ecosystem |
-| HTMX + server-side HTML | Minimal JS, close to current architecture; limited interactivity |
-
-**Owner decision required**: Which framework, if any, should the Web redesign use?
-
-Until this is decided, the redesign branch should not begin JS-layer work.
+The current Web client is vanilla JS (`app-v1.2.js`). The redesign will replace it with a React + Vite + TypeScript application. No further evaluation of alternative frameworks is needed.
 
 ---
 
@@ -280,9 +286,7 @@ Recommended phased approach (pending Owner approval):
 
 | # | Decision | Owner Impact |
 |---|---|---|
-| 1 | Framework choice for Web redesign | Blocks all implementation |
-| 2 | Keep or remove Focus Timer on Web | Scope clarity |
-| 3 | Command Day on Web: full vs. read-only vs. remove | Scope clarity |
-| 4 | Quick Capture on Web: full page vs. modal panel vs. remove | Scope clarity |
-| 5 | Finance scope on Web for M12: full CRUD or MVP subset | M12 planning |
-| 6 | Whether to keep `/notes` public blog routes during redesign | Backward compatibility |
+| 1 | Keep or remove Focus Timer on Web | Scope clarity |
+| 2 | Command Day on Web: full vs. read-only vs. remove | Scope clarity |
+| 3 | Quick Capture on Web: full page vs. modal panel vs. remove | Scope clarity |
+| 4 | Finance scope on Web for M13: full CRUD or MVP subset | M13 planning |
