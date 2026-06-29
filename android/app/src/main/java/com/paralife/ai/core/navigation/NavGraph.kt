@@ -23,6 +23,7 @@ import com.paralife.ai.feature.focus.FocusScreen
 import com.paralife.ai.feature.more.MoreScreen
 import com.paralife.ai.feature.planner.PlannerScreen
 import com.paralife.ai.feature.routines.RoutinesScreen
+import com.paralife.ai.feature.search.SearchScreen
 import com.paralife.ai.feature.tasks.TasksScreen
 import com.paralife.ai.feature.today.TodayScreen
 
@@ -31,7 +32,7 @@ fun ParalifNavGraph() {
     val authViewModel: AuthViewModel = hiltViewModel()
     val authState by authViewModel.authState.collectAsState()
 
-    when (authState) {
+    when (val state = authState) {
         is AuthState.Loading -> ParalifLoadingPlaceholder()
 
         is AuthState.Unauthenticated,
@@ -40,15 +41,22 @@ fun ParalifNavGraph() {
             onLogin = authViewModel::login,
         )
 
-        is AuthState.Authenticated -> MainGraph(onLogout = authViewModel::logout)
+        is AuthState.Authenticated -> MainGraph(
+            username = state.username,
+            onLogout = authViewModel::logout,
+        )
     }
 }
 
 @Composable
-private fun MainGraph(onLogout: () -> Unit) {
+private fun MainGraph(username: String, onLogout: () -> Unit) {
     val navController = rememberNavController()
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = currentBackStackEntry?.destination?.route
+
+    val navigateTo: (String) -> Unit = { route ->
+        navController.navigate(route)
+    }
 
     Scaffold(
         bottomBar = {
@@ -72,16 +80,22 @@ private fun MainGraph(onLogout: () -> Unit) {
             startDestination = TopLevelDestination.TODAY.route,
             modifier = Modifier.padding(innerPadding),
         ) {
-            composable(TopLevelDestination.TODAY.route) { TodayScreen() }
+            composable(TopLevelDestination.TODAY.route) {
+                TodayScreen(onNavigateSearch = { navigateTo("search") })
+            }
             composable(TopLevelDestination.CAPTURE.route) { CaptureScreen() }
-            composable(TopLevelDestination.TASKS.route) { TasksScreen() }
+            composable(TopLevelDestination.TASKS.route) {
+                TasksScreen(onNavigateSearch = { navigateTo("search") })
+            }
             composable(TopLevelDestination.FINANCE.route) { FinanceScreen() }
             composable(TopLevelDestination.MORE.route) {
                 MoreScreen(
+                    username = username,
                     onLogout = onLogout,
-                    onNavigatePlanner = { navController.navigate("planner") },
-                    onNavigateRoutines = { navController.navigate("routines") },
-                    onNavigateFocus = { navController.navigate("focus") },
+                    onNavigatePlanner = { navigateTo("planner") },
+                    onNavigateRoutines = { navigateTo("routines") },
+                    onNavigateFocus = { navigateTo("focus") },
+                    onNavigateSearch = { navigateTo("search") },
                 )
             }
             composable("planner") {
@@ -92,6 +106,23 @@ private fun MainGraph(onLogout: () -> Unit) {
             }
             composable("focus") {
                 FocusScreen(onBack = { navController.popBackStack() })
+            }
+            composable("search") {
+                SearchScreen(
+                    onBack = { navController.popBackStack() },
+                    onNavigateTasks = {
+                        navController.popBackStack()
+                        navController.navigate(TopLevelDestination.TASKS.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = false
+                        }
+                    },
+                    onNavigateRoutines = {
+                        navController.popBackStack()
+                        navigateTo("routines")
+                    },
+                )
             }
         }
     }

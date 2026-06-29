@@ -298,6 +298,23 @@ data class AiApplySavedItemDto(
 
 data class AiApplyResponse(val ok: Boolean?, val created: List<AiApplySavedItemDto>?)
 
+data class SearchResultDto(
+    val entity_type: String?,
+    val id: Int?,
+    val title: String?,
+    val subtitle: String?,
+    val module: String?,
+    val status: String?,
+    val project_id: Int?,
+    val content: String?,
+)
+
+data class SearchResponse(
+    val query: String?,
+    val total: Int?,
+    val results: List<SearchResultDto>?,
+)
+
 data class AiSettingsResponse(
     val token_configured: Boolean?,
     val deepseek_configured: Boolean?,

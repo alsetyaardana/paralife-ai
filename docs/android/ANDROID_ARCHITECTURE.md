@@ -1,6 +1,6 @@
 # Android Architecture
 
-**Status: M9 Quick Capture & AI — Complete (Owner validated 2026-06-29)**
+**Status: M10 Search, More & System States — Pending Owner physical validation (2026-06-29)**
 
 ## Stack
 
@@ -34,14 +34,14 @@ com.paralife.ai
 └── feature/
     ├── auth/                      # LoginScreen
     ├── today/                     # TodayScreen, TodayViewModel, TodayRepository, TodayModels
-    ├── capture/                   # CaptureScreen (placeholder)
+    ├── capture/                   # CaptureScreen, CaptureViewModel, CaptureRepository, CaptureModels
     ├── tasks/                     # TasksScreen, TasksViewModel, TasksRepository, TasksModels
     ├── finance/                   # FinanceScreen (placeholder)
     ├── planner/                   # PlannerScreen, PlannerViewModel, PlannerRepository, PlannerModels
     ├── routines/                  # RoutinesScreen, RoutinesViewModel, RoutinesRepository, RoutinesModels
     ├── focus/                     # FocusScreen, FocusViewModel, FocusRepository, FocusModels
-    ├── capture/                   # CaptureScreen, CaptureViewModel, CaptureRepository, CaptureModels
-    └── more/                      # MoreScreen
+    ├── search/                    # SearchScreen, SearchViewModel, SearchRepository, SearchModels
+    └── more/                      # MoreScreen (username, Cari, BuildConfig footer)
 ```
 
 ## Navigation
@@ -65,6 +65,7 @@ Single-activity with `NavHost`. Bottom navigation hides on non-top-level screens
 | `focus` | FocusScreen | More → "Sesi Fokus" button |
 | `planner` | PlannerScreen | More → "Perencana Harian" button |
 | `routines` | RoutinesScreen | More → "Rutinitas" button |
+| `search` | SearchScreen | Today/Tasks top bar icon, More → "Cari" button |
 | `login` | LoginScreen | `UnauthorizedInterceptor` redirect / unauthenticated state |
 
 Back navigation from `planner` uses `navController.popBackStack()`.
@@ -125,6 +126,7 @@ All endpoints require cookie session. Mutating endpoints (`POST`, `PATCH`, `DELE
 | `/api/ai/capture` | POST | capture | Parse free text → draft items (AI) |
 | `/api/ai/apply` | POST | capture | Save list of draft items to DB |
 | `/api/ai/settings` | GET | capture | Check AI provider configuration |
+| `/api/search` | GET | search | Cross-entity search (Project, Task, Activity, Routine, Note) |
 | `/api/workspace/tasks` | POST | tasks | Create task |
 | `/api/workspace/tasks/{id}` | PATCH | tasks | Update task |
 | `/api/workspace/tasks/{id}` | DELETE | tasks | Delete task |
@@ -163,5 +165,5 @@ Cards: `surfaceContainerLowest` background, 1dp `outlineVariant` border, 12dp co
 |-----|--------|
 | Inter font not loaded | `FontFamily.SansSerif` placeholder — deferred |
 | Pull-to-refresh | Not implemented; retry via "Coba lagi" button only |
-| Capture screen | Placeholder — not yet implemented |
+| Notes screen | Notes searchable via SearchScreen + NoteDetailSheet, but no standalone list/edit screen |
 | Finance screen | Placeholder — not yet implemented |

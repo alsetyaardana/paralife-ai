@@ -79,6 +79,9 @@ interface ParalifApiService {
     @POST("api/focus/sessions")
     suspend fun createFocusSession(@Body request: FocusSessionRequest): Response<FocusSessionDto>
 
+    @GET("api/search")
+    suspend fun search(@Query("q") query: String, @Query("limit") limit: Int = 20): Response<SearchResponse>
+
     @GET("api/ai/settings")
     suspend fun aiSettings(): Response<AiSettingsResponse>
 

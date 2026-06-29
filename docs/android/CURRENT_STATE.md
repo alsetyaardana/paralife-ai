@@ -1,8 +1,8 @@
-# Current State - M9 Quick Capture & AI
+# Current State - M10 Search, More & System States
 
-**Milestone:** M9 Quick Capture & AI
+**Milestone:** M10 Search, More & System States
 **Date:** 2026-06-29
-**Branch:** `feature/android-capture`
+**Branch:** `feature/android-search-more`
 **Worktree:** `C:\Users\Admin\Documents\Paralife Android Worktree\`
 
 ## Build status
@@ -11,74 +11,74 @@
 |-------|--------|
 | Android build | PASS - `.\gradlew.bat assembleDebug` |
 | Android unit tests | PASS - `.\gradlew.bat testDebugUnitTest` |
-| Backend tests | PASS - 78/78 (61 existing + 17 new) |
-| Physical device | PASS - Infinix `9526213000005181` via ADB, Owner validated |
+| Backend tests | PASS - 93/93 |
+| Physical device | Pending Owner validation |
 | Existing web compatibility | PASS - `/api/bootstrap` and legacy routes unaffected |
 
-## M9 implemented
+## M10 implemented
 
-- [Confirmed] Capture tab (bottom nav) replaced placeholder with full Quick Capture UI.
-- [Confirmed] Module selector on Idle: Workspace / Ardspace FilterChips.
-- [Confirmed] Free-text input (multiline OutlinedTextField, 8 lines).
-- [Confirmed] "Parse dengan AI" calls `POST /api/ai/capture` — results shown as Review state.
-- [Confirmed] "Buat Draft Manual" creates single "note" draft without AI.
-- [Confirmed] Review state: summary card (summary, confidence, AI questions), editable DraftItemCards.
-- [Confirmed] Each DraftItemCard: entity type chip (tappable to cycle activity → note → task → activity), title field, notes/content field, delete button.
-- [Confirmed] Task without project_id shows helper text "akan disimpan sebagai Aktivitas".
-- [Confirmed] "Simpan Semua (N)" calls `POST /api/ai/apply` — saves all items in one request.
-- [Confirmed] `hasSaved` flag prevents duplicate POST on double-tap.
-- [Confirmed] Saving state: ParalifLoadingPlaceholder shown while POST is in flight.
-- [Confirmed] Done state: checkmark + saved item list + "Capture Lagi" button.
-- [Confirmed] ParseError state: error message + "Coba Lagi" + "Buat Draft Manual" + "Kembali".
-- [Confirmed] SaveError state: error message + "Coba Lagi" + "Batal".
-- [Confirmed] AI not configured → 409 from server → ParseError with "AI belum dikonfigurasi di server. Gunakan draft manual."
-- [Confirmed] AI timeout → 504 from server → ParseError with retry option.
-- [Confirmed] Session expired: `UnauthorizedInterceptor` redirects to Login on 401.
-- [Confirmed] No secret stored on Android — AI keys encrypted on server in `AISettings`.
-- [Confirmed] No regression on Auth, Today, Tasks, Planner, Routines, Focus screens.
+### Search
+- [Confirmed] `GET /api/search?q=&limit=20` — new backend endpoint, cookie auth only (read-only, no CSRF), case-insensitive LIKE search across Projects, Tasks, Activities, Routines, Notes.
+- [Confirmed] Per-type result cap: `max(3, limit // 5)` to ensure diverse results.
+- [Confirmed] Notes search: title OR content; content truncated to 200 chars in response.
+- [Confirmed] Archived items excluded from all result types.
+- [Confirmed] `SearchScreen` — OutlinedTextField with clear button, debounce 400ms via `Job` cancellation.
+- [Confirmed] `SearchUiState`: Idle (< 2 chars) / Loading / Results / Empty / Error with retry.
+- [Confirmed] Results grouped by type in order: Proyek → Tugas → Aktivitas → Rutinitas → Catatan; section headers.
+- [Confirmed] `SearchResultRow` — title, subtitle (from backend), type label.
+- [Confirmed] Note tap → `NoteDetailSheet` (ModalBottomSheet, skipPartiallyExpanded=true) with title + content.
+- [Confirmed] Task/Project/Activity tap → navigate to Tasks tab (`restoreState = false` to force refresh).
+- [Confirmed] Routine tap → navigate to Routines screen.
+- [Confirmed] Search reachable from Today top bar, Tasks top bar, and More screen "Cari" button.
 
-## M9 API delta
+### More screen
+- [Confirmed] Account card with `Icons.Outlined.AccountCircle`, username, "Akun aktif" — populated from `AuthState.Authenticated(username)`.
+- [Confirmed] Buttons: Cari, Sesi Fokus, Perencana Harian, Rutinitas.
+- [Confirmed] `BuildConfig.VERSION_NAME` footer ("Paralife AI v1.0.0").
+- [Confirmed] Keluar button outside scroll area at bottom.
 
-No new backend endpoints. Uses existing:
+### System states
+- [Confirmed] Loading: `ParalifLoadingPlaceholder`.
+- [Confirmed] Empty: `ParalifEmptyPlaceholder`.
+- [Confirmed] Network error + retry: `TextButton("Coba Lagi")` in Error state.
+- [Confirmed] Session expired: existing `UnauthorizedInterceptor` — unchanged.
+- [Confirmed] Finance: placeholder preserved (no regression).
+
+## M10 API delta
+
+New backend endpoint:
 
 | Endpoint | Method | Auth | Description |
 |----------|--------|------|-------------|
-| `/api/ai/capture` | POST | CSRF | Parse free text → draft items |
-| `/api/ai/apply` | POST | CSRF | Save list of items (task/activity/note) |
-| `/api/ai/settings` | GET | cookie | Check AI provider configuration |
+| `/api/search` | GET | cookie | Cross-entity search: Project, Task, Activity, Routine, Note |
 
-New Android network models in `core/network/ApiModels.kt`:
-- `AiCaptureRequest`, `AiCapturedItemDto`, `AiCaptureResponse`
-- `AiApplyItemPayload`, `AiApplyRequest`, `AiApplySavedItemDto`, `AiApplyResponse`
-- `AiSettingsResponse`
+New backend files:
+- `source/app/features/search/__init__.py`
+- `source/app/features/search/router.py`
+- `source/tests/test_search.py` (16 new tests; total 93/93 pass)
 
-New backend tests in `source/tests/test_capture.py`: 17 tests covering auth guards, CSRF guards, validation (empty text, missing text, invalid module), AI-not-configured 409, apply (activity with category, note, ardspace activity, multiple items, empty items), invalid entity type rejection, and bootstrap regression.
+New Android files:
+- `feature/search/SearchModels.kt` — `SearchResultItem`, `SearchNavTarget`, `SearchUiState`, DTO mapping
+- `feature/search/SearchRepository.kt`
+- `feature/search/SearchViewModel.kt` — debounce 400ms, retry, clear
+- `feature/search/SearchScreen.kt` — full search UI + NoteDetailSheet
 
-## Owner physical validation (PASS — 2026-06-29)
-
-- [Confirmed] AI parse — free text parsed correctly to draft items
-- [Confirmed] Review/edit draft — title and notes fields editable per item
-- [Confirmed] Type switching — chip tap cycles entity type correctly
-- [Confirmed] Manual fallback — "Buat Draft Manual" creates note draft without AI
-- [Confirmed] Save tanpa duplicate — hasSaved flag prevents double-tap duplicate POST
-- [Confirmed] Hasil muncul di Tasks/Activities — item tersimpan di backend, muncul setelah refresh
-- [Confirmed] Note tersimpan dan dapat diakses via backend (Notes screen belum ada di Android)
-- [Confirmed] Session-expired handling — UnauthorizedInterceptor redirect ke Login pada 401
-
-## Bugfix during validation
-
-- **Tasks screen tidak refresh setelah Capture save** — root cause: `TasksViewModel.init { refresh() }` hanya jalan sekali; `restoreState = true` di NavGraph mempertahankan ViewModel sehingga data lama ditampilkan saat kembali ke tab. Fix: `LaunchedEffect(Unit) { viewModel.refresh() }` di `TasksScreen` agar reload tiap kali tab di-enter. Commit: `c599a77`.
-- **AI parse 409 padahal key terkonfigurasi** — root cause: `APP_SECRET_KEY` di `.env` Android worktree (`test_secret_key_for_local_dev_only_32chars`) berbeda dari production key yang dipakai saat enkripsi DeepSeek key di DB. Fix: ganti ke production `APP_SECRET_KEY` di `.env` worktree (gitignored).
+Modified Android files:
+- `core/network/ApiModels.kt` — `SearchResultDto`, `SearchResponse`
+- `core/network/ParalifApiService.kt` — `search()` GET
+- `core/navigation/NavGraph.kt` — search route, username pass-through to MoreScreen, restoreState=false on Tasks navigation
+- `feature/today/TodayScreen.kt` — `onNavigateSearch` param, search icon in top bar
+- `feature/tasks/TasksScreen.kt` — `onNavigateSearch` param, search icon in top bar
+- `feature/more/MoreScreen.kt` — username, account card, Cari button, BuildConfig footer
+- `android/app/build.gradle.kts` — `buildConfig = true` in `buildFeatures`
 
 ## Remaining risks
 
 1. **Inter font not loaded** - `FontFamily.SansSerif` placeholder remains.
-2. **AI provider not configured** - if owner's `AISettings` has no key set, capture shows ParseError → manual fallback. This is expected behavior.
-3. **30s readTimeout** in OkHttp — AI calls may hit timeout on slow providers. ParseError + retry handles this.
-4. **Workspace activity category_id** — AI parse fills `category_id` from server's default; manual drafts default to "note" type to avoid this constraint.
+2. **Notes screen absent** - Notes are searchable and viewable via NoteDetailSheet, but no standalone Notes screen exists.
+3. **Search result navigation** - Tap on Project/Task/Activity navigates to Tasks tab (no direct item focus — opening specific item deferred).
+4. **Finance placeholder** - No Finance implementation in scope.
 
 ## Next milestone
 
-M10 can build the next approved Android milestone. Do not merge `feature/android-capture` to `main` without explicit instruction.
-
-Notes list/view screen belum diimplementasi — notes tersimpan di backend tetapi belum ada UI Android untuk melihat atau mengelolanya.
+Do not merge `feature/android-search-more` to `main` without explicit owner approval.

@@ -39,6 +39,7 @@ from .features.backup.router import router as backup_router
 from .features.command_day.router import router as command_day_router
 from .features.files.router import router as files_router
 from .features.focus.router import router as focus_router
+from .features.search.router import router as search_router
 from .features.notes.router import router as notes_router
 from .features.tools.router import router as tools_router
 from .features.workspace.router import router as workspace_router
@@ -261,6 +262,7 @@ def api_logout(request: Request, db: Session = Depends(get_db)):
     return response
 
 
+app.include_router(search_router)
 app.include_router(tools_router)
 app.include_router(backup_router)
 app.include_router(command_day_router)

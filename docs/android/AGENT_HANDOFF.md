@@ -357,3 +357,37 @@ M9 status: **Complete**.
 
 Do not implement Search, Finance, Notifications, or M10 work from this branch.
 Do not merge `feature/android-capture` to `main` without explicit owner approval.
+
+## M10 Search, More & System States
+
+Branch: `feature/android-search-more`, based on completed M9 (`4d1e590`).
+
+Android additions:
+- New `feature/search` package: `SearchModels`, `SearchRepository`, `SearchViewModel`, `SearchScreen`.
+- `SearchScreen` reachable from Today top bar, Tasks top bar, and More → "Cari" button.
+- `SearchUiState` sealed interface: Idle / Loading / Results / Empty / Error.
+- Debounce 400ms via `Job` cancellation in `SearchViewModel.onQueryChange`.
+- Results grouped by entity type: Proyek / Tugas / Aktivitas / Rutinitas / Catatan.
+- Note tap → `NoteDetailSheet` (ModalBottomSheet, skipPartiallyExpanded=true).
+- Task/Project/Activity tap → Tasks tab with `restoreState = false` (force refresh).
+- Routine tap → Routines screen.
+- `MoreScreen` updated: username + account card, "Cari" button, `BuildConfig.VERSION_NAME` footer.
+- `TodayScreen` and `TasksScreen` updated: `onNavigateSearch` param + search icon in top bar.
+- `NavGraph` updated: username extracted from `AuthState.Authenticated(username)`, passed through `MainGraph` to `MoreScreen`.
+- `build.gradle.kts` updated: `buildConfig = true` in `buildFeatures`.
+
+Backend delta:
+- `GET /api/search?q=&limit=20` — cross-entity search (Project, Task, Activity, Routine, Note), cookie auth, no CSRF.
+- Case-insensitive LIKE search; archived excluded; Note searches title OR content (content truncated 200 chars).
+- Per-type cap: `max(3, limit // 5)`.
+- New router in `source/app/features/search/router.py`, registered first in `main.py`.
+- 16 new backend tests in `source/tests/test_search.py`; total 93/93 pass.
+
+M10 automated verification:
+- Android: `.\gradlew.bat assembleDebug` PASS + `.\gradlew.bat testDebugUnitTest` PASS.
+- Backend: 93/93 tests pass.
+
+M10 status: **Pending Owner physical validation**.
+
+Do not implement Finance, Notifications, or M11 work from this branch.
+Do not merge `feature/android-search-more` to `main` without explicit owner approval.

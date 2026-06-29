@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.CircularProgressIndicator
@@ -45,11 +46,21 @@ import com.paralife.ai.core.designsystem.component.ParalifEmptyPlaceholder
 import com.paralife.ai.core.designsystem.component.ParalifTopBar
 
 @Composable
-fun TodayScreen(viewModel: TodayViewModel = hiltViewModel()) {
+fun TodayScreen(
+    viewModel: TodayViewModel = hiltViewModel(),
+    onNavigateSearch: () -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsState()
 
     Column(modifier = Modifier.fillMaxSize()) {
-        ParalifTopBar(title = "Today")
+        ParalifTopBar(
+            title = "Today",
+            actions = {
+                IconButton(onClick = onNavigateSearch) {
+                    Icon(Icons.Outlined.Search, contentDescription = "Cari")
+                }
+            },
+        )
         when (val value = state) {
             TodayUiState.Loading -> LoadingState()
             is TodayUiState.Error -> ErrorState(message = value.message, onRefresh = viewModel::refresh)

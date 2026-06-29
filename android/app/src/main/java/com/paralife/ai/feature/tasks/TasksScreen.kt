@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -72,11 +73,21 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 @Composable
-fun TasksScreen(viewModel: TasksViewModel = hiltViewModel()) {
+fun TasksScreen(
+    viewModel: TasksViewModel = hiltViewModel(),
+    onNavigateSearch: () -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsState()
     LaunchedEffect(Unit) { viewModel.refresh() }
     Column(modifier = Modifier.fillMaxSize()) {
-        ParalifTopBar(title = "Tasks")
+        ParalifTopBar(
+            title = "Tasks",
+            actions = {
+                IconButton(onClick = onNavigateSearch) {
+                    Icon(Icons.Outlined.Search, contentDescription = "Cari")
+                }
+            },
+        )
         when (val value = state) {
             TasksUiState.Loading -> Loading()
             is TasksUiState.Error -> ErrorState(value.message, viewModel::refresh)
