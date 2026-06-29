@@ -2,7 +2,7 @@
 
 Created: 2026-06-29
 Branch: feature/web-redesign-prep
-Status: Ready for Owner Design Brief Review
+Status: Ready for M14 Step 3A - Stitch Shell Prompt
 
 ---
 
@@ -49,7 +49,7 @@ The emotional target is controlled focus: the interface should reduce cognitive 
 
 ## 3. Visual Direction
 
-The visual direction is a modern productivity workspace: desktop-first, professional, personal, and premium.
+The visual direction is a soft pastel productivity workspace: desktop-first, calm, personal, premium, structured, and management-oriented.
 
 It should:
 
@@ -58,11 +58,12 @@ It should:
 - Use hierarchy before decoration.
 - Feel personal enough for life/finance/notes, but disciplined enough for work/projects/data administration.
 - Treat Finance as a native Paralife area beside Workspace, Ardspace, Ardnotes, Areas & Routines, and Worknowledge.
-- Use Android Stitch brand cues only as inspiration for tactical calm, neutral surfaces, restrained accents, and clear structure.
+- Use Android Stitch brand cues only as inspiration for tactical calm and clear structure, not for Web layout or a neutral blue-indigo palette.
 
 It should not:
 
 - Look playful, gamified, or consumer-social.
+- Look like a children's app.
 - Look cold, oversized, or enterprise-dashboard generic.
 - Overuse cards, gradients, bokeh, hero layouts, or decorative illustrations.
 - Use visual density without clear groupings, table hierarchy, and action priority.
@@ -70,11 +71,53 @@ It should not:
 
 ---
 
-## 4. Design System Direction
+## 4. Final Pastel Color Direction
 
-### 4.1 Typography Hierarchy
+The final visual identity for M14 Web design exploration is a soft pastel productivity workspace.
 
-Use a highly legible productivity font family suitable for Indonesian and English UI text. Inter is acceptable because existing Android brand references use it, but the final font remains an Owner visual decision.
+Palette inspiration:
+
+| Color | Hex | Intended role |
+|---|---|---|
+| Pastel blue | `#C8CEEE` | Workspace accent, quiet selected states |
+| Soft lilac | `#E8DAF0` | Ardspace accent, soft section backgrounds |
+| Light lavender | `#F3E4F5` | Very light surface tint, empty states |
+| Blush pink | `#FCDCE1` | Ardnotes accent, gentle highlights |
+| Medium lilac | `#D8BEE5` | Badges, selected tabs, secondary accents |
+| Periwinkle | `#A7ABDE` | Primary accent and active navigation |
+
+Recommended usage:
+
+| Role | Direction |
+|---|---|
+| Canvas | Neutral off-white, not a full pastel wash |
+| Main surface | White or very light lavender tint |
+| Primary accent | Periwinkle |
+| Workspace accent | Pastel blue |
+| Ardspace accent | Soft lilac |
+| Finance accent | Muted sage or blue-lavender that stays harmonious with the pastel system |
+| Ardnotes accent | Blush pink or lilac |
+| Border | Subtle lavender-gray |
+| Primary text | Dark charcoal |
+| Secondary text | Muted gray-violet |
+
+Rules:
+
+- Pastel is an accent system, not full-page color flooding.
+- Use pastel for active navigation, selected tabs, badges, summary cards, empty states, subtle section backgrounds, and future charts/category accents.
+- Do not use pale pastel for primary text or critical labels.
+- Maintain safe readable contrast on all tables, forms, ledger rows, buttons, badges, and status labels.
+- Semantic colors for success, warning, danger, and info remain available and must stay distinguishable from module accents.
+- Primary buttons use a stronger accent than pastel surfaces.
+- Tables, forms, and the Finance ledger remain clean and professional.
+
+---
+
+## 5. Design System Direction
+
+### 5.1 Typography Hierarchy
+
+Use Inter as the final font family for M14 Web design exploration. It is suitable for Indonesian and English UI text and supports a disciplined productivity feel.
 
 Recommended hierarchy:
 
@@ -95,7 +138,7 @@ Rules:
 - Indonesian labels may be longer; layouts must allow wrapping or truncation with tooltips where appropriate.
 - Do not rely on all-caps labels except for small section markers.
 
-### 4.2 Spacing Scale
+### 5.2 Spacing Scale
 
 Use an 8px-based spacing rhythm adapted for desktop density.
 
@@ -105,28 +148,30 @@ Recommended behavior:
 - More generous spacing between unrelated page sections.
 - Consistent page padding so lists, forms, and details align across modules.
 - Avoid large marketing-style whitespace that reduces management efficiency.
+- Overall density is comfortable-compact: efficient enough for management work, but not cramped.
 
-### 4.3 Border Radius
+### 5.3 Border Radius
 
 Use restrained rounded corners:
 
-- Standard controls and cards: small to medium radius.
+- Standard controls and cards: 8-12px radius.
 - Dense table cells and chips: smaller radius.
 - Modal/drawer panels: medium radius where appropriate.
 - Avoid pill-shaped text containers except for chips, badges, and search/filter tokens.
 
-### 4.4 Surface and Elevation
+### 5.4 Surface and Elevation
 
 Use tonal surfaces, borders, and subtle elevation.
 
 Rules:
 
-- Base canvas should be calm and neutral.
+- Base canvas should be neutral off-white.
 - Primary surfaces should use subtle borders rather than heavy shadows.
-- Floating overlays, modals, drawers, and search panels may use soft elevation.
+- Shadows are reserved for modal, drawer, search overlay, and floating layers.
 - Avoid nested cards. Sections should be full-width layouts or framed tools; cards should represent repeated items, stats, or contained controls.
+- Pastel surface tints are allowed only as subtle section backgrounds or accents.
 
-### 4.5 Icon Style
+### 5.5 Icon Style
 
 Icons should be simple, line-based, and consistent in stroke weight.
 
@@ -137,7 +182,7 @@ Rules:
 - Icon-only buttons need accessible labels/tooltips.
 - Avoid decorative icon clusters.
 
-### 4.6 Divider Usage
+### 5.6 Divider Usage
 
 Use dividers to clarify structure, not to decorate.
 
@@ -151,7 +196,7 @@ Recommended use:
 
 Avoid excessive borders around every small element.
 
-### 4.7 Form Density
+### 5.7 Form Density
 
 Forms should be readable and efficient:
 
@@ -162,7 +207,7 @@ Forms should be readable and efficient:
 - Use two-column desktop layouts only when fields remain easy to scan.
 - Use single-column forms in modals/drawers unless the modal is intentionally wide.
 
-### 4.8 Table/List Density
+### 5.8 Table/List Density
 
 Management lists should be dense but readable:
 
@@ -171,8 +216,9 @@ Management lists should be dense but readable:
 - Support filters, sorting, pagination, row selection, and bulk-action toolbar where relevant.
 - Maintain strong row hover/focus states.
 - Use sticky table headers for long lists when useful.
+- Finance ledger, forms, and tables must stay clean and professional; pastel should support hierarchy without reducing legibility.
 
-### 4.9 Empty, Loading, and Error States
+### 5.9 Empty, Loading, and Error States
 
 Empty states:
 
@@ -180,6 +226,7 @@ Empty states:
 - Offer the next legitimate action.
 - Do not fake data.
 - Finance Dashboard before backend availability must show a legitimate empty/placeholder state.
+- Use restrained pastel accents or simple icons, not decorative illustrations.
 
 Loading states:
 
@@ -192,25 +239,27 @@ Error states:
 - Keep filters and form input intact.
 - Use destructive color only for true errors/destructive states.
 
-### 4.10 Light and Dark Mode Behavior
+### 5.10 Light and Dark Mode Behavior
 
-Both modes should feel native, not inverted afterthoughts.
+Light mode is the priority for M14 shell approval. Dark mode is deferred until the light shell is approved.
 
 Light mode:
 
 - Calm neutral canvas.
 - Clear surface layering.
 - Strong text contrast without harsh black-on-white glare.
+- Pastel accents applied with safe contrast and restraint.
 
 Dark mode:
 
+- Deferred for now.
 - Avoid pure black backgrounds.
 - Preserve table readability, focus states, and form contrast.
 - Keep semantic colors distinguishable but muted.
 
-### 4.11 Semantic Color Roles
+### 5.11 Semantic Color Roles
 
-Do not lock final color values before Owner approval. Define semantic roles:
+Use the final pastel direction for module accents while preserving semantic roles:
 
 | Role | Purpose |
 |---|---|
@@ -222,10 +271,10 @@ Do not lock final color values before Owner approval. Define semantic roles:
 | Text secondary | Metadata and helper text |
 | Primary action | Main positive action |
 | Secondary action | Lower-priority action |
-| Accent Work | Workspace module identity |
-| Accent Personal | Ardspace module identity |
-| Accent Finance | Finance module identity |
-| Accent Notes | Ardnotes module identity |
+| Accent Work | Workspace module identity, based on pastel blue |
+| Accent Personal | Ardspace module identity, based on soft lilac |
+| Accent Finance | Finance module identity, based on muted sage or blue-lavender |
+| Accent Notes | Ardnotes module identity, based on blush pink or lilac |
 | Success | Completed/successful state |
 | Warning | Review needed, pending, import warning |
 | Danger | Error, destructive action |
@@ -233,9 +282,9 @@ Do not lock final color values before Owner approval. Define semantic roles:
 
 ---
 
-## 5. App Shell Specification
+## 6. App Shell Specification
 
-### 5.1 Desktop Shell
+### 6.1 Desktop Shell
 
 Required regions:
 
@@ -251,9 +300,11 @@ Required regions:
 - Modal/drawer layer.
 - Toast/system banner layer.
 
-### 5.2 Sidebar
+### 6.2 Sidebar
 
-The sidebar is persistent on desktop and contains:
+The sidebar is persistent on desktop. Expanded width should be around 240px. Collapsed width should be around 72px.
+
+It contains:
 
 Primary modules:
 
@@ -280,7 +331,7 @@ Rules:
 - Badges may show meaningful counts/status only; avoid fake badges.
 - Section groups should reduce scanning cost without over-labeling.
 
-### 5.3 Header
+### 6.3 Header
 
 Header contains:
 
@@ -297,7 +348,7 @@ Rules:
 - Header should not duplicate sidebar navigation.
 - Header should support fast context switching without crowding.
 
-### 5.4 Global Search
+### 6.4 Global Search
 
 Design as a global overlay/panel for the first version.
 
@@ -308,7 +359,7 @@ Behavior:
 - Results deep-link to canonical routes.
 - Dedicated advanced results page is deferred.
 
-### 5.5 Quick Capture
+### 6.5 Quick Capture
 
 Design as a global panel or modal.
 
@@ -318,7 +369,7 @@ Behavior:
 - Supports destination selection.
 - Keeps capture lightweight; Android remains daily execution/capture primary.
 
-### 5.6 Content Width and Page Padding
+### 6.6 Content Width and Page Padding
 
 Desktop pages should use the available width intentionally:
 
@@ -327,7 +378,7 @@ Desktop pages should use the available width intentionally:
 - Detail pages can use main + right panel layouts.
 - Page padding should be consistent across modules.
 
-### 5.7 Optional Contextual Right Panel
+### 6.7 Optional Contextual Right Panel
 
 Use for:
 
@@ -338,7 +389,7 @@ Use for:
 
 Avoid using it as a mandatory navigation destination.
 
-### 5.8 Responsive Collapse Behavior
+### 6.8 Responsive Collapse Behavior
 
 Responsive behavior is secondary but required:
 
@@ -350,9 +401,9 @@ Responsive behavior is secondary but required:
 
 ---
 
-## 6. Navigation Visual Hierarchy
+## 7. Navigation Visual Hierarchy
 
-### 6.1 Primary Modules
+### 7.1 Primary Modules
 
 Primary modules are visually dominant in the sidebar:
 
@@ -370,9 +421,9 @@ Expected behavior:
 - Hover uses subtle surface shift.
 - Collapsed state uses icon plus tooltip.
 - Badges only show real counts/status.
-- Module accents may appear as a small marker or icon accent, not as full-page color flooding.
+- Module accents may appear as a small marker, icon accent, selected tab, badge, or subtle section background, not as full-page color flooding.
 
-### 6.2 Secondary Utilities
+### 7.2 Secondary Utilities
 
 Secondary utilities:
 
@@ -385,7 +436,7 @@ Expected behavior:
 - Lower visual weight than primary modules.
 - Still immediately accessible from desktop sidebar.
 
-### 6.3 Section Group Behavior
+### 7.3 Section Group Behavior
 
 Recommended grouping:
 
@@ -396,7 +447,7 @@ Avoid grouping by Android concepts such as Today/Focus/Capture because Web IA is
 
 ---
 
-## 7. Shared Component Inventory
+## 8. Shared Component Inventory
 
 Minimum reusable components:
 
@@ -427,7 +478,7 @@ Minimum reusable components:
 
 ---
 
-## 8. Screen Families
+## 9. Screen Families
 
 Stitch should design screen families so pages share one system instead of becoming separate products.
 
@@ -445,7 +496,7 @@ Stitch should design screen families so pages share one system instead of becomi
 
 ---
 
-## 9. First Stitch Batch
+## 10. First Stitch Batch
 
 Create the first Stitch work in a small batch. The goal is to validate the shell, density, Finance treatment, and global overlays before expanding the rest of the application.
 
@@ -455,7 +506,7 @@ Desktop viewport target for all first-batch screens:
 - Secondary check: 1280 x 800.
 - Responsive expectation: define collapse behavior, but do not optimize for mobile-first layouts.
 
-### 9.1 Global App Shell + Dashboard
+### 10.1 Global App Shell + Dashboard
 
 Purpose:
 
@@ -485,7 +536,7 @@ Responsive expectation:
 
 - Sidebar collapses to drawer; summary cards reflow.
 
-### 9.2 Finance Overview
+### 10.2 Finance Overview
 
 Purpose:
 
@@ -515,7 +566,7 @@ Responsive expectation:
 
 - Account and summary regions stack on narrow screens.
 
-### 9.3 Finance Transactions
+### 10.3 Finance Transactions
 
 Purpose:
 
@@ -545,7 +596,7 @@ Responsive expectation:
 
 - Table can horizontally scroll or transform into stacked rows.
 
-### 9.4 Finance Reimbursements
+### 10.4 Finance Reimbursements
 
 Purpose:
 
@@ -575,7 +626,7 @@ Responsive expectation:
 
 - Pending and history sections stack.
 
-### 9.5 Finance Import Preview
+### 10.5 Finance Import Preview
 
 Purpose:
 
@@ -606,7 +657,7 @@ Responsive expectation:
 
 - Wide desktop table preferred; narrow screens use horizontal scroll.
 
-### 9.6 Account Detail
+### 10.6 Account Detail
 
 Purpose:
 
@@ -635,7 +686,7 @@ Responsive expectation:
 
 - Detail tabs and transaction list stack cleanly.
 
-### 9.7 Global Search Overlay
+### 10.7 Global Search Overlay
 
 Purpose:
 
@@ -665,7 +716,7 @@ Responsive expectation:
 
 - Desktop overlay centered or panel-like; narrow screens full-screen.
 
-### 9.8 Quick Capture Panel
+### 10.8 Quick Capture Panel
 
 Purpose:
 
@@ -698,7 +749,7 @@ Responsive expectation:
 
 ---
 
-## 10. Content Rules
+## 11. Content Rules
 
 Language:
 
@@ -728,7 +779,7 @@ Tone:
 
 ---
 
-## 11. Stitch Execution Strategy
+## 12. Stitch Execution Strategy
 
 Execution rules:
 
@@ -751,23 +802,39 @@ The first Stitch output should prove:
 
 ---
 
-## 12. Remaining Owner Visual Decisions
+## 13. Final Visual Decisions
 
-These are visual decisions only. They do not reopen IA.
+These Owner visual decisions are final for M14 Step 3A:
 
-| Decision | Recommended direction |
+| Decision | Final direction |
 |---|---|
-| Final color palette | Use semantic roles first; choose final values after shell review |
-| Font family | Start from Inter or similarly legible productivity font |
-| Module accent intensity | Use subtle accents, not full-page color themes |
-| Light mode vs dark mode priority | Design light mode first, define dark mode behavior in parallel |
-| Sidebar width/collapse style | Validate in first shell batch |
-| Finance data visualization depth | Keep first batch mostly tabular/summary; defer charts until real reporting scope |
-| Illustration usage | Avoid decorative illustrations; empty states can use simple icons or restrained visual markers |
+| Visual identity | Soft pastel productivity workspace |
+| Font | Inter |
+| Mode priority | Light mode first |
+| Dark mode | Deferred until light shell is approved |
+| Sidebar expanded width | Around 240px |
+| Sidebar collapsed width | Around 72px |
+| Density | Comfortable-compact |
+| Radius | 8-12px for standard controls and cards |
+| Main surfaces | Subtle borders |
+| Shadows | Modal, drawer, search overlay, and floating layer only |
+| Charts | Deferred |
+| Decorative illustration | Not used |
 
 ---
 
-## 13. Brief Status
+## 14. Remaining Owner Visual Decisions
 
-This brief is ready for Owner review. After approval, the next step is to write a small first-batch Stitch prompt using this document as source of truth.
+These are visual decisions only. They do not reopen IA or override the final pastel direction.
 
+| Decision | Recommended direction |
+|---|---|
+| Pastel tuning | Validate exact balance of periwinkle, lilac, lavender, and blush in the first shell batch |
+| Finance accent | Choose muted sage or blue-lavender after seeing it beside Workspace, Ardspace, and Ardnotes |
+| Module accent intensity | Use subtle accents; Owner should approve how visible active nav, tabs, and summary cards feel |
+
+---
+
+## 15. Brief Status
+
+This brief is ready for M14 Step 3A. After approval, the next step is to write a small Stitch shell prompt using this document as source of truth.
