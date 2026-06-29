@@ -103,7 +103,7 @@ All money events (personal expense, reimbursable expense, reimbursement received
 
 Balance is computed from the `transactions` table. No separate balance column is stored on Account. The summary endpoint aggregates income and expense transactions for a given account and/or period.
 
-**Open decision**: Should balance calculation include `pending` transactions or only `settled`? See `docs/finance/FINANCE_DOMAIN.md` Section 4.
+**Finalized (M13)**: Balance includes only `settled` and `reimbursed` transactions. `pending` does not affect account balance. Reimbursable pending rows are shown as outstanding receivables. See `docs/finance/FINANCE_DOMAIN.md` Section 6.
 
 ### 5.2 Import
 
@@ -147,6 +147,6 @@ When the Android Finance screen is built, it will call a dedicated endpoint (e.g
 
 | # | Decision | Blocking |
 |---|---|---|
-| 1 | Balance calculation scope: settled only vs. settled + pending | Summary endpoint behavior |
-| 2 | Soft delete vs. hard delete for Account and FinanceCategory | Delete endpoint behavior |
-| 3 | Android Finance bootstrap strategy (dedicated endpoint vs. lazy per-screen) | Android implementation |
+| 1 | Android Finance bootstrap strategy (dedicated endpoint vs. lazy per-screen) | Android Finance implementation |
+
+All other previously open decisions have been resolved in M13.

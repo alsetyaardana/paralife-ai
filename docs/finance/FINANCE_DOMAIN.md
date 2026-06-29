@@ -1,8 +1,9 @@
 # Finance Domain Model
 
 Created: 2026-06-29
+Last updated: 2026-06-29 (M13 finalized)
 Branch: feature/web-redesign-prep
-Status: Finalized for M13 implementation
+Status: Finalized
 
 ---
 
@@ -130,20 +131,22 @@ Account balance is computed on-the-fly from the `transactions` table. No running
 
 ```
 balance = initial_balance
-        + SUM(amount WHERE account_id = X AND direction = 'income' AND is_deleted = false AND status IN (...))
-        - SUM(amount WHERE account_id = X AND direction = 'expense' AND is_deleted = false AND status IN (...))
+        + SUM(amount WHERE account_id = X AND direction = 'income'  AND is_deleted = false AND status IN ('settled', 'reimbursed'))
+        - SUM(amount WHERE account_id = X AND direction = 'expense' AND is_deleted = false AND status IN ('settled', 'reimbursed'))
 ```
 
-**Open decision**: Which statuses are included in balance calculation?
+**Finalized (M13)**:
 
-| Option | Included statuses | Behavior |
-|---|---|---|
-| A — Settled only | `settled`, `reimbursed` | Conservative: pending transactions do not affect balance. Closest to actual bank balance. |
-| B — Settled + pending | `settled`, `reimbursed`, `pending` | Includes committed but not yet cleared transactions. |
+| Status | Counted in balance |
+|---|---|
+| `settled` | Yes |
+| `reimbursed` | Yes |
+| `pending` | **No** — does not affect balance |
+| `cancelled` | No |
 
-**Recommendation**: Option A (settled + reimbursed only) for the account balance shown on the accounts list. The summary endpoint can expose both a "settled balance" and a "projected balance" (including pending) as separate fields.
+`pending` transactions are not included in actual account balance. They are exposed separately as **outstanding receivables** — the Summary endpoint surfaces reimbursable pending rows as a distinct `outstanding_receivables` field, not as part of `total_income` or `net`.
 
-**This remains an open decision.** The implementer must confirm with the Owner before writing the balance query.
+Projected balance (including pending) may be added later as a separate field. It is not in M13 scope.
 
 ---
 
@@ -158,7 +161,7 @@ balance = initial_balance
 
 Soft-deleted records are excluded from all list endpoints by default. No endpoint exposes deleted records to the client.
 
-**Open decision**: Whether to support a "restore" operation for soft-deleted accounts or categories. Not in M13 scope; flag for later.
+Restore operation for soft-deleted accounts or categories is not in M13 scope.
 
 ---
 

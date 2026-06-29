@@ -1,8 +1,9 @@
 # Finance API Contract
 
 Created: 2026-06-29
+Last updated: 2026-06-29 (M13 finalized)
 Branch: feature/web-redesign-prep
-Status: Finalized for M13 implementation
+Status: Finalized — 19 endpoints defined
 
 ---
 
@@ -100,7 +101,7 @@ List all active accounts for the authenticated user.
 ]
 ```
 
-`balance` is computed: `initial_balance + sum(settled income) - sum(settled expense)`. See FINANCE_DOMAIN.md Section 6 for open decision on which statuses are included.
+`balance` is computed: `initial_balance + sum(income WHERE status IN ('settled','reimbursed')) - sum(expense WHERE status IN ('settled','reimbursed'))`. `pending` transactions do not affect balance.
 
 **Errors**: None beyond auth.
 
@@ -559,6 +560,7 @@ Get income/expense summary for a period, with optional per-category breakdown.
   "total_income": 8000000,
   "total_expense": 3450000,
   "net": 4550000,
+  "outstanding_receivables": 200000,
   "by_category": [
     {
       "category_id": 3,
@@ -577,10 +579,11 @@ Get income/expense summary for a period, with optional per-category breakdown.
 ```
 
 **Notes**:
-- `total_income` and `total_expense` include settled transactions only (status = `settled` or `reimbursed`). Pending transactions are excluded from totals.
-- Transfer transactions are excluded from income/expense totals (transfers are not income or expense — they are movements between accounts).
+- `total_income` and `total_expense` include only `settled` and `reimbursed` transactions. `pending` is excluded from both totals.
+- `outstanding_receivables` = sum of `amount` for transactions with `purpose=reimbursable` and `status=pending` in the period. This surfaces money that was spent but not yet reimbursed, without inflating income or net.
+- Transfer transactions (`purpose=transfer`) are excluded from all totals — transfers are movements between accounts, not income or expense.
 - `net` = `total_income` - `total_expense`.
-- `by_category` includes a row for each category that has at least one matching transaction in the period. Uncategorized transactions (null `category_id`) appear as `{ "category_id": null, "category_name": null, ... }`.
+- `by_category` includes a row for each category that has at least one matching non-transfer transaction in the period. Uncategorized transactions (null `category_id`) appear as `{ "category_id": null, "category_name": null, ... }`.
 
 **Errors**:
 
