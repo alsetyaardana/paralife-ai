@@ -343,7 +343,17 @@ M9 automated verification:
 - Android: `.\gradlew.bat assembleDebug` PASS + `.\gradlew.bat testDebugUnitTest` PASS.
 - Backend: 78/78 tests pass.
 
-M9 status: **Ready for Owner Validation**.
+M9 physical device validation (Owner, 2026-06-29):
+- Device: Infinix `9526213000005181` via ADB.
+- Local backend: `127.0.0.1:8380`, ADB reverse, `.env` in `source/` (gitignored, uses production APP_SECRET_KEY).
+- Login: `testadmin / paralife2026test` (main project DB).
+- Confirmed: AI parse, review/edit draft, type switching, manual fallback, save tanpa duplicate, hasil muncul di Tasks/Activities, session-expired redirect ke Login.
+
+Bugfixes during validation:
+- `TasksScreen` auto-refresh: `LaunchedEffect(Unit) { viewModel.refresh() }` — commit `c599a77`.
+- `.env` APP_SECRET_KEY fix (local only, gitignored) — production key required for DeepSeek decryption.
+
+M9 status: **Complete**.
 
 Do not implement Search, Finance, Notifications, or M10 work from this branch.
 Do not merge `feature/android-capture` to `main` without explicit owner approval.

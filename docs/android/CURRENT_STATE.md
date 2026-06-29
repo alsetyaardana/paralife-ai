@@ -12,7 +12,7 @@
 | Android build | PASS - `.\gradlew.bat assembleDebug` |
 | Android unit tests | PASS - `.\gradlew.bat testDebugUnitTest` |
 | Backend tests | PASS - 78/78 (61 existing + 17 new) |
-| Physical device | Not manually verified |
+| Physical device | PASS - Infinix `9526213000005181` via ADB, Owner validated |
 | Existing web compatibility | PASS - `/api/bootstrap` and legacy routes unaffected |
 
 ## M9 implemented
@@ -54,9 +54,21 @@ New Android network models in `core/network/ApiModels.kt`:
 
 New backend tests in `source/tests/test_capture.py`: 17 tests covering auth guards, CSRF guards, validation (empty text, missing text, invalid module), AI-not-configured 409, apply (activity with category, note, ardspace activity, multiple items, empty items), invalid entity type rejection, and bootstrap regression.
 
-## Not manually verified
+## Owner physical validation (PASS — 2026-06-29)
 
-Device validation pending. Owner checklist in Phase 2.
+- [Confirmed] AI parse — free text parsed correctly to draft items
+- [Confirmed] Review/edit draft — title and notes fields editable per item
+- [Confirmed] Type switching — chip tap cycles entity type correctly
+- [Confirmed] Manual fallback — "Buat Draft Manual" creates note draft without AI
+- [Confirmed] Save tanpa duplicate — hasSaved flag prevents double-tap duplicate POST
+- [Confirmed] Hasil muncul di Tasks/Activities — item tersimpan di backend, muncul setelah refresh
+- [Confirmed] Note tersimpan dan dapat diakses via backend (Notes screen belum ada di Android)
+- [Confirmed] Session-expired handling — UnauthorizedInterceptor redirect ke Login pada 401
+
+## Bugfix during validation
+
+- **Tasks screen tidak refresh setelah Capture save** — root cause: `TasksViewModel.init { refresh() }` hanya jalan sekali; `restoreState = true` di NavGraph mempertahankan ViewModel sehingga data lama ditampilkan saat kembali ke tab. Fix: `LaunchedEffect(Unit) { viewModel.refresh() }` di `TasksScreen` agar reload tiap kali tab di-enter. Commit: `c599a77`.
+- **AI parse 409 padahal key terkonfigurasi** — root cause: `APP_SECRET_KEY` di `.env` Android worktree (`test_secret_key_for_local_dev_only_32chars`) berbeda dari production key yang dipakai saat enkripsi DeepSeek key di DB. Fix: ganti ke production `APP_SECRET_KEY` di `.env` worktree (gitignored).
 
 ## Remaining risks
 
@@ -68,3 +80,5 @@ Device validation pending. Owner checklist in Phase 2.
 ## Next milestone
 
 M10 can build the next approved Android milestone. Do not merge `feature/android-capture` to `main` without explicit instruction.
+
+Notes list/view screen belum diimplementasi — notes tersimpan di backend tetapi belum ada UI Android untuk melihat atau mengelolanya.
