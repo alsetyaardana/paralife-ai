@@ -4,9 +4,11 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.Path
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Query
 
 interface ParalifApiService {
 
@@ -21,6 +23,16 @@ interface ParalifApiService {
 
     @GET("api/command-day")
     suspend fun commandDay(): Response<CommandDayResponse>
+
+    @GET("api/timeboxes")
+    suspend fun timeboxes(@Query("date") date: String): Response<TimeboxesResponse>
+
+    @PATCH("api/timeboxes/{entityType}/{itemId}")
+    suspend fun patchTimebox(
+        @Path("entityType") entityType: String,
+        @Path("itemId") itemId: Int,
+        @Body request: TimeboxPatchRequest,
+    ): Response<TimeboxPatchResponse>
 
     @GET("api/workspace/projects")
     suspend fun workspaceProjects(): Response<ProjectsResponse>

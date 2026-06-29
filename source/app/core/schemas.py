@@ -69,6 +69,20 @@ class ActivityIn(BaseModel):
         return value
 
 
+class TimeboxPatchIn(BaseModel):
+    timebox_date: date | None = None
+    timebox_start: str | None = None
+    timebox_end: str | None = None
+
+    @field_validator("timebox_end")
+    @classmethod
+    def end_after_start(cls, value: str | None, info):
+        start = info.data.get("timebox_start")
+        if value and start and value <= start:
+            raise ValueError("Jam selesai harus setelah jam mulai")
+        return value
+
+
 class ToolShortcutIn(BaseModel):
     title: str = Field(min_length=1, max_length=160)
     icon: str = Field(default="", max_length=40)

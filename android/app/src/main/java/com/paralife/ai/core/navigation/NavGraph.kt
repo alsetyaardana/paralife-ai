@@ -20,6 +20,7 @@ import com.paralife.ai.feature.auth.LoginScreen
 import com.paralife.ai.feature.capture.CaptureScreen
 import com.paralife.ai.feature.finance.FinanceScreen
 import com.paralife.ai.feature.more.MoreScreen
+import com.paralife.ai.feature.planner.PlannerScreen
 import com.paralife.ai.feature.tasks.TasksScreen
 import com.paralife.ai.feature.today.TodayScreen
 
@@ -73,7 +74,15 @@ private fun MainGraph(onLogout: () -> Unit) {
             composable(TopLevelDestination.CAPTURE.route) { CaptureScreen() }
             composable(TopLevelDestination.TASKS.route) { TasksScreen() }
             composable(TopLevelDestination.FINANCE.route) { FinanceScreen() }
-            composable(TopLevelDestination.MORE.route) { MoreScreen(onLogout = onLogout) }
+            composable(TopLevelDestination.MORE.route) {
+                MoreScreen(
+                    onLogout = onLogout,
+                    onNavigatePlanner = { navController.navigate("planner") },
+                )
+            }
+            composable("planner") {
+                PlannerScreen(onBack = { navController.popBackStack() })
+            }
         }
     }
 }

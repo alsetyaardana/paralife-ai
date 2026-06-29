@@ -2,14 +2,15 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ...core.api import api_error
-from ...core.auth import AuthContext, get_auth_context
+from ...core.auth import AuthContext, get_auth_context, require_csrf
 from ...core.database import get_db
 from ...core.dates import business_today, parse_business_date
+from ...core.schemas import TimeboxPatchIn
 from ...core.serializers import (
     serialize_activity,
     serialize_project,
@@ -162,3 +163,26 @@ def timeboxes(
 ):
     target_date = parse_date_or_400(date)
     return {"date": target_date.isoformat(), "items": scheduled_items(db, target_date)}
+
+
+@router.patch("/api/timeboxes/{entity_type}/{item_id}")
+def patch_timebox(
+    entity_type: str,
+    item_id: int,
+    payload: TimeboxPatchIn,
+    _auth: AuthContext = Depends(require_csrf),
+    db: Session = Depends(get_db),
+):
+    if entity_type == "task":
+        item = db.get(Task, item_id)
+    elif entity_type == "activity":
+        item = db.get(Activity, item_id)
+    else:
+        raise api_error("invalid_entity_type", "entity_type harus task atau activity", 400)
+    if not item:
+        raise HTTPException(404, "Item tidak ditemukan")
+    item.timebox_date = payload.timebox_date
+    item.timebox_start = payload.timebox_start
+    item.timebox_end = payload.timebox_end
+    db.commit()
+    return {"ok": True}

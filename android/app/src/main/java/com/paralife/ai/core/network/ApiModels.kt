@@ -123,6 +123,19 @@ data class ActivityDto(
     val actual_minutes: Int?,
 )
 
+data class TimeboxesResponse(
+    val date: String?,
+    val items: List<CommandDayItemDto>?,
+)
+
+data class TimeboxPatchRequest(
+    val timebox_date: String? = null,
+    val timebox_start: String? = null,
+    val timebox_end: String? = null,
+)
+
+data class TimeboxPatchResponse(val ok: Boolean?)
+
 data class ProjectRequest(
     val module: String,
     val category_id: Int? = null,
