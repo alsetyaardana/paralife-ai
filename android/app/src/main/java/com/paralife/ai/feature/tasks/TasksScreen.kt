@@ -250,14 +250,6 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel()) {
         },
     ) {
         TaskFormFields(form, projectName, showErrors, onChange = { form = it })
-        InlineFormActions(
-            saving = saving,
-            onCancel = onDismiss,
-            onSave = {
-                showErrors = true
-                if (form.title.trim().isNotBlank()) onSave(form)
-            },
-        )
     }
 }
 
@@ -275,14 +267,6 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel()) {
         },
     ) {
         ActivityFormFields(form, showErrors, onChange = { form = it })
-        InlineFormActions(
-            saving = saving,
-            onCancel = onDismiss,
-            onSave = {
-                showErrors = true
-                if (form.title.trim().isNotBlank()) onSave(form)
-            },
-        )
     }
 }
 
@@ -369,27 +353,6 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel()) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         content()
-    }
-}
-
-@Composable private fun InlineFormActions(saving: Boolean, onCancel: () -> Unit, onSave: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextButton(enabled = !saving, onClick = onCancel) { Text("Batal") }
-        Button(
-            enabled = !saving,
-            onClick = onSave,
-            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
-        ) {
-            if (saving) {
-                CircularProgressIndicator(modifier = Modifier.height(18.dp).width(18.dp), strokeWidth = 2.dp)
-            } else {
-                Text("Simpan")
-            }
-        }
     }
 }
 
