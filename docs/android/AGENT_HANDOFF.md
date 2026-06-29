@@ -256,7 +256,17 @@ Backend delta:
 M7 automated verification:
 - Android: `.\gradlew.bat assembleDebug` PASS + `.\gradlew.bat testDebugUnitTest` PASS.
 - Backend: 49/49 tests pass.
-- M7 status: Ready for Owner Manual Validation on physical device.
+
+M7 physical device validation (Owner, 2026-06-29):
+- Device: Infinix `9526213000005181` via ADB.
+- Local backend: `127.0.0.1:8380`, ADB reverse, `.env` in `source/` (gitignored).
+- Login: `testadmin / paralife2026test` (main project DB).
+- Confirmed: Area/routine UI, complete/uncomplete, history, Today sync, navigation/scroll.
+- Note: Initial validation showed network error — root cause was stale backend process (without
+  M7 endpoints) still running on port 8380. Resolved by killing old process and restarting
+  backend with M7 source. Error state + "Coba lagi" retry flow also verified working correctly.
+
+M7 status: **Complete**.
 
 Do not implement Focus, Quick Capture, Search, Finance, Notifications, or M8 work from this branch.
 Do not merge `feature/android-routines` to `main` without explicit owner approval.

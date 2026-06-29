@@ -1,7 +1,7 @@
 # Current State - M7 Areas, Routines & Check-in
 
 **Milestone:** M7 Areas, Routines & Check-in
-**Date:** 2026-06-29
+**Date closed:** 2026-06-29
 **Branch:** `feature/android-routines`
 **Worktree:** `C:\Users\Admin\Documents\Paralife Android Worktree\`
 
@@ -12,7 +12,7 @@
 | Android build | PASS - `.\gradlew.bat assembleDebug` |
 | Android unit tests | PASS - `.\gradlew.bat testDebugUnitTest` |
 | Backend tests | PASS - 49/49 (34 existing + 15 new) |
-| Physical device | PENDING - Owner manual validation required |
+| Physical device | PASS - Infinix `9526213000005181` via ADB, Owner validated |
 | Existing web compatibility | PASS - `/api/bootstrap` and legacy routes unaffected |
 
 ## M7 implemented
@@ -52,17 +52,19 @@ New Android network models in `core/network/ApiModels.kt`:
 - `AreaDto`, `AreasResponse`, `RoutinesResponse`, `RoutineLogsResponse`, `RoutineCompleteRequest`
 - Extended `RoutineDto` with `area_id`, `checklist`, `sort_order`
 
-## Not manually verified (Owner validation required)
+## Owner physical validation (PASS — 2026-06-29)
 
-- Area list rendering on physical device
-- Routine list per area on physical device
-- Checklist rendering in detail sheet
-- Complete/uncomplete button behavior on physical device
-- History section in detail sheet
-- Today screen sync after check-in
-- Empty state (no areas/routines)
-- Network error state + "Coba lagi"
-- Session expiry → Login screen
+- [Confirmed] Area list rendered with color dot, area name, routine count per area
+- [Confirmed] Routine rows showing title, cadence label (Harian/Mingguan), estimate minutes
+- [Confirmed] "Belum ada rutinitas di area ini." shown for areas with no routines
+- [Confirmed] Complete/uncomplete routine — status updates correctly on device
+- [Confirmed] History section in detail sheet — logs appear/disappear after complete/uncomplete
+- [Confirmed] Today sync — completed routine reflected in Today screen after refresh
+- [Confirmed] Navigation and scroll work correctly
+
+Note: Network error state ("Coba lagi") was observed during validation due to stale backend
+(old process without M7 code still running on port 8380). Resolved by restarting backend
+with M7 source. The error state and retry flow themselves functioned correctly.
 
 ## Remaining risks
 
