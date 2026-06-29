@@ -2,9 +2,9 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react()],
-  base: '/static/web-app/',
+  base: command === 'build' ? '/static/web-app/' : '/',
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -21,4 +21,4 @@ export default defineConfig({
       '/logout': 'http://127.0.0.1:8000',
     },
   },
-})
+}))
