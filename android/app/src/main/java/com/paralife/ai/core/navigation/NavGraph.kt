@@ -1,6 +1,7 @@
 package com.paralife.ai.core.navigation
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -59,6 +60,7 @@ private fun MainGraph(username: String, onLogout: () -> Unit) {
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         bottomBar = {
             ParalifBottomNav(
                 destinations = TopLevelDestination.entries,

@@ -1,8 +1,7 @@
 package com.paralife.ai.feature.routines
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,8 +25,6 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -42,9 +39,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -97,8 +91,6 @@ fun RoutinesScreen(onBack: () -> Unit, viewModel: RoutinesViewModel = hiltViewMo
                             areas = state.areas,
                             routines = state.routines,
                             onRoutineClick = { viewModel.openDetail(it) },
-                            onLongPressComplete = { viewModel.completeRoutineQuick(it) },
-                            onLongPressUncomplete = { viewModel.uncompleteRoutineQuick(it) },
                         )
                     }
                 }
@@ -127,8 +119,6 @@ private fun RoutinesList(
     areas: List<AreaUiItem>,
     routines: List<RoutineUiItem>,
     onRoutineClick: (RoutineUiItem) -> Unit,
-    onLongPressComplete: (RoutineUiItem) -> Unit,
-    onLongPressUncomplete: (RoutineUiItem) -> Unit,
 ) {
     val routinesByArea = routines.groupBy { it.areaId }
     val unassigned = routinesByArea[null] ?: emptyList()
@@ -161,8 +151,6 @@ private fun RoutinesList(
                     RoutineRow(
                         routine = routine,
                         onClick = { onRoutineClick(routine) },
-                        onLongPressComplete = { onLongPressComplete(routine) },
-                        onLongPressUncomplete = { onLongPressUncomplete(routine) },
                     )
                 }
             }
@@ -182,8 +170,6 @@ private fun RoutinesList(
                 RoutineRow(
                     routine = routine,
                     onClick = { onRoutineClick(routine) },
-                    onLongPressComplete = { onLongPressComplete(routine) },
-                    onLongPressUncomplete = { onLongPressUncomplete(routine) },
                 )
             }
         }
@@ -223,63 +209,36 @@ private fun AreaSectionHeader(area: AreaUiItem, routineCount: Int) {
     HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp))
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RoutineRow(
     routine: RoutineUiItem,
     onClick: () -> Unit,
-    onLongPressComplete: () -> Unit,
-    onLongPressUncomplete: () -> Unit,
 ) {
-    var showMenu by remember { mutableStateOf(false) }
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = { showMenu = true },
-                )
-                .padding(horizontal = 24.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(
-                imageVector = if (routine.isDoneToday) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                contentDescription = if (routine.isDoneToday) "Selesai" else "Belum selesai",
-                tint = if (routine.isDoneToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            imageVector = if (routine.isDoneToday) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+            contentDescription = if (routine.isDoneToday) "Selesai" else "Belum selesai",
+            tint = if (routine.isDoneToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = routine.title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
             )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = routine.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    text = routine.cadenceLabel + if (routine.estimateMinutes > 0) " · ${routine.estimateMinutes} menit" else "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        DropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-        ) {
-            if (!routine.isDoneToday) {
-                DropdownMenuItem(
-                    text = { Text("Tandai Selesai") },
-                    leadingIcon = { Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                    onClick = { showMenu = false; onLongPressComplete() },
-                )
-            } else {
-                DropdownMenuItem(
-                    text = { Text("Batalkan Selesai") },
-                    leadingIcon = { Icon(Icons.Default.RadioButtonUnchecked, contentDescription = null) },
-                    onClick = { showMenu = false; onLongPressUncomplete() },
-                )
-            }
+            Text(
+                text = routine.cadenceLabel + if (routine.estimateMinutes > 0) " · ${routine.estimateMinutes} menit" else "",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

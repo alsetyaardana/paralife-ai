@@ -405,9 +405,10 @@ Branch: `feature/android-stabilization`, based on completed M10 (`4787188`).
 Android additions:
 - Pull-to-refresh (`PullToRefreshBox`, M3 experimental) on Today, Tasks (Content state), Routines.
 - `TasksUiState.Content.isRefreshing` added; `TasksViewModel.refresh()` sets flag for PTR indicator.
-- Long-press quick actions on TaskRow (edit + status toggle), ActivityRow (edit), RoutineRow (complete/uncomplete).
-- `RoutinesViewModel.completeRoutineQuick()` and `uncompleteRoutineQuick()` — operate without sheet.
+- `RoutinesViewModel.completeRoutineQuick()` and `uncompleteRoutineQuick()` added (unused by UI — deferred).
 - `RoutinesScreen` TopBar: raw `TopAppBar` replaced with `ParalifTopBar` (design consistency).
+- **Top inset gap fixed**: `contentWindowInsets = WindowInsets(0)` on outer Scaffold in `NavGraph.kt`.
+- Long-press quick actions: **removed** after Owner feedback — two-step popup was inefficient; inline buttons retained.
 - Swipe between tabs: **SKIPPED** — TodayScreen horizontal scroll conflict.
 - Swipe-back: **built-in via Android system gesture** — no code needed.
 
@@ -420,7 +421,11 @@ M11 automated verification:
 - Android: `.\gradlew.bat assembleDebug` PASS + `.\gradlew.bat testDebugUnitTest` PASS.
 - Backend: 93/93 tests PASS.
 
-M11 status: **Pending Owner physical validation**.
+M11 physical device validation (Owner, 2026-06-29):
+- Device: Infinix `9526213000005181` via ADB.
+- Confirmed: PTR on Today/Tasks/Routines, navigation and layout safe, top inset gap resolved, no regression.
+
+M11 status: **Complete**.
 
 Do not implement Finance, or M12 work from this branch.
 Do not merge `feature/android-stabilization` to `main` without explicit owner approval.
