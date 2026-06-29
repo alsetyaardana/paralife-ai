@@ -1,0 +1,42 @@
+.gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  gap: var(--space-3);
+}
+
+.gateSpinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--color-primary-subtle);
+  border-top-color: var(--color-primary);
+  border-radius: var(--radius-full);
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.gateText {
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+}
+
+.gateError {
+  font-size: var(--font-size-base);
+  color: var(--color-danger);
+  max-width: 360px;
+  text-align: center;
+}
+
+.retryBtn {
+  font-size: var(--font-size-base);
+  color: var(--color-primary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+}

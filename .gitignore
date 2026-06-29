@@ -34,3 +34,8 @@ scratch/
 
 source/data/uploads/*
 !source/data/uploads/.gitkeep
+
+# Frontend build artifacts
+web/node_modules/
+web/dist/
+source/app/static/web-app/

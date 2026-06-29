@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from pydantic import BaseModel
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
@@ -66,6 +66,9 @@ async def lifespan(_app: FastAPI):
         db.commit()
     yield
 
+
+_WEB_APP_DIR = BASE_DIR / "static" / "web-app"
+_WEB_APP_INDEX = _WEB_APP_DIR / "index.html"
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan, docs_url=None, redoc_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
@@ -260,6 +263,29 @@ def api_logout(request: Request, db: Session = Depends(get_db)):
     response = JSONResponse({"ok": True})
     response.delete_cookie(settings.cookie_name, path="/")
     return response
+
+
+def _serve_spa(request: Request, db: Session) -> HTMLResponse | FileResponse | RedirectResponse:
+    auth = current_auth_or_none(request, db)
+    if not auth:
+        return RedirectResponse("/login", status_code=303)
+    if not _WEB_APP_INDEX.exists():
+        return HTMLResponse(
+            "<h2>React frontend not built.</h2>"
+            "<p>Run <code>cd web &amp;&amp; npm run build</code> first.</p>",
+            status_code=503,
+        )
+    return FileResponse(_WEB_APP_INDEX)
+
+
+@app.get("/app", include_in_schema=False)
+def serve_web_app_root(request: Request, db: Session = Depends(get_db)):
+    return _serve_spa(request, db)
+
+
+@app.get("/app/{path:path}", include_in_schema=False)
+def serve_web_app(path: str, request: Request, db: Session = Depends(get_db)):
+    return _serve_spa(request, db)
 
 
 app.include_router(search_router)

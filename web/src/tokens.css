@@ -1,0 +1,86 @@
+/* Paralife Web — Design Tokens */
+:root {
+  /* Canvas & Surface */
+  --color-canvas: #f8f8fc;
+  --color-surface: #ffffff;
+  --color-surface-low: #f6f1ff;
+  --color-surface-container: #f0ebff;
+  --color-surface-muted: #eae5ff;
+
+  /* Text */
+  --color-text-primary: #1a1833;
+  --color-text-secondary: #46464e;
+  --color-text-placeholder: #77767f;
+
+  /* Border */
+  --color-border: #e0e0eb;
+  --color-border-strong: #c7c5d0;
+
+  /* Primary accent — periwinkle */
+  --color-primary: #565b89;
+  --color-primary-container: #a7abde;
+  --color-primary-on: #ffffff;
+  --color-primary-subtle: #dfe0ff;
+
+  /* Secondary */
+  --color-secondary: #575d79;
+  --color-secondary-container: #d8deff;
+
+  /* Module accents */
+  --color-workspace: #c8ceee;
+  --color-ardspace: #e8daf0;
+  --color-finance: #c8dde0;
+  --color-ardnotes: #fcdce1;
+  --color-areas: #d8e8d0;
+  --color-worknowledge: #e8e0d8;
+
+  /* Semantic */
+  --color-success: #2d6a4f;
+  --color-success-bg: #d8f3dc;
+  --color-warning: #7b5e1a;
+  --color-warning-bg: #fff3cd;
+  --color-danger: #ba1a1a;
+  --color-danger-bg: #ffdad6;
+  --color-info: #1a4a6e;
+  --color-info-bg: #d0e8f8;
+
+  /* Typography */
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
+  --font-size-base: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 20px;
+  --font-size-xl: 28px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --line-height-tight: 1.2;
+  --line-height-base: 1.5;
+
+  /* Spacing — 8px base */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-base: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-overlay: 0px 4px 20px rgba(112, 109, 140, 0.12);
+  --shadow-modal: 0px 8px 32px rgba(86, 91, 137, 0.16);
+
+  /* Layout */
+  --sidebar-width: 240px;
+  --sidebar-collapsed: 64px;
+  --header-height: 56px;
+}

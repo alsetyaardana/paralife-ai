@@ -4,6 +4,38 @@
 
 ---
 
+## [2026-06-29] — M15: React + Vite + TypeScript Web Foundation
+
+### ⚛️ Frontend Foundation
+- Workspace baru `web/` dibuat: React 18 + Vite 5 + TypeScript (strict) + React Router v6
+- Design tokens terpusat di `web/src/tokens.css` (CSS custom properties, 8px rhythm, Inter font, pastel palette)
+- Shared components: Button, Badge, Input, Select, Tabs, Table, EmptyState, Skeleton, ErrorState, Modal, Drawer, Toast
+- App shell: Sidebar (240px / 64px collapsed), Header (search placeholder, quick capture, profile), AppShell layout
+- Typed API client (`web/src/api/client.ts`): credentials:include, CSRF header, 401 handling, AbortSignal support
+- Bootstrap/session layer (`SessionContext.tsx`): loading/authenticated/unauthorized/error states
+- Finance Transactions PoC (`/app/finance`): fixture data, filter bar, bulk selection, table, pagination, IDR formatting
+- Placeholder routes untuk semua modul yang belum dimigrasi
+- Dokumentasi lengkap: `docs/web/M15_FRONTEND_FOUNDATION.md`
+
+### 🔌 FastAPI Integration
+- `source/app/main.py` ditambahkan route `GET /app` dan `GET /app/{path:path}` untuk serve React SPA
+- SPA route memerlukan session cookie; redirect ke `/login` jika tidak terautentikasi
+- Build output di `source/app/static/web-app/` dilayani oleh StaticFiles mount yang sudah ada di `/static/`
+- Existing routes (`/`, `/api/*`, `/notes/*`, `/login`) tidak terpengaruh sama sekali
+
+### ✅ Verification
+- TypeScript: 0 errors
+- ESLint: 0 errors, 0 warnings
+- Vite build: PASS (index.html 0.69kB, JS 201kB, CSS 21kB)
+- Python compileall: PASS
+- Python pytest: 93/93 PASS
+- Browser verification: NOT PERFORMED (no live server access in this session)
+
+### 📦 gitignore
+- `web/node_modules/`, `web/dist/`, `source/app/static/web-app/` ditambahkan ke `.gitignore`
+
+---
+
 ## [2026-06-27] — Refactoring & Setup Lokal
 
 ### 🏗️ Refactoring Monolith → Feature-Based Architecture
