@@ -12,7 +12,7 @@
 | Android build | PASS - `.\gradlew.bat assembleDebug` |
 | Android unit tests | PASS - `.\gradlew.bat testDebugUnitTest` |
 | Backend tests | PASS - 61/61 (49 existing + 12 new) |
-| Physical device | PENDING — Owner manual validation required |
+| Physical device | PASS - Infinix `9526213000005181` via ADB, Owner validated |
 | Existing web compatibility | PASS - `/api/bootstrap` and legacy routes unaffected |
 
 ## M8 implemented
@@ -51,18 +51,18 @@ New tests in `source/tests/test_focus.py`: 12 tests covering create (task, activ
 New Android network models in `core/network/ApiModels.kt`:
 - `FocusSessionDto`, `FocusSessionsResponse`, `FocusSessionRequest`
 
-## Not manually verified
+## Owner physical validation (PASS — 2026-06-29)
 
-- Start from Task (device tap test pending Owner)
-- Start from Activity (device tap test pending Owner)
-- Timer visual running on device
-- Pause/Resume on device
-- Selesai saves exactly one session
-- History appears after session saved
-- Background/navigation behavior (timer continues correctly)
-- Network error handling on device
-- Session-expired flow on device
-- UX / layout on physical screen
+- [Confirmed] "Sesi Fokus" button in More tab navigates to FocusScreen
+- [Confirmed] Item picker sheet opens with active tasks and activities listed
+- [Confirmed] Timer starts on item selection and counts up on device
+- [Confirmed] Pause/Resume — timer pauses correctly, resumes from same elapsed time
+- [Confirmed] Selesai saves session exactly once; Done screen shows correct duration
+- [Confirmed] History appears after session saved; Idle screen reflects latest sessions
+- [Confirmed] Cancel (Batalkan Sesi) discards session, no new entry in history
+- [Confirmed] Navigation continuity — leaving and returning to FocusScreen during active session preserves timer
+- [Confirmed] Error/retry flow functioned correctly
+- [Confirmed] UX and layout acceptable on physical screen
 
 ## Remaining risks
 

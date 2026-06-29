@@ -303,7 +303,13 @@ M8 automated verification:
 - Android: `.\gradlew.bat assembleDebug` PASS + `.\gradlew.bat testDebugUnitTest` PASS.
 - Backend: 61/61 tests pass.
 
-M8 status: **Ready for Owner Validation**.
+M8 physical device validation (Owner, 2026-06-29):
+- Device: Infinix `9526213000005181` via ADB.
+- Local backend: `127.0.0.1:8380`, ADB reverse, `.env` in `source/` (gitignored).
+- Login: `testadmin / paralife2026test` (main project DB).
+- Confirmed: timer, pause/resume, finish/save (single save), cancel (no save), history, navigation continuity, error/retry.
+
+M8 status: **Complete**.
 
 Do not implement Quick Capture, Search, Finance, Notifications, or M9 work from this branch.
 Do not merge `feature/android-focus` to `main` without explicit owner approval.
