@@ -78,4 +78,13 @@ interface ParalifApiService {
 
     @POST("api/focus/sessions")
     suspend fun createFocusSession(@Body request: FocusSessionRequest): Response<FocusSessionDto>
+
+    @GET("api/ai/settings")
+    suspend fun aiSettings(): Response<AiSettingsResponse>
+
+    @POST("api/ai/capture")
+    suspend fun aiCapture(@Body request: AiCaptureRequest): Response<AiCaptureResponse>
+
+    @POST("api/ai/apply")
+    suspend fun aiApply(@Body request: AiApplyRequest): Response<AiApplyResponse>
 }

@@ -1,6 +1,6 @@
 # Android Architecture
 
-**Status: M8 Focus Session — Complete (Owner validated 2026-06-29)**
+**Status: M9 Quick Capture & AI — Ready for Owner Validation (2026-06-29)**
 
 ## Stack
 
@@ -40,6 +40,7 @@ com.paralife.ai
     ├── planner/                   # PlannerScreen, PlannerViewModel, PlannerRepository, PlannerModels
     ├── routines/                  # RoutinesScreen, RoutinesViewModel, RoutinesRepository, RoutinesModels
     ├── focus/                     # FocusScreen, FocusViewModel, FocusRepository, FocusModels
+    ├── capture/                   # CaptureScreen, CaptureViewModel, CaptureRepository, CaptureModels
     └── more/                      # MoreScreen
 ```
 
@@ -52,7 +53,7 @@ Single-activity with `NavHost`. Bottom navigation hides on non-top-level screens
 | Tab | Route | Label | Status |
 |-----|-------|-------|--------|
 | 1 | `today` | Today | Live — loads `/api/command-day` |
-| 2 | `capture` | Capture | Placeholder |
+| 2 | `capture` | Capture | Live — Quick Capture & AI (M9) |
 | 3 | `tasks` | Tasks | Live — loads projects, tasks, activities |
 | 4 | `finance` | Finance | Placeholder |
 | 5 | `more` | More | Live — logout + Focus / Planner / Routines navigation |
@@ -121,6 +122,9 @@ All endpoints require cookie session. Mutating endpoints (`POST`, `PATCH`, `DELE
 | `/api/routines/{id}/complete` | DELETE | routines | Remove check-in for a date |
 | `/api/focus/sessions` | POST | focus | Save a completed focus session |
 | `/api/focus/sessions` | GET | focus | List last 20 focus sessions |
+| `/api/ai/capture` | POST | capture | Parse free text → draft items (AI) |
+| `/api/ai/apply` | POST | capture | Save list of draft items to DB |
+| `/api/ai/settings` | GET | capture | Check AI provider configuration |
 | `/api/workspace/tasks` | POST | tasks | Create task |
 | `/api/workspace/tasks/{id}` | PATCH | tasks | Update task |
 | `/api/workspace/tasks/{id}` | DELETE | tasks | Delete task |

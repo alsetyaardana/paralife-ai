@@ -217,3 +217,92 @@ data class FocusSessionRequest(
     val duration_seconds: Int,
     val note: String = "",
 )
+
+data class AiCaptureRequest(
+    val text: String,
+    val module: String = "workspace",
+)
+
+data class AiCapturedItemDto(
+    val entity_type: String?,
+    val title: String?,
+    val name: String?,
+    val notes: String?,
+    val description: String?,
+    val status: String?,
+    val module: String?,
+    val category_id: Int?,
+    val project_id: Int?,
+    val quadrant: String?,
+    val estimate_minutes: Int?,
+    val timebox_date: String?,
+    val timebox_start: String?,
+    val timebox_end: String?,
+    val activity_type: String?,
+    val outcome: String?,
+    val entry_type: String?,
+    val content: String?,
+    val slug: String?,
+    val visibility: String?,
+    val note_date: String?,
+    val actual_minutes: Int?,
+    val progress: Int?,
+    val deadline: String?,
+)
+
+data class AiCaptureResponse(
+    val provider: String?,
+    val mode: String?,
+    val capture_title: String?,
+    val summary: String?,
+    val confidence: String?,
+    val questions: List<String>?,
+    val items: List<AiCapturedItemDto>?,
+)
+
+// Flat payload for /api/ai/apply — Gson omits null fields automatically
+data class AiApplyItemPayload(
+    val entity_type: String,
+    val title: String? = null,
+    val name: String? = null,
+    val module: String? = null,
+    val category_id: Int? = null,
+    val project_id: Int? = null,
+    val notes: String? = null,
+    val description: String? = null,
+    val status: String? = null,
+    val quadrant: String? = null,
+    val estimate_minutes: Int? = null,
+    val actual_minutes: Int? = null,
+    val progress: Int? = null,
+    val timebox_date: String? = null,
+    val timebox_start: String? = null,
+    val timebox_end: String? = null,
+    val activity_type: String? = null,
+    val outcome: String? = null,
+    val entry_type: String? = null,
+    val content: String? = null,
+    val slug: String? = null,
+    val visibility: String? = null,
+    val note_date: String? = null,
+    val deadline: String? = null,
+)
+
+data class AiApplyRequest(val items: List<AiApplyItemPayload>)
+
+data class AiApplySavedItemDto(
+    val entity_type: String?,
+    val id: Int?,
+    val title: String?,
+)
+
+data class AiApplyResponse(val ok: Boolean?, val created: List<AiApplySavedItemDto>?)
+
+data class AiSettingsResponse(
+    val token_configured: Boolean?,
+    val deepseek_configured: Boolean?,
+    val gemini_configured: Boolean?,
+    val chatgpt_configured: Boolean?,
+    val custom_configured: Boolean?,
+    val ai_capture_mode: String?,
+)

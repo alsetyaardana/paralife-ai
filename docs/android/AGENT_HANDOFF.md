@@ -313,3 +313,37 @@ M8 status: **Complete**.
 
 Do not implement Quick Capture, Search, Finance, Notifications, or M9 work from this branch.
 Do not merge `feature/android-focus` to `main` without explicit owner approval.
+
+## M9 Quick Capture & AI
+
+Branch: `feature/android-capture`, based on completed M8 (`48a68c5`).
+
+Android additions:
+- `CaptureScreen` replaces placeholder — full Quick Capture & AI implementation.
+- `CaptureViewModel` and `CaptureRepository` manage parse → review → save state machine.
+- `CaptureModels.kt`: `DraftItem`, `SavedCaptureItem`, `CaptureUiState` sealed interface.
+- `CaptureScreen` is a bottom-nav tab (no back button); module selector (Workspace/Ardspace) on Idle state.
+- AI parse flow: user inputs free text → POST `/api/ai/capture` → Review state with editable items.
+- Each `DraftItem` card shows entity type chip (tappable to cycle: activity → note → task → activity), editable title, editable notes/content, delete button.
+- Manual fallback: "Buat Draft Manual" creates a single "note" type draft (no category required) for offline/AI-failure use.
+- `hasSaved` flag prevents duplicate POST `/api/ai/apply` on double-tap.
+- ParseError state: shows error message + "Coba Lagi" + "Buat Manual" options.
+- SaveError state: shows error message + "Coba Lagi" option.
+- Done state: list of saved items by entity type + "Capture Lagi" button.
+- No secret stored on Android — AI keys are managed server-side in `AISettings` (encrypted at rest).
+- New DTOs in `core/network/ApiModels.kt`: `AiCaptureRequest`, `AiCapturedItemDto`, `AiCaptureResponse`, `AiApplyItemPayload`, `AiApplyRequest`, `AiApplySavedItemDto`, `AiApplyResponse`, `AiSettingsResponse`.
+- New service methods in `ParalifApiService.kt`: `aiCapture`, `aiApply`, `aiSettings`.
+
+Backend delta:
+- No new endpoints. Uses existing `/api/ai/capture` (POST, CSRF) and `/api/ai/apply` (POST, CSRF).
+- AI keys remain encrypted in `AISettings` table — no secret exposure to Android.
+- 17 new backend tests in `source/tests/test_capture.py`; total 78/78 pass.
+
+M9 automated verification:
+- Android: `.\gradlew.bat assembleDebug` PASS + `.\gradlew.bat testDebugUnitTest` PASS.
+- Backend: 78/78 tests pass.
+
+M9 status: **Ready for Owner Validation**.
+
+Do not implement Search, Finance, Notifications, or M10 work from this branch.
+Do not merge `feature/android-capture` to `main` without explicit owner approval.
