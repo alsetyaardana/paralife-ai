@@ -26,6 +26,7 @@ def seed_command_day(db_session):
         title="Build read APIs",
         quadrant="Q2",
         status="todo",
+        deadline=date(2026, 6, 30),
         timebox_date=date(2026, 6, 29),
         timebox_start="09:00",
         timebox_end="10:00",
@@ -36,6 +37,7 @@ def seed_command_day(db_session):
         category=category,
         title="Review bootstrap",
         status="todo",
+        deadline=date(2026, 6, 30),
         timebox_date=date(2026, 6, 29),
         timebox_start="10:00",
         timebox_end="10:30",
@@ -69,6 +71,7 @@ def test_command_day_and_timeboxes(auth_client, db_session):
     assert payload["date"] == "2026-06-29"
     assert [item["entity_type"] for item in payload["timeboxes"]] == ["task", "activity"]
     assert payload["timeboxes"][0]["id"] == task.id
+    assert payload["timeboxes"][0]["deadline"] == "2026-06-30"
     assert payload["timeboxes"][1]["id"] == activity.id
     assert payload["overdue"][0]["title"] == "Close yesterday"
     assert payload["routines"][0]["title"] == "Morning check"
@@ -91,6 +94,11 @@ def test_read_only_workspace_and_ardspace_lists(auth_client, db_session):
     assert tasks.status_code == 200
     assert tasks.json()["tasks"][0]["id"] == task.id
     assert tasks.json()["tasks"][0]["project_name"] == "Backend Foundation"
+
+    activities = client.get("/api/workspace/activities")
+    assert activities.status_code == 200
+    assert activities.json()["activities"][0]["title"] == "Review bootstrap"
+    assert activities.json()["activities"][0]["deadline"] == "2026-06-30"
 
     routines = client.get("/api/ardspace/routines")
     assert routines.status_code == 200

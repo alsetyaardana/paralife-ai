@@ -23,7 +23,7 @@
 Paralife AI/                  <- main branch, web source of truth
   source/                     <- FastAPI backend + Jinja2 frontend
 
-Paralife Android Worktree/    <- feature/android-foundation branch
+Paralife Android Worktree/    <- feature/android-tasks branch
   android/                    <- Android project root
   design/stitch/android/      <- Stitch exports copied here for reference
   docs/android/               <- Android documentation
@@ -151,4 +151,43 @@ M4 checks:
 - Android: `.\gradlew.bat assembleDebug test` passes.
 - Backend: `..\.venv\Scripts\python.exe -m pytest tests -v --tb=short` from `source/` passes when `APP_SECRET_KEY`, `DATABASE_PATH`, and `UPLOAD_DIR` point to writable local paths.
 
-Do not implement task creation/editing, Planner, Focus, Finance, Quick Capture, or M5 work from this branch.
+## M5 Projects, Tasks & Activities
+
+Branch: `feature/android-tasks`, based on completed M4.
+
+Android additions:
+- `TasksScreen` now loads backend projects, tasks, and standalone activities.
+- `TasksViewModel` and `TasksRepository` manage loading, refresh, filters, project detail, mutations, validation/save errors, and content state.
+- Transport DTOs live in `core/network/ApiModels.kt`; M5 UI models and mapping live in `feature/tasks/TasksModels.kt`.
+- Projects support Work / Personal module filtering, status filtering, progress, and detail navigation.
+- Project detail shows title, status, deadline, progress, active tasks, overdue tasks, completed tasks, add task, edit task, status update, and delete confirmation.
+- Standalone activities are listed separately and have create/edit forms.
+- M5 form usability pass replaced dense chip/text-date forms with clearer labels, required title errors, dropdown selectors, Material3 date picker for dates, number keyboard for numeric fields, scrollable content, and inline Save / Cancel actions.
+- Existing bottom navigation and Stitch Tactical Calm styling are preserved.
+- Finance remains a placeholder.
+
+Backend delta:
+- `GET /api/workspace/activities` was added for Android-facing standalone activity reads.
+- `tasks.deadline` and `activities.deadline` were added as nullable, backward-compatible fields.
+- Existing task/activity mutation routes are reused.
+- `/api/bootstrap` and legacy web auth behavior remain unchanged.
+
+M5 physical-device verification:
+- Device: Infinix `9526213000005181` via ADB.
+- Local backend: `127.0.0.1:8380`, ADB reverse, isolated M5 verification SQLite DBs under `.tmp/`.
+- Login: `testuser` / `password123` in the isolated local DB.
+- Confirmed project list load, project detail load, task create, task edit, task status update, standalone activity rendering, invalid blank activity input rejection, session-expired return to Login, and no crash on missing/empty data.
+- Activity create through the physical UI now works after carrying the default workspace `category_id` from `/api/bootstrap` into new activity forms.
+- Activity edit through the physical UI is verified; edited title appeared in Android and `/api/bootstrap`.
+- Task delete cancel is verified; confirmation dialog appeared, `Batal` preserved the task, and no error state appeared.
+- Task delete confirm is verified; `Hapus` removed the task, refresh kept it absent, and `/api/bootstrap` no longer returned it.
+
+M5 checks:
+- Android: `.\gradlew.bat assembleDebug test` passes when run with Android Studio JBR (`JAVA_HOME=C:\Program Files\Android\Android Studio\jbr`). The host default Java 25.0.3 is incompatible with the current Gradle/Kotlin stack.
+- Backend: `..\.venv\Scripts\python.exe -m pytest tests` from `source/` passes 24/24 when `APP_SECRET_KEY`, `DATABASE_PATH`, and `UPLOAD_DIR` point to writable local paths.
+- Web compatibility: local web dashboard `/` returned `200`; `/api/bootstrap` saw updated task and activity data after Android/API mutations.
+
+Deferred M6 polish:
+- Timebox start/end remain text inputs (`HH:MM`) on Task and Activity forms; consider replacing with a picker or constrained input in M6.
+
+Do not implement full Daily Planner, Focus, Quick Capture, Finance, bulk edit, drag reorder, or M6 work from this branch.

@@ -2,8 +2,11 @@ package com.paralife.ai.core.network
 
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Path
 import retrofit2.http.POST
+import retrofit2.http.PUT
 
 interface ParalifApiService {
 
@@ -18,4 +21,28 @@ interface ParalifApiService {
 
     @GET("api/command-day")
     suspend fun commandDay(): Response<CommandDayResponse>
+
+    @GET("api/workspace/projects")
+    suspend fun workspaceProjects(): Response<ProjectsResponse>
+
+    @GET("api/workspace/tasks")
+    suspend fun workspaceTasks(): Response<TasksResponse>
+
+    @GET("api/workspace/activities")
+    suspend fun workspaceActivities(): Response<ActivitiesResponse>
+
+    @POST("api/tasks")
+    suspend fun createTask(@Body request: TaskRequest): Response<TaskDto>
+
+    @PUT("api/tasks/{id}")
+    suspend fun updateTask(@Path("id") id: Int, @Body request: TaskRequest): Response<TaskDto>
+
+    @DELETE("api/tasks/{id}")
+    suspend fun deleteTask(@Path("id") id: Int): Response<DeleteResponse>
+
+    @POST("api/activities")
+    suspend fun createActivity(@Body request: ActivityRequest): Response<ActivityDto>
+
+    @PUT("api/activities/{id}")
+    suspend fun updateActivity(@Path("id") id: Int, @Body request: ActivityRequest): Response<ActivityDto>
 }

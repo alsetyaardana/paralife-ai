@@ -28,6 +28,7 @@ class TaskIn(BaseModel):
     quadrant: str = "Q2"
     status: str = "todo"
     progress: int = Field(default=0, ge=0, le=100)
+    deadline: date | None = None
     timebox_date: date | None = None
     timebox_start: str | None = None
     timebox_end: str | None = None
@@ -52,6 +53,7 @@ class ActivityIn(BaseModel):
     outcome: str = ""
     quadrant: str = "Q2"
     status: str = "todo"
+    deadline: date | None = None
     timebox_date: date | None = None
     timebox_start: str | None = None
     timebox_end: str | None = None

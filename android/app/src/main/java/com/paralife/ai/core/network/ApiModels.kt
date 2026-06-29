@@ -7,7 +7,17 @@ data class UserInfo(val id: Int, val username: String)
 data class LoginResponse(val csrf_token: String, val user: UserInfo)
 
 // Minimal subset — Gson ignores unknown fields from the full bootstrap payload
-data class BootstrapResponse(val csrf_token: String, val user: UserInfo)
+data class BootstrapResponse(
+    val csrf_token: String,
+    val user: UserInfo,
+    val categories: List<CategoryDto>? = null,
+)
+
+data class CategoryDto(
+    val id: Int?,
+    val module: String?,
+    val name: String?,
+)
 
 data class LogoutResponse(val ok: Boolean)
 
@@ -57,4 +67,100 @@ data class RoutineLogDto(
     val routine_id: Int?,
     val done_date: String?,
     val notes: String?,
+)
+
+data class ProjectsResponse(val projects: List<ProjectDto>?)
+data class TasksResponse(val tasks: List<TaskDto>?)
+data class ActivitiesResponse(val activities: List<ActivityDto>?)
+data class DeleteResponse(val ok: Boolean?)
+
+data class ProjectDto(
+    val id: Int?,
+    val module: String?,
+    val category_id: Int?,
+    val name: String?,
+    val description: String?,
+    val deadline: String?,
+    val status: String?,
+    val sort_order: Int?,
+    val tasks: List<TaskDto>?,
+)
+
+data class TaskDto(
+    val id: Int?,
+    val project_id: Int?,
+    val activity_type: String?,
+    val title: String?,
+    val notes: String?,
+    val quadrant: String?,
+    val status: String?,
+    val progress: Int?,
+    val deadline: String?,
+    val timebox_date: String?,
+    val timebox_start: String?,
+    val timebox_end: String?,
+    val estimate_minutes: Int?,
+    val actual_minutes: Int?,
+    val project_name: String?,
+    val module: String?,
+)
+
+data class ActivityDto(
+    val id: Int?,
+    val module: String?,
+    val category_id: Int?,
+    val activity_type: String?,
+    val title: String?,
+    val notes: String?,
+    val outcome: String?,
+    val quadrant: String?,
+    val status: String?,
+    val deadline: String?,
+    val timebox_date: String?,
+    val timebox_start: String?,
+    val timebox_end: String?,
+    val estimate_minutes: Int?,
+    val actual_minutes: Int?,
+)
+
+data class ProjectRequest(
+    val module: String,
+    val category_id: Int? = null,
+    val name: String,
+    val description: String = "",
+    val deadline: String? = null,
+    val status: String = "active",
+)
+
+data class TaskRequest(
+    val project_id: Int,
+    val activity_type: String = "android_task",
+    val title: String,
+    val notes: String = "",
+    val quadrant: String = "Q2",
+    val status: String = "todo",
+    val progress: Int = 0,
+    val deadline: String? = null,
+    val timebox_date: String? = null,
+    val timebox_start: String? = null,
+    val timebox_end: String? = null,
+    val estimate_minutes: Int = 0,
+    val actual_minutes: Int = 0,
+)
+
+data class ActivityRequest(
+    val module: String = "workspace",
+    val category_id: Int? = null,
+    val activity_type: String = "android_activity",
+    val title: String,
+    val notes: String = "",
+    val outcome: String = "",
+    val quadrant: String = "Q2",
+    val status: String = "todo",
+    val deadline: String? = null,
+    val timebox_date: String? = null,
+    val timebox_start: String? = null,
+    val timebox_end: String? = null,
+    val estimate_minutes: Int = 0,
+    val actual_minutes: Int = 0,
 )

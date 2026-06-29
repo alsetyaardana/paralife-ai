@@ -18,7 +18,11 @@ def ensure_lightweight_migrations() -> None:
             "notes_blog_migrated_at": "TEXT NOT NULL DEFAULT ''",
         },
         "tasks": {
-            "activity_type": "VARCHAR(40) NOT NULL DEFAULT 'unknown_task'"
+            "activity_type": "VARCHAR(40) NOT NULL DEFAULT 'unknown_task'",
+            "deadline": "DATE",
+        },
+        "activities": {
+            "deadline": "DATE",
         }
     }
     with sqlite3.connect(settings.database_path) as connection:

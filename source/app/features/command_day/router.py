@@ -134,6 +134,16 @@ def workspace_tasks(_auth: AuthContext = Depends(get_auth_context), db: Session 
     return {"tasks": [task_item(item) for item in tasks]}
 
 
+@router.get("/api/workspace/activities")
+def workspace_activities(_auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    activities = db.scalars(
+        select(Activity)
+        .where(Activity.module == "workspace")
+        .order_by(Activity.timebox_date, Activity.timebox_start, Activity.id)
+    ).all()
+    return {"activities": [activity_item(item) for item in activities]}
+
+
 @router.get("/api/ardspace/routines")
 def ardspace_routines(_auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
     routines = db.scalars(
