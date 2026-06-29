@@ -217,7 +217,7 @@ Secondary utilities are available from header, footer/sidebar utility group, or 
 |---|---|---|
 | Search | Header utility | Global overlay/panel |
 | Quick Capture | Header action | Global modal/side panel |
-| Tools | Secondary sidebar item or utility group | Dedicated management page |
+| Tools | Secondary sidebar utility | Dedicated management page |
 | Settings | Profile/sidebar utility | Dedicated settings area |
 | Backup / Data Admin | Settings > Data Admin | Dedicated settings subpage |
 
@@ -264,7 +264,6 @@ Routes are proposed for the future React Router layer. They do not require backe
 | `/ardspace/timebox` | Personal timebox | Planning view |
 | `/finance` | Finance overview | Native primary module landing |
 | `/finance/accounts` | Accounts | Account management |
-| `/finance/accounts/new` | Create account | Modal or dedicated page; see decisions |
 | `/finance/accounts/:accountId` | Account detail | Dedicated page |
 | `/finance/transactions` | Transactions | Main ledger |
 | `/finance/transactions/new` | Create transaction | Modal/drawer with route support |
@@ -427,7 +426,7 @@ Detail pages:
 
 Create/edit flow:
 
-- Account create/edit: modal for simple fields; dedicated route acceptable if later fields expand.
+- Account create/edit: modal for MVP.
 - Transaction create/edit: drawer or modal with route support; transfer creation must clearly create two linked legs.
 - Category create/edit: inline table row or modal.
 - Import: dedicated multi-step page because preview/commit has audit and owner-review requirements.
@@ -457,6 +456,8 @@ States:
 Finance-specific IA decisions:
 
 - Finance is a primary sidebar item, not a tool or settings page.
+- Dashboard Finance uses an empty/placeholder state until the Finance backend is available; no dummy or fake finance data is allowed.
+- Account detail remains a dedicated page; account create/edit uses modal flow for MVP.
 - Reports exists as a placeholder route because reports are Web-only but outside current implementation scope.
 - Reimbursements is a first-class page because pending receivables are explicitly part of the finalized domain.
 - Import History is separate from Import because ImportBatch is a permanent audit log.
@@ -611,7 +612,7 @@ States:
 
 Decision:
 
-- Tools is a secondary utility, not a primary module.
+- Tools is a secondary sidebar utility, not a primary module and not hidden only inside Settings.
 
 ### 7.9 Settings
 
@@ -749,13 +750,13 @@ No Android client behavior should be inferred from responsive Web behavior.
 | Existing Web feature | Final disposition |
 |---|---|
 | Command Day | Read-only Dashboard summary |
-| Focus Timer | Remove from primary navigation; focus history may appear in reporting |
+| Focus Timer | Remove from primary navigation; FocusSession history is deferred to future cross-domain Insights/Activity reporting |
 | Quick Capture | Global modal/panel |
-| Global Search | Header utility |
+| Global Search | Header utility as global overlay/panel; dedicated advanced results page is deferred |
 | AI settings | Settings > AI |
 | Backup | Settings > Data Admin |
 | Public Notes routes | Preserve as-is |
-| Tools | Secondary utility page |
+| Tools | Secondary sidebar utility page |
 | Workspace | Primary module, management depth |
 | Ardspace | Primary module, management depth |
 | Ardnotes | Primary module, desktop editor/blog management |
@@ -765,19 +766,22 @@ No Android client behavior should be inferred from responsive Web behavior.
 
 ---
 
-## 13. Open Owner Decisions
+## 13. Final Owner Decisions
 
-| # | Decision | Recommended default | Impact |
-|---|---|---|---|
-| 1 | Should Dashboard show Finance summary before Finance backend is implemented? | Show placeholder/empty state until Finance data exists | Prevents fake data while keeping IA stable |
-| 2 | Should Tools appear as a visible secondary sidebar item or only inside Settings/profile menu? | Visible secondary sidebar utility | Faster desktop access without making it primary |
-| 3 | Should Account create/edit be modal-only or also have dedicated routes? | Modal first, route-compatible later | Keeps MVP simple while preserving deep-link option |
-| 4 | Should advanced Global Search have a dedicated results page later? | Defer until result filtering needs exceed overlay | Avoids premature page surface |
-| 5 | Should FocusSession history appear under Dashboard reports, Workspace reports, or a future Activity report? | Defer to reporting IA | Avoids reintroducing Focus Timer as a primary feature |
+| Decision area | Final decision |
+|---|---|
+| Dashboard Finance | Show empty/placeholder state until the Finance backend is available. Do not use dummy or fake finance data. |
+| Tools | Show Tools as a secondary sidebar utility. It is not a primary module and not hidden only inside Settings. |
+| Account create/edit | Use modal create/edit for MVP. Account detail remains a dedicated page. `/finance/accounts/new` is not part of the route proposal. |
+| Global Search | Start as a global overlay/panel. A dedicated advanced results page is deferred. |
+| FocusSession history | Defer to future cross-domain Insights/Activity reporting. Do not place it specifically under Workspace and do not return Focus Timer to primary navigation. |
+
+## 14. Open Owner Decisions
+
+No open Owner IA decisions remain for M14 Step 1.
 
 ---
 
-## 14. IA Status
+## 15. IA Status
 
-This IA is ready for Owner review. It defines navigation, hierarchy, route proposal, page/modal decisions, shared layout regions, module relationships, desktop-first behavior, responsive behavior, and open Owner decisions.
-
+This IA is ready for M14 Step 2. It defines navigation, hierarchy, route proposal, page/modal decisions, shared layout regions, module relationships, desktop-first behavior, responsive behavior, and final Owner IA decisions.
