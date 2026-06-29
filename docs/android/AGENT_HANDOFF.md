@@ -397,3 +397,30 @@ M10 status: **Complete**.
 
 Do not implement Finance, Notifications, or M11 work from this branch.
 Do not merge `feature/android-search-more` to `main` without explicit owner approval.
+
+## M11 Android MVP & Shared API Stabilization
+
+Branch: `feature/android-stabilization`, based on completed M10 (`4787188`).
+
+Android additions:
+- Pull-to-refresh (`PullToRefreshBox`, M3 experimental) on Today, Tasks (Content state), Routines.
+- `TasksUiState.Content.isRefreshing` added; `TasksViewModel.refresh()` sets flag for PTR indicator.
+- Long-press quick actions on TaskRow (edit + status toggle), ActivityRow (edit), RoutineRow (complete/uncomplete).
+- `RoutinesViewModel.completeRoutineQuick()` and `uncompleteRoutineQuick()` — operate without sheet.
+- `RoutinesScreen` TopBar: raw `TopAppBar` replaced with `ParalifTopBar` (design consistency).
+- Swipe between tabs: **SKIPPED** — TodayScreen horizontal scroll conflict.
+- Swipe-back: **built-in via Android system gesture** — no code needed.
+
+No backend changes. 93/93 tests unchanged.
+
+New doc: `docs/android/API_STABILIZATION.md` — full API inventory, auth/CSRF/timezone contract,
+known debt, Web Redesign and Ardfinance Core readiness notes.
+
+M11 automated verification:
+- Android: `.\gradlew.bat assembleDebug` PASS + `.\gradlew.bat testDebugUnitTest` PASS.
+- Backend: 93/93 tests PASS.
+
+M11 status: **Pending Owner physical validation**.
+
+Do not implement Finance, or M12 work from this branch.
+Do not merge `feature/android-stabilization` to `main` without explicit owner approval.

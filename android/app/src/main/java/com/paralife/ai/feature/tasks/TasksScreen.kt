@@ -1,8 +1,11 @@
 package com.paralife.ai.feature.tasks
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,6 +37,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -46,6 +50,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,6 +77,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(
     viewModel: TasksViewModel = hiltViewModel(),
@@ -93,10 +99,16 @@ fun TasksScreen(
             is TasksUiState.Error -> ErrorState(value.message, viewModel::refresh)
             is TasksUiState.Content -> {
                 val project = value.selectedProjectId?.let { id -> value.data.projects.firstOrNull { it.id == id } }
-                if (project == null) {
-                    TasksList(value, viewModel)
-                } else {
-                    ProjectDetail(project, value, viewModel)
+                PullToRefreshBox(
+                    isRefreshing = value.isRefreshing,
+                    onRefresh = viewModel::refresh,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    if (project == null) {
+                        TasksList(value, viewModel)
+                    } else {
+                        ProjectDetail(project, value, viewModel)
+                    }
                 }
                 value.taskForm?.let {
                     val projectName = value.data.projects.firstOrNull { project -> project.id == it.projectId }?.title.orEmpty()
@@ -213,13 +225,33 @@ fun TasksScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable private fun TaskRow(task: TaskUi, viewModel: TasksViewModel, overdue: Boolean) {
+    var showMenu by remember { mutableStateOf(false) }
     ParalifCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(task.title, fontWeight = FontWeight.SemiBold, color = if (overdue) TcError else MaterialTheme.colorScheme.primary)
-                Text("${task.quadrant} - ${task.status} - deadline ${task.deadline.ifBlank { "-" }}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Timebox ${task.timeboxDate.ifBlank { "-" }} ${task.timeboxStart}${if (task.timeboxEnd.isNotBlank()) "-${task.timeboxEnd}" else ""}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .combinedClickable(onClick = {}, onLongClick = { showMenu = true })
+                        .padding(vertical = 4.dp),
+                ) {
+                    Text(task.title, fontWeight = FontWeight.SemiBold, color = if (overdue) TcError else MaterialTheme.colorScheme.primary)
+                    Text("${task.quadrant} - ${task.status} - deadline ${task.deadline.ifBlank { "-" }}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Timebox ${task.timeboxDate.ifBlank { "-" }} ${task.timeboxStart}${if (task.timeboxEnd.isNotBlank()) "-${task.timeboxEnd}" else ""}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Edit") },
+                        leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                        onClick = { showMenu = false; viewModel.openEditTask(task) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(if (task.status == "done") "Aktifkan Kembali" else "Tandai Selesai") },
+                        onClick = { showMenu = false; viewModel.updateTaskStatus(task, if (task.status == "done") "todo" else "done") },
+                    )
+                }
             }
             IconButton(onClick = { viewModel.updateTaskStatus(task, if (task.status == "done") "todo" else "done") }) { Text(if (task.status == "done") "Undo" else "Done") }
             IconButton(onClick = { viewModel.openEditTask(task) }) { Icon(Icons.Outlined.Edit, contentDescription = "Edit") }
@@ -228,13 +260,29 @@ fun TasksScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable private fun ActivityRow(activity: ActivityUi, onEdit: () -> Unit) {
+    var showMenu by remember { mutableStateOf(false) }
     ParalifCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(activity.title, fontWeight = FontWeight.SemiBold, color = TcOnTertiaryFixedVariant)
-                Text("Activity - ${activity.quadrant} - ${activity.status} - deadline ${activity.deadline.ifBlank { "-" }}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Timebox ${activity.timeboxDate.ifBlank { "-" }} ${activity.timeboxStart}${if (activity.timeboxEnd.isNotBlank()) "-${activity.timeboxEnd}" else ""}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .combinedClickable(onClick = {}, onLongClick = { showMenu = true })
+                        .padding(vertical = 4.dp),
+                ) {
+                    Text(activity.title, fontWeight = FontWeight.SemiBold, color = TcOnTertiaryFixedVariant)
+                    Text("Activity - ${activity.quadrant} - ${activity.status} - deadline ${activity.deadline.ifBlank { "-" }}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Timebox ${activity.timeboxDate.ifBlank { "-" }} ${activity.timeboxStart}${if (activity.timeboxEnd.isNotBlank()) "-${activity.timeboxEnd}" else ""}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Edit") },
+                        leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                        onClick = { showMenu = false; onEdit() },
+                    )
+                }
             }
             IconButton(onClick = onEdit) { Icon(Icons.Outlined.Edit, contentDescription = "Edit") }
         }

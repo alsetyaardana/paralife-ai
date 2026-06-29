@@ -23,11 +23,13 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,12 +47,14 @@ import com.paralife.ai.core.designsystem.component.ParalifCard
 import com.paralife.ai.core.designsystem.component.ParalifEmptyPlaceholder
 import com.paralife.ai.core.designsystem.component.ParalifTopBar
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodayScreen(
     viewModel: TodayViewModel = hiltViewModel(),
     onNavigateSearch: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsState()
+    val isRefreshing = (state as? TodayUiState.Content)?.isRefreshing ?: false
 
     Column(modifier = Modifier.fillMaxSize()) {
         ParalifTopBar(
@@ -61,14 +65,20 @@ fun TodayScreen(
                 }
             },
         )
-        when (val value = state) {
-            TodayUiState.Loading -> LoadingState()
-            is TodayUiState.Error -> ErrorState(message = value.message, onRefresh = viewModel::refresh)
-            is TodayUiState.Content -> TodayContent(
-                today = value.today,
-                isRefreshing = value.isRefreshing,
-                onRefresh = viewModel::refresh,
-            )
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = viewModel::refresh,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            when (val value = state) {
+                TodayUiState.Loading -> LoadingState()
+                is TodayUiState.Error -> ErrorState(message = value.message, onRefresh = viewModel::refresh)
+                is TodayUiState.Content -> TodayContent(
+                    today = value.today,
+                    isRefreshing = value.isRefreshing,
+                    onRefresh = viewModel::refresh,
+                )
+            }
         }
     }
 }

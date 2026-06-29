@@ -21,6 +21,7 @@ sealed interface TasksUiState {
         val deleteCandidate: TaskUi? = null,
         val message: String? = null,
         val saving: Boolean = false,
+        val isRefreshing: Boolean = false,
     ) : TasksUiState
     data class Error(val message: String) : TasksUiState
 }
@@ -35,18 +36,29 @@ class TasksViewModel @Inject constructor(
     init { refresh() }
 
     fun refresh() {
+        val current = _uiState.value as? TasksUiState.Content
+        if (current != null) {
+            _uiState.value = current.copy(isRefreshing = true, message = null)
+        }
         viewModelScope.launch {
             repository.load()
                 .onSuccess { data ->
-                    val current = _uiState.value as? TasksUiState.Content
+                    val c = _uiState.value as? TasksUiState.Content
                     _uiState.value = TasksUiState.Content(
                         data = data,
-                        moduleFilter = current?.moduleFilter ?: "workspace",
-                        statusFilter = current?.statusFilter ?: "active",
-                        selectedProjectId = current?.selectedProjectId,
+                        moduleFilter = c?.moduleFilter ?: "workspace",
+                        statusFilter = c?.statusFilter ?: "active",
+                        selectedProjectId = c?.selectedProjectId,
                     )
                 }
-                .onFailure { _uiState.value = TasksUiState.Error("Tidak dapat memuat tasks. Periksa koneksi lalu coba lagi.") }
+                .onFailure {
+                    val c = _uiState.value as? TasksUiState.Content
+                    if (c != null) {
+                        _uiState.value = c.copy(isRefreshing = false, message = "Tidak dapat memuat tasks. Periksa koneksi lalu coba lagi.")
+                    } else {
+                        _uiState.value = TasksUiState.Error("Tidak dapat memuat tasks. Periksa koneksi lalu coba lagi.")
+                    }
+                }
         }
     }
 

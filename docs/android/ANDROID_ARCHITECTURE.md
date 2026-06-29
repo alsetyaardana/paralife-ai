@@ -1,6 +1,6 @@
 # Android Architecture
 
-**Status: M10 Search, More & System States — Complete (Owner validated 2026-06-29)**
+**Status: M11 Android MVP & Shared API Stabilization — Pending Owner physical validation (2026-06-29)**
 
 ## Stack
 
@@ -164,6 +164,8 @@ Cards: `surfaceContainerLowest` background, 1dp `outlineVariant` border, 12dp co
 | Gap | Status |
 |-----|--------|
 | Inter font not loaded | `FontFamily.SansSerif` placeholder — deferred |
-| Pull-to-refresh | Not implemented; retry via "Coba lagi" button only |
+| Pull-to-refresh | M11 — implemented on Today, Tasks, Routines via `PullToRefreshBox` |
+| Swipe between tabs | Deferred to M12 — TodayScreen horizontal scroll conflict |
+| Long-press timebox/focus | Deferred to M12 — requires nav args for pre-selected item |
 | Notes screen | Notes searchable via SearchScreen + NoteDetailSheet, but no standalone list/edit screen |
 | Finance screen | Placeholder — not yet implemented |

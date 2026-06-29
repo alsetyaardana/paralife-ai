@@ -137,6 +137,22 @@ class RoutinesViewModel @Inject constructor(
         }
     }
 
+    fun completeRoutineQuick(routine: RoutineUiItem) {
+        val today = LocalDate.now(ZoneId.of("Asia/Jakarta")).toString()
+        viewModelScope.launch {
+            runCatching { repository.completeRoutine(routine.id, today) }
+                .onSuccess { updated -> updateRoutineInState(updated) }
+        }
+    }
+
+    fun uncompleteRoutineQuick(routine: RoutineUiItem) {
+        val today = LocalDate.now(ZoneId.of("Asia/Jakarta")).toString()
+        viewModelScope.launch {
+            runCatching { repository.uncompleteRoutine(routine.id, today) }
+                .onSuccess { updated -> updateRoutineInState(updated) }
+        }
+    }
+
     private fun updateRoutineInState(updated: RoutineUiItem) {
         val current = _uiState.value as? RoutinesUiState.Content ?: return
         _uiState.value = current.copy(

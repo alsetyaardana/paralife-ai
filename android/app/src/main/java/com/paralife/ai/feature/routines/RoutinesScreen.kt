@@ -1,7 +1,8 @@
 package com.paralife.ai.feature.routines
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,8 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -34,11 +37,14 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.paralife.ai.core.designsystem.component.ParalifTopBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,8 +62,8 @@ fun RoutinesScreen(onBack: () -> Unit, viewModel: RoutinesViewModel = hiltViewMo
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Rutinitas") },
+            ParalifTopBar(
+                title = "Rutinitas",
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
@@ -81,12 +88,19 @@ fun RoutinesScreen(onBack: () -> Unit, viewModel: RoutinesViewModel = hiltViewMo
                     ErrorState(message = state.message, onRetry = { viewModel.load() })
                 }
                 is RoutinesUiState.Content -> {
-                    RoutinesList(
-                        areas = state.areas,
-                        routines = state.routines,
+                    PullToRefreshBox(
                         isRefreshing = state.isRefreshing,
-                        onRoutineClick = { viewModel.openDetail(it) },
-                    )
+                        onRefresh = viewModel::refresh,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        RoutinesList(
+                            areas = state.areas,
+                            routines = state.routines,
+                            onRoutineClick = { viewModel.openDetail(it) },
+                            onLongPressComplete = { viewModel.completeRoutineQuick(it) },
+                            onLongPressUncomplete = { viewModel.uncompleteRoutineQuick(it) },
+                        )
+                    }
                 }
             }
         }
@@ -112,8 +126,9 @@ fun RoutinesScreen(onBack: () -> Unit, viewModel: RoutinesViewModel = hiltViewMo
 private fun RoutinesList(
     areas: List<AreaUiItem>,
     routines: List<RoutineUiItem>,
-    isRefreshing: Boolean,
     onRoutineClick: (RoutineUiItem) -> Unit,
+    onLongPressComplete: (RoutineUiItem) -> Unit,
+    onLongPressUncomplete: (RoutineUiItem) -> Unit,
 ) {
     val routinesByArea = routines.groupBy { it.areaId }
     val unassigned = routinesByArea[null] ?: emptyList()
@@ -127,12 +142,6 @@ private fun RoutinesList(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
-        if (isRefreshing) {
-            item {
-                LinearRefreshingIndicator()
-            }
-        }
-
         areas.forEach { area ->
             val areaRoutines = routinesByArea[area.id] ?: emptyList()
             item(key = "area-${area.id}") {
@@ -149,7 +158,12 @@ private fun RoutinesList(
                 }
             } else {
                 items(areaRoutines, key = { "routine-${it.id}" }) { routine ->
-                    RoutineRow(routine = routine, onClick = { onRoutineClick(routine) })
+                    RoutineRow(
+                        routine = routine,
+                        onClick = { onRoutineClick(routine) },
+                        onLongPressComplete = { onLongPressComplete(routine) },
+                        onLongPressUncomplete = { onLongPressUncomplete(routine) },
+                    )
                 }
             }
         }
@@ -165,7 +179,12 @@ private fun RoutinesList(
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp))
             }
             items(unassigned, key = { "routine-${it.id}" }) { routine ->
-                RoutineRow(routine = routine, onClick = { onRoutineClick(routine) })
+                RoutineRow(
+                    routine = routine,
+                    onClick = { onRoutineClick(routine) },
+                    onLongPressComplete = { onLongPressComplete(routine) },
+                    onLongPressUncomplete = { onLongPressUncomplete(routine) },
+                )
             }
         }
     }
@@ -204,33 +223,63 @@ private fun AreaSectionHeader(area: AreaUiItem, routineCount: Int) {
     HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp))
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RoutineRow(routine: RoutineUiItem, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(
-            imageVector = if (routine.isDoneToday) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-            contentDescription = if (routine.isDoneToday) "Selesai" else "Belum selesai",
-            tint = if (routine.isDoneToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = routine.title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
+private fun RoutineRow(
+    routine: RoutineUiItem,
+    onClick: () -> Unit,
+    onLongPressComplete: () -> Unit,
+    onLongPressUncomplete: () -> Unit,
+) {
+    var showMenu by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = { showMenu = true },
+                )
+                .padding(horizontal = 24.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                imageVector = if (routine.isDoneToday) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                contentDescription = if (routine.isDoneToday) "Selesai" else "Belum selesai",
+                tint = if (routine.isDoneToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
             )
-            Text(
-                text = routine.cadenceLabel + if (routine.estimateMinutes > 0) " · ${routine.estimateMinutes} menit" else "",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = routine.title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = routine.cadenceLabel + if (routine.estimateMinutes > 0) " · ${routine.estimateMinutes} menit" else "",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        DropdownMenu(
+            expanded = showMenu,
+            onDismissRequest = { showMenu = false },
+        ) {
+            if (!routine.isDoneToday) {
+                DropdownMenuItem(
+                    text = { Text("Tandai Selesai") },
+                    leadingIcon = { Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                    onClick = { showMenu = false; onLongPressComplete() },
+                )
+            } else {
+                DropdownMenuItem(
+                    text = { Text("Batalkan Selesai") },
+                    leadingIcon = { Icon(Icons.Default.RadioButtonUnchecked, contentDescription = null) },
+                    onClick = { showMenu = false; onLongPressUncomplete() },
+                )
+            }
         }
     }
 }
@@ -248,7 +297,6 @@ private fun RoutineDetailSheet(
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        // Title & meta
         item {
             Text(
                 text = routine.title,
@@ -263,7 +311,6 @@ private fun RoutineDetailSheet(
             }
         }
 
-        // Description
         if (routine.description.isNotBlank()) {
             item {
                 Spacer(Modifier.height(12.dp))
@@ -275,7 +322,6 @@ private fun RoutineDetailSheet(
             }
         }
 
-        // Checklist
         if (routine.checklist.isNotEmpty()) {
             item {
                 Spacer(Modifier.height(16.dp))
@@ -301,7 +347,6 @@ private fun RoutineDetailSheet(
             }
         }
 
-        // Check-in section
         item {
             Spacer(Modifier.height(20.dp))
             HorizontalDivider()
@@ -342,7 +387,6 @@ private fun RoutineDetailSheet(
             }
         }
 
-        // History
         item {
             Spacer(Modifier.height(20.dp))
             HorizontalDivider()
@@ -403,18 +447,6 @@ private fun MetaChip(text: String) {
             .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {
         Text(text, style = MaterialTheme.typography.labelSmall)
-    }
-}
-
-@Composable
-private fun LinearRefreshingIndicator() {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-        Spacer(Modifier.width(8.dp))
-        Text("Memuat ulang...", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

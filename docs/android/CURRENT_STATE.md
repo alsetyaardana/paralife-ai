@@ -1,8 +1,8 @@
-# Current State - M10 Search, More & System States
+# Current State - M11 Android MVP & Shared API Stabilization
 
-**Milestone:** M10 Search, More & System States
+**Milestone:** M11 Android MVP & Shared API Stabilization
 **Date:** 2026-06-29
-**Branch:** `feature/android-search-more`
+**Branch:** `feature/android-stabilization`
 **Worktree:** `C:\Users\Admin\Documents\Paralife Android Worktree\`
 
 ## Build status
@@ -11,103 +11,116 @@
 |-------|--------|
 | Android build | PASS - `.\gradlew.bat assembleDebug` |
 | Android unit tests | PASS - `.\gradlew.bat testDebugUnitTest` |
-| Backend tests | PASS - 93/93 |
-| Physical device | PASS - Infinix `9526213000005181` via ADB, Owner validated 2026-06-29 |
-| Existing web compatibility | PASS - `/api/bootstrap` and legacy routes unaffected |
+| Backend tests | PASS - 93/93 (unchanged from M10) |
+| Physical device | Pending Owner validation |
+| Existing web compatibility | PASS — no backend changes |
 
-## M10 implemented
+## M11 implemented
 
-### Search
-- [Confirmed] `GET /api/search?q=&limit=20` — new backend endpoint, cookie auth only (read-only, no CSRF), case-insensitive LIKE search across Projects, Tasks, Activities, Routines, Notes.
-- [Confirmed] Per-type result cap: `max(3, limit // 5)` to ensure diverse results.
-- [Confirmed] Notes search: title OR content; content truncated to 200 chars in response.
-- [Confirmed] Archived items excluded from all result types.
-- [Confirmed] `SearchScreen` — OutlinedTextField with clear button, debounce 400ms via `Job` cancellation.
-- [Confirmed] `SearchUiState`: Idle (< 2 chars) / Loading / Results / Empty / Error with retry.
-- [Confirmed] Results grouped by type in order: Proyek → Tugas → Aktivitas → Rutinitas → Catatan; section headers.
-- [Confirmed] `SearchResultRow` — title, subtitle (from backend), type label.
-- [Confirmed] Note tap → `NoteDetailSheet` (ModalBottomSheet, skipPartiallyExpanded=true) with title + content.
-- [Confirmed] Task/Project/Activity tap → navigate to Tasks tab (`restoreState = false` to force refresh).
-- [Confirmed] Routine tap → navigate to Routines screen.
-- [Confirmed] Search reachable from Today top bar, Tasks top bar, and More screen "Cari" button.
+### UX Gestures — Pull-to-refresh
+- [Confirmed] `PullToRefreshBox` (Material3 `@ExperimentalMaterial3Api`) on Today screen
+- [Confirmed] `PullToRefreshBox` on Tasks screen (Content state only; Loading/Error show full-screen states)
+- [Confirmed] `PullToRefreshBox` on Routines screen (replaces inline `LinearRefreshingIndicator`)
+- [Confirmed] `TasksUiState.Content.isRefreshing` added; `refresh()` sets flag before load, clears after
+- [Confirmed] Existing Refresh icon buttons preserved alongside PTR (both work)
 
-### More screen
-- [Confirmed] Account card with `Icons.Outlined.AccountCircle`, username, "Akun aktif" — populated from `AuthState.Authenticated(username)`.
-- [Confirmed] Buttons: Cari, Sesi Fokus, Perencana Harian, Rutinitas.
-- [Confirmed] `BuildConfig.VERSION_NAME` footer ("Paralife AI v1.0.0").
-- [Confirmed] Keluar button outside scroll area at bottom.
+### UX Gestures — Long-press quick actions
+- [Confirmed] **TaskRow long-press** → DropdownMenu with "Edit" and "Tandai Selesai / Aktifkan Kembali"
+  - Long-press target: title/meta text area (Column inside card)
+  - Existing inline buttons (Edit, Done/Undo, Delete) preserved
+  - Delete not in long-press menu (confirmation dialog required)
+- [Confirmed] **ActivityRow long-press** → DropdownMenu with "Edit"
+  - Existing Edit button preserved
+- [Confirmed] **RoutineRow long-press** → DropdownMenu with "Tandai Selesai" or "Batalkan Selesai" (context-aware)
+  - Quick complete/uncomplete via `RoutinesViewModel.completeRoutineQuick()` / `uncompleteRoutineQuick()`
+  - No sheet required — updates `uiState` directly
+- [Confirmed] All long-press menus have `onDismissRequest` on outside tap
+- [Confirmed] No destructive action (delete) in any long-press menu
 
-### System states
-- [Confirmed] Loading: `ParalifLoadingPlaceholder`.
-- [Confirmed] Empty: `ParalifEmptyPlaceholder`.
-- [Confirmed] Network error + retry: `TextButton("Coba Lagi")` in Error state.
-- [Confirmed] Session expired: existing `UnauthorizedInterceptor` — unchanged.
-- [Confirmed] Finance: placeholder preserved (no regression).
+### UX Gestures — Swipe between tabs
+- **SKIPPED** — `TodayScreen` has horizontal `Row(rememberScrollState())` for routine chips.
+  HorizontalPager would conflict with this scroll. Deferred to M12 with a dedicated per-screen
+  scroll axis analysis.
 
-## M10 API delta
+### UX Gestures — Swipe-back on detail screens
+- **Built-in via Android system gesture** (Android 10+). `popBackStack()` on back button + system
+  edge swipe → same result. No code change required. Confirmed working in M7–M10 validation.
 
-New backend endpoint:
+### Layout stabilization
+- [Confirmed] `RoutinesScreen` TopBar replaced: raw `TopAppBar` → `ParalifTopBar` (design consistency)
+- [Confirmed] `enableEdgeToEdge()` in `MainActivity` + outer `Scaffold` inset handling — correct
+- [Confirmed] `ParalifTopBar` handles status bar inset via `TopAppBar` in all screens
+- [Confirmed] Non-bottom-nav screens (Planner, Focus, Routines) inside own `Scaffold` — inset
+  consumption via outer `Scaffold` + `Modifier.padding(innerPadding)` is correct for BOM 2024.12
 
-| Endpoint | Method | Auth | Description |
-|----------|--------|------|-------------|
-| `/api/search` | GET | cookie | Cross-entity search: Project, Task, Activity, Routine, Note |
+### Shared API stabilization
+- [Confirmed] `docs/android/API_STABILIZATION.md` created — full endpoint inventory, auth contract,
+  error shape, timezone contract, business logic catalog, known debt, Web Redesign readiness
 
-New backend files:
-- `source/app/features/search/__init__.py`
-- `source/app/features/search/router.py`
-- `source/tests/test_search.py` (16 new tests; total 93/93 pass)
+## M11 API delta
 
-New Android files:
-- `feature/search/SearchModels.kt` — `SearchResultItem`, `SearchNavTarget`, `SearchUiState`, DTO mapping
-- `feature/search/SearchRepository.kt`
-- `feature/search/SearchViewModel.kt` — debounce 400ms, retry, clear
-- `feature/search/SearchScreen.kt` — full search UI + NoteDetailSheet
+No new backend endpoints. No backend changes.
 
-Modified Android files:
-- `core/network/ApiModels.kt` — `SearchResultDto`, `SearchResponse`
-- `core/network/ParalifApiService.kt` — `search()` GET
-- `core/navigation/NavGraph.kt` — search route, username pass-through to MoreScreen, restoreState=false on Tasks navigation
-- `feature/today/TodayScreen.kt` — `onNavigateSearch` param, search icon in top bar
-- `feature/tasks/TasksScreen.kt` — `onNavigateSearch` param, search icon in top bar
-- `feature/more/MoreScreen.kt` — username, account card, Cari button, BuildConfig footer
-- `android/app/build.gradle.kts` — `buildConfig = true` in `buildFeatures`
+## Android changes
 
-## Owner physical validation (PASS — 2026-06-29)
+| File | Change |
+|------|--------|
+| `feature/tasks/TasksViewModel.kt` | Added `isRefreshing` to `Content` state; updated `refresh()` |
+| `feature/today/TodayScreen.kt` | `PullToRefreshBox` wrapping content |
+| `feature/tasks/TasksScreen.kt` | `PullToRefreshBox` in Content state; long-press on TaskRow and ActivityRow |
+| `feature/routines/RoutinesViewModel.kt` | Added `completeRoutineQuick()` and `uncompleteRoutineQuick()` |
+| `feature/routines/RoutinesScreen.kt` | `PullToRefreshBox`; long-press on RoutineRow; `ParalifTopBar` |
 
-- [Confirmed] Search Project — hasil proyek muncul, tap navigasi ke Tasks tab
-- [Confirmed] Search Task — hasil tugas muncul, tap navigasi ke Tasks tab
-- [Confirmed] Search Activity — hasil aktivitas muncul, tap navigasi ke Tasks tab
-- [Confirmed] Search Routine — hasil rutinitas muncul, tap navigasi ke RoutinesScreen
-- [Confirmed] Search Note — hasil catatan muncul, tap membuka NoteDetailSheet dengan konten
-- [Confirmed] Result grouping — hasil dikelompokkan per tipe dengan section header (Proyek/Tugas/Aktivitas/Rutinitas/Catatan)
-- [Confirmed] Note detail — ModalBottomSheet menampilkan judul dan konten catatan
-- [Confirmed] Idle state — query < 2 karakter menampilkan "Ketik minimal 2 karakter untuk mencari"
-- [Confirmed] Empty state — query tanpa hasil menampilkan pesan kosong
-- [Confirmed] Error state — koneksi gagal menampilkan pesan error + tombol "Coba Lagi"
-- [Confirmed] Retry — tombol "Coba Lagi" mengulang pencarian
-- [Confirmed] Search entry dari Today — ikon kaca pembesar di top bar membuka SearchScreen
-- [Confirmed] Search entry dari Tasks — ikon kaca pembesar di top bar membuka SearchScreen
-- [Confirmed] Search entry dari More — tombol "Cari" membuka SearchScreen
-- [Confirmed] Account card — username tampil di MoreScreen dengan ikon AccountCircle dan label "Akun aktif"
-- [Confirmed] Build info — "Paralife AI v1.0.0" tampil di footer MoreScreen
+## Owner physical validation checklist
 
-## Backend runtime note
+### Pull-to-refresh
+- [ ] Today: pull down from top → spinner appears → data refreshes
+- [ ] Tasks: pull down from top (in Content state) → spinner → data refreshes
+- [ ] Routines: pull down from top → spinner → data refreshes
 
-Backend M10 (`source/` dari worktree `feature/android-search-more`) harus berjalan agar `/api/search` tersedia. Backend versi lama (dari branch lain atau main) mengembalikan 404 pada endpoint ini.
+### Long-press quick actions
+- [ ] Task title area long-press → DropdownMenu with "Edit" and status toggle
+- [ ] Tap "Edit" in menu → TaskDialog opens with correct task
+- [ ] Tap "Tandai Selesai" / "Aktifkan Kembali" → status updates in list
+- [ ] Activity title area long-press → DropdownMenu with "Edit"
+- [ ] Routine row long-press → "Tandai Selesai" or "Batalkan Selesai"
+- [ ] Routine long-press complete → circle fills immediately in list
+- [ ] Routine long-press uncomplete → circle empties immediately in list
+- [ ] Long-press dismiss → tap outside menu closes it without action
 
-```powershell
-# Matikan backend lama jika ada, lalu jalankan dari worktree:
-Set-Location "C:\Users\Admin\Documents\Paralife Android Worktree\source"
-..\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8380
-```
+### Navigation & back stack
+- [ ] Swipe-back from Routines → returns to More
+- [ ] Swipe-back from Planner → returns to More
+- [ ] Swipe-back from Focus → returns to More
+- [ ] Swipe-back from Search → returns to previous screen
 
-## Remaining risks
+### Top spacing / layout
+- [ ] Today: top bar not obscured by status bar
+- [ ] Tasks: top bar not obscured by status bar
+- [ ] Routines: top bar style matches other screens (ParalifTopBar)
+- [ ] No screen with excessive top padding or content too low
 
-1. **Inter font not loaded** - `FontFamily.SansSerif` placeholder remains.
-2. **Notes screen absent** - Notes are searchable and viewable via NoteDetailSheet, but no standalone Notes screen exists.
-3. **Search result navigation** - Tap on Project/Task/Activity navigates to Tasks tab (no direct item focus — opening specific item deferred).
-4. **Finance placeholder** - No Finance implementation in scope.
+### Gesture conflicts
+- [ ] Routines LazyColumn: vertical scroll works alongside PTR pull
+- [ ] Tasks list: vertical scroll works alongside PTR pull
+- [ ] TaskRow long-press does not interfere with inline buttons (Edit/Done/Delete)
+
+### Performance & regression
+- [ ] Today/Tasks/Routines load correctly (M1–M10 regression)
+- [ ] Capture (AI parse + save) unaffected
+- [ ] Focus session unaffected
+- [ ] Planner timebox unaffected
+- [ ] Search unaffected
+- [ ] More screen, logout unaffected
+
+## Deferred to M12
+
+- Swipe between bottom tabs (horizontal scroll conflict in TodayScreen routine chips)
+- Long-press "Timebox" action (requires Planner navigation with pre-selected item via nav args)
+- Long-press "Start Focus" action (requires FocusScreen to accept pre-selected item via nav args)
+- API versioning (`/api/v1/...`)
+- Error shape standardization
 
 ## Next milestone
 
-Do not merge `feature/android-search-more` to `main` without explicit owner approval.
+Do not merge `feature/android-stabilization` to `main` without explicit owner approval.
