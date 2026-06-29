@@ -21,6 +21,7 @@ import com.paralife.ai.feature.capture.CaptureScreen
 import com.paralife.ai.feature.finance.FinanceScreen
 import com.paralife.ai.feature.more.MoreScreen
 import com.paralife.ai.feature.planner.PlannerScreen
+import com.paralife.ai.feature.routines.RoutinesScreen
 import com.paralife.ai.feature.tasks.TasksScreen
 import com.paralife.ai.feature.today.TodayScreen
 
@@ -78,10 +79,14 @@ private fun MainGraph(onLogout: () -> Unit) {
                 MoreScreen(
                     onLogout = onLogout,
                     onNavigatePlanner = { navController.navigate("planner") },
+                    onNavigateRoutines = { navController.navigate("routines") },
                 )
             }
             composable("planner") {
                 PlannerScreen(onBack = { navController.popBackStack() })
+            }
+            composable("routines") {
+                RoutinesScreen(onBack = { navController.popBackStack() })
             }
         }
     }

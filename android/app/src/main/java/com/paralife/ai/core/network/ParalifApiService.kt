@@ -57,4 +57,19 @@ interface ParalifApiService {
 
     @PUT("api/activities/{id}")
     suspend fun updateActivity(@Path("id") id: Int, @Body request: ActivityRequest): Response<ActivityDto>
+
+    @GET("api/ardspace/areas")
+    suspend fun ardspaceAreas(): Response<AreasResponse>
+
+    @GET("api/ardspace/routines")
+    suspend fun ardspaceRoutines(): Response<RoutinesResponse>
+
+    @GET("api/routines/{id}/logs")
+    suspend fun routineLogs(@Path("id") id: Int): Response<RoutineLogsResponse>
+
+    @POST("api/routines/{id}/complete")
+    suspend fun completeRoutine(@Path("id") id: Int, @Body request: RoutineCompleteRequest): Response<RoutineDto>
+
+    @DELETE("api/routines/{id}/complete")
+    suspend fun uncompleteRoutine(@Path("id") id: Int, @Query("date") date: String): Response<RoutineDto>
 }

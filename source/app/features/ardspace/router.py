@@ -1,12 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ...core.auth import AuthContext, require_csrf
+from ...core.auth import AuthContext, get_auth_context, require_csrf
 from ...core.database import get_db
 from ...core.helpers import validate_module
 from ...core.schemas import AreaIn, PlaybookIn, RoutineCompleteIn, RoutineIn
-from ...core.serializers import serialize_area, serialize_playbook, serialize_routine
+from ...core.serializers import serialize_area, serialize_playbook, serialize_routine, serialize_routine_log
 from ...models import Area, Playbook, Routine, RoutineLog
 
 router = APIRouter(tags=["ardspace"])
@@ -45,6 +45,13 @@ def normalize_routine_days(cadence: str, days: str) -> str:
     if cadence in {"weekly", "custom"} and not values:
         raise HTTPException(400, "Pilih minimal satu hari untuk cadence ini")
     return ",".join(values)
+
+@router.get("/api/ardspace/areas")
+def list_areas(_auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    items = db.scalars(
+        select(Area).where(Area.module == "ardspace").order_by(Area.sort_order, Area.id)
+    ).all()
+    return {"areas": [serialize_area(a) for a in items]}
 
 @router.post("/api/areas")
 def create_area(payload: AreaIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
@@ -170,3 +177,41 @@ def complete_routine(item_id: int, payload: RoutineCompleteIn, _auth: AuthContex
     item.last_done_date = payload.done_date
     db.commit()
     return serialize_routine(item)
+
+@router.delete("/api/routines/{item_id}/complete")
+def uncomplete_routine(
+    item_id: int,
+    date: str = Query(..., description="YYYY-MM-DD"),
+    _auth: AuthContext = Depends(require_csrf),
+    db: Session = Depends(get_db),
+):
+    item = db.get(Routine, item_id)
+    if not item:
+        raise HTTPException(404, "Routine tidak ditemukan")
+    log = db.scalar(
+        select(RoutineLog).where(RoutineLog.routine_id == item_id, RoutineLog.done_date == date)
+    )
+    if log:
+        db.delete(log)
+        db.flush()
+    latest = db.scalar(
+        select(RoutineLog)
+        .where(RoutineLog.routine_id == item_id)
+        .order_by(RoutineLog.done_date.desc())
+    )
+    item.last_done_date = latest.done_date if latest else None
+    db.commit()
+    return serialize_routine(item)
+
+@router.get("/api/routines/{item_id}/logs")
+def routine_logs(item_id: int, _auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    item = db.get(Routine, item_id)
+    if not item:
+        raise HTTPException(404, "Routine tidak ditemukan")
+    logs = db.scalars(
+        select(RoutineLog)
+        .where(RoutineLog.routine_id == item_id)
+        .order_by(RoutineLog.done_date.desc())
+        .limit(30)
+    ).all()
+    return {"logs": [serialize_routine_log(l) for l in logs]}

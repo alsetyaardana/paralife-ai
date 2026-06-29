@@ -228,3 +228,35 @@ M6 checks:
 
 Do not implement Routine/check-in, Focus, Quick Capture, Search, Finance, Drag-and-drop, Calendar integration, Notification, Recurring scheduling, or M7 work from this branch.
 Do not merge `feature/android-planner` to `main` without explicit owner approval.
+
+## M7 Areas, Routines & Check-in
+
+Branch: `feature/android-routines`, based on completed M6 (`046dfe9`).
+
+Android additions:
+- New `feature/routines` package: `RoutinesModels`, `RoutinesRepository`, `RoutinesViewModel`, `RoutinesScreen`.
+- `RoutinesScreen` is a non-bottom-nav screen reachable via `MoreScreen` → "Rutinitas" button → `navController.navigate("routines")`.
+- Area sections with color dot, routine count, sort by `sort_order`.
+- Routine rows show title, cadence label, estimate, and today's done/undone status icon.
+- `RoutineDetailSheet` (ModalBottomSheet): title, meta chips, description, checklist (parsed from raw text), complete/uncomplete button, history (last 14 logs).
+- `isDoneToday` derived from `routine.last_done_date == LocalDate.now(WIB).toString()`.
+- Complete: POST `/api/routines/{id}/complete` with WIB today date.
+- Uncomplete: DELETE `/api/routines/{id}/complete?date=...`.
+- History: GET `/api/routines/{id}/logs` (last 30 from server, display 14).
+- Today sync: `last_done_date` updated on complete — Today screen reflects on next refresh.
+- States: Loading, Content(areas, routines, isRefreshing), Error(message). Sheet: None, Detail(routine, logs, isLoadingLogs, isSaving).
+
+Backend delta:
+- `GET /api/ardspace/areas` — ardspace areas list (auth: cookie only, no CSRF).
+- `DELETE /api/routines/{id}/complete?date=YYYY-MM-DD` — uncomplete; recalculates `last_done_date` from remaining logs.
+- `GET /api/routines/{id}/logs` — last 30 logs for a routine (auth: cookie only, no CSRF).
+- 15 new backend tests in `source/tests/test_routines.py`; total 49/49 pass.
+- `/api/bootstrap`, `/api/ardspace/routines`, and all legacy routes remain compatible.
+
+M7 automated verification:
+- Android: `.\gradlew.bat assembleDebug` PASS + `.\gradlew.bat testDebugUnitTest` PASS.
+- Backend: 49/49 tests pass.
+- M7 status: Ready for Owner Manual Validation on physical device.
+
+Do not implement Focus, Quick Capture, Search, Finance, Notifications, or M8 work from this branch.
+Do not merge `feature/android-routines` to `main` without explicit owner approval.

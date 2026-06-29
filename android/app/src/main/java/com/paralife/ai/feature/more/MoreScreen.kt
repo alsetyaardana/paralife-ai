@@ -1,7 +1,9 @@
 package com.paralife.ai.feature.more
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -14,6 +16,7 @@ import com.paralife.ai.core.designsystem.component.ParalifTopBar
 fun MoreScreen(
     onLogout: () -> Unit = {},
     onNavigatePlanner: () -> Unit = {},
+    onNavigateRoutines: () -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         ParalifTopBar(title = "More")
@@ -21,6 +24,11 @@ fun MoreScreen(
             ParalifPrimaryButton(
                 text = "Perencana Harian",
                 onClick = onNavigatePlanner,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            ParalifPrimaryButton(
+                text = "Rutinitas",
+                onClick = onNavigateRoutines,
             )
         }
         ParalifPrimaryButton(

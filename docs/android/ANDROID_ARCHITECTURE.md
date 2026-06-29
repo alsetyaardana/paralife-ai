@@ -1,6 +1,6 @@
 # Android Architecture
 
-**Status: M6 Daily Planner & Timebox — [Confirmed]**
+**Status: M7 Areas, Routines & Check-in — [Automated verified; Owner validation pending]**
 
 ## Stack
 
@@ -38,6 +38,7 @@ com.paralife.ai
     ├── tasks/                     # TasksScreen, TasksViewModel, TasksRepository, TasksModels
     ├── finance/                   # FinanceScreen (placeholder)
     ├── planner/                   # PlannerScreen, PlannerViewModel, PlannerRepository, PlannerModels
+    ├── routines/                  # RoutinesScreen, RoutinesViewModel, RoutinesRepository, RoutinesModels
     └── more/                      # MoreScreen
 ```
 
@@ -60,6 +61,7 @@ Single-activity with `NavHost`. Bottom navigation hides on non-top-level screens
 | Route | Screen | Entry point |
 |-------|--------|-------------|
 | `planner` | PlannerScreen | More → "Perencana Harian" button |
+| `routines` | RoutinesScreen | More → "Rutinitas" button |
 | `login` | LoginScreen | `UnauthorizedInterceptor` redirect / unauthenticated state |
 
 Back navigation from `planner` uses `navController.popBackStack()`.
@@ -110,6 +112,11 @@ All endpoints require cookie session. Mutating endpoints (`POST`, `PATCH`, `DELE
 | `/api/ardspace/routines` | GET | today | Routine list |
 | `/api/timeboxes` | GET | planner | Scheduled items for a given `?date=YYYY-MM-DD` |
 | `/api/timeboxes/{entity_type}/{item_id}` | PATCH | planner | Update or clear timebox fields |
+| `/api/ardspace/areas` | GET | routines | Ardspace area list |
+| `/api/ardspace/routines` | GET | routines | Ardspace routine list |
+| `/api/routines/{id}/logs` | GET | routines | Last 30 check-in logs for a routine |
+| `/api/routines/{id}/complete` | POST | routines | Upsert check-in for a date (idempotent) |
+| `/api/routines/{id}/complete` | DELETE | routines | Remove check-in for a date |
 | `/api/workspace/tasks` | POST | tasks | Create task |
 | `/api/workspace/tasks/{id}` | PATCH | tasks | Update task |
 | `/api/workspace/tasks/{id}` | DELETE | tasks | Delete task |

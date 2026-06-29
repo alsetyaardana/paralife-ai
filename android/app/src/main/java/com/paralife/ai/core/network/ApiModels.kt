@@ -49,8 +49,19 @@ data class CommandDayItemDto(
     val actual_minutes: Int?,
 )
 
+data class AreaDto(
+    val id: Int?,
+    val module: String?,
+    val name: String?,
+    val purpose: String?,
+    val color: String?,
+    val status: String?,
+    val sort_order: Int?,
+)
+
 data class RoutineDto(
     val id: Int?,
+    val area_id: Int?,
     val module: String?,
     val title: String?,
     val description: String?,
@@ -58,8 +69,10 @@ data class RoutineDto(
     val days: String?,
     val time_window: String?,
     val estimate_minutes: Int?,
+    val checklist: String?,
     val status: String?,
     val last_done_date: String?,
+    val sort_order: Int?,
 )
 
 data class RoutineLogDto(
@@ -68,6 +81,11 @@ data class RoutineLogDto(
     val done_date: String?,
     val notes: String?,
 )
+
+data class AreasResponse(val areas: List<AreaDto>?)
+data class RoutinesResponse(val routines: List<RoutineDto>?)
+data class RoutineLogsResponse(val logs: List<RoutineLogDto>?)
+data class RoutineCompleteRequest(val done_date: String, val notes: String = "")
 
 data class ProjectsResponse(val projects: List<ProjectDto>?)
 data class TasksResponse(val tasks: List<TaskDto>?)

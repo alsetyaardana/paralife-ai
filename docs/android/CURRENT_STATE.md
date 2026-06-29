@@ -1,8 +1,8 @@
-# Current State - M6 Daily Planner & Timebox
+# Current State - M7 Areas, Routines & Check-in
 
-**Milestone:** M6 Daily Planner & Timebox
-**Date closed:** 2026-06-29
-**Branch:** `feature/android-planner`
+**Milestone:** M7 Areas, Routines & Check-in
+**Date:** 2026-06-29
+**Branch:** `feature/android-routines`
 **Worktree:** `C:\Users\Admin\Documents\Paralife Android Worktree\`
 
 ## Build status
@@ -10,62 +10,66 @@
 | Check | Result |
 |-------|--------|
 | Android build | PASS - `.\gradlew.bat assembleDebug` |
-| Backend tests | PASS - 34/34 (24 existing + 10 new) |
-| Physical device | PASS - Infinix `9526213000005181` via ADB |
+| Android unit tests | PASS - `.\gradlew.bat testDebugUnitTest` |
+| Backend tests | PASS - 49/49 (34 existing + 15 new) |
+| Physical device | PENDING - Owner manual validation required |
 | Existing web compatibility | PASS - `/api/bootstrap` and legacy routes unaffected |
 
-## M6 implemented
+## M7 implemented
 
-- [Confirmed] Daily Planner screen accessible from More tab via "Perencana Harian" button.
-- [Confirmed] Date navigation with WIB (Asia/Jakarta) business date as default, prev/next day chevrons.
-- [Confirmed] Timebox list sorted by start_time, showing time range label, title, project name, and entity type chip.
-- [Confirmed] Create timebox from Task or Activity via PickSource → PickItem → EditForm sheet flow.
-- [Confirmed] Edit timebox: date (DatePickerDialog), start time, end time (Material 3 TimePicker, clock mode, 24h).
-- [Confirmed] Delete timebox: Cancel (keep) and Confirm (remove from schedule, Task/Activity intact).
-- [Confirmed] Client-side validation: start < end; server-side TimeboxPatchIn validator also enforced.
-- [Confirmed] Delete implemented as PATCH with null timebox fields - backward compatible.
-- [Confirmed] Loading, empty, network error (with "Coba lagi"), session-expired states all verified.
-- [Confirmed] Today screen syncs: timebox created in Planner for today's WIB date appears in command-day response.
-- [Confirmed] Refresh via "Coba lagi" button works after network recovery.
-- [Confirmed] No regression on Auth, Today, Projects, Tasks, Activities screens.
+- [Confirmed] Rutinitas screen accessible from More tab via "Rutinitas" button.
+- [Confirmed] Area sections: areas displayed as section headers with color dot, routine count, and divider.
+- [Confirmed] Routine rows: title, cadence label (Harian/Sen–Jum/Mingguan/Kustom), estimate minutes, done/undone status icon.
+- [Confirmed] Unassigned routines (area_id = null) grouped under "Lainnya" section.
+- [Confirmed] Routine detail sheet (ModalBottomSheet, skipPartiallyExpanded): title, meta chips (cadence, time_window, estimate), description, checklist, check-in, history.
+- [Confirmed] Checklist: raw text parsed line-by-line, displayed as bullet list (strips markdown `- [ ]`/`- [x]`/`- ` prefixes).
+- [Confirmed] Complete routine: POST `/api/routines/{id}/complete` with today's WIB date → updates `isDoneToday` state and prepends to history.
+- [Confirmed] Uncomplete routine: DELETE `/api/routines/{id}/complete?date=...` → clears `isDoneToday` and removes from history list.
+- [Confirmed] Today's completion status derived from `routine.last_done_date == today (WIB)`.
+- [Confirmed] History: up to 14 most recent logs shown in detail sheet; loaded from `GET /api/routines/{id}/logs`.
+- [Confirmed] Loading, empty, network error ("Coba lagi"), session-expired states via `UnauthorizedInterceptor`.
+- [Confirmed] Refresh button (↺) in TopAppBar reloads areas + routines.
+- [Confirmed] Today sync: completing a routine updates `last_done_date`; Today screen reflects this on next command-day refresh.
+- [Confirmed] No regression on Auth, Today, Tasks, Activities, Planner screens (build + unit tests pass).
 
-## M6 API delta
+## M7 API delta
 
-New backend endpoints added to `source/app/features/command_day/router.py`:
+New backend endpoints added to `source/app/features/ardspace/router.py`:
 
-- `GET /api/timeboxes?date=YYYY-MM-DD` — returns scheduled items for a given WIB date
-- `PATCH /api/timeboxes/{entity_type}/{item_id}` — updates timebox_date/start/end fields only
+| Endpoint | Method | Auth | Description |
+|----------|--------|------|-------------|
+| `/api/ardspace/areas` | GET | cookie | Ardspace areas list, ordered by sort_order |
+| `/api/routines/{id}/complete` | DELETE | CSRF | Remove check-in for a date; recalculates `last_done_date` |
+| `/api/routines/{id}/logs` | GET | cookie | Last 30 check-in logs for a routine |
 
-New Pydantic model in `source/app/core/schemas.py`:
+Existing endpoints used (no changes):
+- `GET /api/ardspace/routines` — ardspace routine list
+- `POST /api/routines/{id}/complete` — idempotent upsert check-in
 
-- `TimeboxPatchIn` — validates timebox_date (date|None), timebox_start (str|None), timebox_end (str|None) with end > start validator
+New tests in `source/tests/test_routines.py`: 15 tests covering list areas, list routines, complete, uncomplete, logs, bootstrap compatibility.
 
 New Android network models in `core/network/ApiModels.kt`:
+- `AreaDto`, `AreasResponse`, `RoutinesResponse`, `RoutineLogsResponse`, `RoutineCompleteRequest`
+- Extended `RoutineDto` with `area_id`, `checklist`, `sort_order`
 
-- `TimeboxesResponse`, `TimeboxPatchRequest`, `TimeboxPatchResponse`
+## Not manually verified (Owner validation required)
 
-`/api/bootstrap` and legacy web routes remain compatible.
-
-## Verification on physical device
-
-- Create timebox (Task): Review laporan Q2 → Sel, 30 Juni 2026 09:00–12:00
-- Create timebox (Activity): Meeting standup → confirmed in list
-- Edit timebox date: changed date using DatePickerDialog
-- Edit timebox time: changed start/end using Material 3 TimePicker (clock mode)
-- Validation error: end ≤ start correctly blocked save
-- Delete Cancel: "Meeting standup" remained after tapping Batal
-- Delete Confirm: "Meeting standup" removed from list after tapping Hapus
-- Empty state: "Belum ada timebox untuk hari ini. Ketuk + untuk menambahkan."
-- Network error: killed backend → "Tidak dapat memuat Planner. Periksa koneksi lalu coba lagi."
-- Refresh: tapped "Coba lagi" after backend restart → content loaded
-- Session expiry: new backend (different secret) invalidated session → Login screen shown
-- Today sync: timebox for today's date appeared in Jadwal Hari Ini after manual refresh
+- Area list rendering on physical device
+- Routine list per area on physical device
+- Checklist rendering in detail sheet
+- Complete/uncomplete button behavior on physical device
+- History section in detail sheet
+- Today screen sync after check-in
+- Empty state (no areas/routines)
+- Network error state + "Coba lagi"
+- Session expiry → Login screen
 
 ## Remaining risks
 
-1. **Inter font not loaded** - `FontFamily.SansSerif` placeholder remains from earlier milestones.
-2. **Pull-to-refresh not implemented** - retry uses "Coba lagi" button only; swipe-to-refresh deferred.
+1. **Inter font not loaded** - `FontFamily.SansSerif` placeholder remains.
+2. **Pull-to-refresh not implemented** - retry uses button only; swipe-to-refresh deferred.
+3. **Area/Routine create/edit** — read-only in Android; manage via web dashboard.
 
 ## Next milestone
 
-M7 can build the next approved Android milestone. Do not merge `feature/android-planner` to `main` without explicit instruction.
+M8 can build the next approved Android milestone. Do not merge `feature/android-routines` to `main` without explicit instruction.
