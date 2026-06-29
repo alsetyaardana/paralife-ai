@@ -254,6 +254,7 @@ File: `source/app/static/app-v1.2.css`
 - Plus Jakarta Sans (font): `fonts.googleapis.com`
 
 ### Backend Python (source/requirements.txt)
+- Python runtime: 3.13.14 via `source/Dockerfile` (`python:3.13.14-slim`)
 - FastAPI 0.115.12
 - Uvicorn 0.34.3
 - SQLAlchemy 2.0.41
@@ -264,6 +265,8 @@ File: `source/app/static/app-v1.2.css`
 - httpx 0.28.1 (AI service calls)
 - cryptography 46.0.7 (key encryption)
 - markdown-it-py 3.0.0 (Markdown rendering)
+
+Development/test dependencies are isolated in `source/requirements-dev.txt`.
 
 ---
 

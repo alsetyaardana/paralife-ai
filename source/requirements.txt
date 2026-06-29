@@ -8,6 +8,3 @@ pydantic-settings==2.9.1
 httpx==0.28.1
 cryptography==46.0.7
 markdown-it-py==3.0.0
-pytest
-pytest-asyncio
-httpx
