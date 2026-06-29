@@ -1,0 +1,129 @@
+from __future__ import annotations
+
+import re
+from datetime import date
+from typing import Any
+
+
+def parse_rows(raw_rows: list[dict[str, Any]]) -> list[dict]:
+    results = []
+    for i, row in enumerate(raw_rows):
+        results.append(_parse_row(i, row))
+    return results
+
+
+def _parse_row(index: int, row: dict[str, Any]) -> dict:
+    warnings: list[str] = []
+    result: dict[str, Any] = {"source_index": index, "warnings": warnings}
+
+    # external_id: support both "uuid" and "external_id" keys
+    ext_id = row.get("external_id") or row.get("uuid")
+    result["external_id"] = str(ext_id).strip() if ext_id else None
+
+    # transaction_date: support "transaction_date" and "date" keys
+    raw_date = row.get("transaction_date") or row.get("date")
+    parsed_date = _parse_date(raw_date)
+    if parsed_date is None and raw_date is not None:
+        warnings.append(f"Format tanggal tidak dikenali: {raw_date!r}")
+    result["transaction_date"] = parsed_date
+
+    # direction: support "direction" and "type"
+    raw_dir = row.get("direction") or row.get("type", "")
+    direction = _parse_direction(str(raw_dir).strip())
+    if direction is None:
+        result["error"] = f"direction/type tidak valid: {raw_dir!r}"
+        return result
+    result["direction"] = direction
+
+    # amount
+    raw_amount = row.get("amount")
+    amount = _parse_amount(raw_amount)
+    if amount is None or amount <= 0:
+        result["error"] = f"amount tidak valid: {raw_amount!r}"
+        return result
+    result["amount"] = amount
+
+    # description
+    result["description"] = str(row.get("description") or row.get("note") or "").strip()
+
+    # category_name
+    result["category_name"] = str(row.get("category") or row.get("category_name") or "").strip() or None
+
+    # purpose + proposed_status from flow_type
+    flow_type = str(row.get("flow_type") or "").strip().upper()
+    is_cashflow = flow_type == "CASHFLOW"
+    result["is_cashflow"] = is_cashflow
+
+    if row.get("purpose"):
+        result["purpose"] = str(row["purpose"]).strip()
+        result["proposed_status"] = str(row.get("status") or "settled").strip()
+    elif flow_type == "REAL":
+        result["purpose"] = "personal"
+        result["proposed_status"] = "settled"
+    elif flow_type == "CASHFLOW":
+        result["purpose"] = "reimbursable"
+        result["proposed_status"] = "pending"
+        warnings.append("CASHFLOW: wajib direview oleh owner sebelum dikonfirmasi")
+    else:
+        result["purpose"] = "personal"
+        result["proposed_status"] = str(row.get("status") or "settled").strip()
+
+    if parsed_date is None:
+        result["error"] = "transaction_date tidak valid"
+        return result
+
+    return result
+
+
+def _parse_date(value: Any) -> date | None:
+    if value is None:
+        return None
+    s = str(value).strip()
+    # ISO: YYYY-MM-DD
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})$", s)
+    if m:
+        try:
+            return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError:
+            pass
+    # DD/MM/YYYY
+    m = re.match(r"^(\d{2})/(\d{2})/(\d{4})$", s)
+    if m:
+        try:
+            return date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+        except ValueError:
+            pass
+    return None
+
+
+def _parse_direction(value: str) -> str | None:
+    v = value.upper()
+    if v in ("INCOME", "income"):
+        return "income"
+    if v in ("EXPENSE", "expense"):
+        return "expense"
+    # legacy type mapping
+    if v == "INCOME":
+        return "income"
+    if v == "EXPENSE":
+        return "expense"
+    v_lower = value.lower()
+    if v_lower in ("income",):
+        return "income"
+    if v_lower in ("expense",):
+        return "expense"
+    return None
+
+
+def _parse_amount(value: Any) -> int | None:
+    if value is None:
+        return None
+    s = str(value).strip()
+    # Strip currency prefixes first, then separators
+    s = re.sub(r"(?i)\bIDR\b", "", s)
+    s = re.sub(r"\bRp\.?\s*", "", s)
+    s = re.sub(r"[,.\s]", "", s)
+    try:
+        return int(s)
+    except ValueError:
+        return None

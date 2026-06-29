@@ -4,6 +4,36 @@
 
 ---
 
+## [2026-06-29] — M16: Finance Backend Implementation
+
+### 💰 Finance Models
+- 5 new SQLAlchemy models ditambahkan ke `source/app/models.py`: `Account`, `FinanceCategory`, `Transaction`, `ImportBatch`, `ImportBatchRow`
+- Tabel dibuat otomatis oleh `Base.metadata.create_all()` (tidak perlu migrasi terpisah)
+- `Transaction` memiliki self-referential FK `linked_transaction_id` untuk transfer dan reimbursement
+
+### 🔌 Finance API — 19 Endpoints
+- Base prefix: `/api/ardfinance/`
+- Account CRUD + archive (5), Category CRUD + archive (4), Transaction CRUD + soft-delete (5), Summary (1), Import preview/commit/list/detail (4)
+- Semua write endpoint menggunakan `require_csrf` dependency (auth + CSRF sekaligus)
+- Transfer atomik: 2 linked transaction rows dibuat sekaligus
+- Status transition rules enforced: pending→settled/cancelled, settled→cancelled, reimbursed/cancelled immutable
+- Balance formula: `initial_balance + settled_income - settled_expense`
+- Summary mengecualikan transfer dan cancelled; only settled/reimbursed dihitung
+
+### 📥 Import Pipeline
+- `import_parser.py`: parses legacy format (uuid, date DD/MM/YYYY atau ISO, type EXPENSE/INCOME, flow_type REAL/CASHFLOW, amount Rp/IDR)
+- CASHFLOW rows → `purpose=reimbursable, status=pending` dengan warning
+- Preview endpoint: cek duplikat, flag CASHFLOW, identifikasi kategori baru — tanpa menulis ke DB
+- Commit endpoint: atomic insert, skip duplikat by external_id, auto-create categories, audit trail di ImportBatchRow
+
+### ✅ Verification
+- AUTOMATED TESTED: 40/40 Finance tests PASS
+- Full suite: 133/133 PASS (tidak ada regresi)
+- Files: `schemas.py`, `service.py`, `import_parser.py`, `router.py` (mengganti stub), `tests/test_finance.py`
+- Dokumentasi: `docs/finance/M16_FINANCE_BACKEND.md`
+
+---
+
 ## [2026-06-29] — M15: React + Vite + TypeScript Web Foundation
 
 ### ⚛️ Frontend Foundation

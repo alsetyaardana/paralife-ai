@@ -340,6 +340,108 @@ class ToolShortcut(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
 
+# ---------------------------------------------------------------------------
+# Finance models
+# ---------------------------------------------------------------------------
+
+class Account(Base):
+    __tablename__ = "accounts"
+    __table_args__ = (
+        CheckConstraint("account_type IN ('cash','bank','e-wallet','credit','investment','other')", name="ck_account_type"),
+        CheckConstraint("currency IN ('IDR','USD','EUR')", name="ck_account_currency"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    account_type: Mapped[str] = mapped_column(String(20), default="bank", nullable=False)
+    currency: Mapped[str] = mapped_column(String(10), default="IDR", nullable=False)
+    initial_balance: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    color: Mapped[str] = mapped_column(String(20), default="#565b89", nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class FinanceCategory(Base):
+    __tablename__ = "finance_categories"
+    __table_args__ = (
+        UniqueConstraint("name", name="uq_finance_category_name"),
+        CheckConstraint("direction IN ('income','expense','both')", name="ck_finance_category_direction"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    direction: Mapped[str] = mapped_column(String(10), default="both", nullable=False)
+    color: Mapped[str] = mapped_column(String(20), default="#565b89", nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class Transaction(Base):
+    __tablename__ = "transactions"
+    __table_args__ = (
+        CheckConstraint("direction IN ('income','expense')", name="ck_transaction_direction"),
+        CheckConstraint("purpose IN ('personal','reimbursable','transfer')", name="ck_transaction_purpose"),
+        CheckConstraint("status IN ('pending','settled','cancelled','reimbursed')", name="ck_transaction_status"),
+        CheckConstraint("amount > 0", name="ck_transaction_amount_positive"),
+        Index("idx_transaction_account_date", "account_id", "transaction_date"),
+        Index("idx_transaction_external_id", "external_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="RESTRICT"), nullable=False)
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("finance_categories.id", ondelete="SET NULL"))
+    linked_transaction_id: Mapped[int | None] = mapped_column(ForeignKey("transactions.id", ondelete="SET NULL"))
+    direction: Mapped[str] = mapped_column(String(10), nullable=False)
+    purpose: Mapped[str] = mapped_column(String(20), default="personal", nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="settled", nullable=False)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    transaction_date: Mapped[date] = mapped_column(Date, nullable=False)
+    external_id: Mapped[str | None] = mapped_column(String(200))
+    is_deleted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+    account: Mapped[Account] = relationship(foreign_keys=[account_id])
+    category: Mapped[FinanceCategory | None] = relationship()
+    linked_transaction: Mapped["Transaction | None"] = relationship(foreign_keys=[linked_transaction_id], remote_side="Transaction.id")
+
+
+class ImportBatch(Base):
+    __tablename__ = "import_batches"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    filename: Mapped[str] = mapped_column(String(255), default="", nullable=False)
+    account_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id", ondelete="SET NULL"))
+    total_rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    inserted_rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    skipped_rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    error_rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+    account: Mapped[Account | None] = relationship()
+    rows: Mapped[list["ImportBatchRow"]] = relationship(back_populates="batch", cascade="all, delete-orphan", order_by="ImportBatchRow.source_index")
+
+
+class ImportBatchRow(Base):
+    __tablename__ = "import_batch_rows"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    batch_id: Mapped[int] = mapped_column(ForeignKey("import_batches.id", ondelete="CASCADE"), nullable=False)
+    source_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    external_id: Mapped[str | None] = mapped_column(String(200))
+    transaction_id: Mapped[int | None] = mapped_column(ForeignKey("transactions.id", ondelete="SET NULL"))
+    outcome: Mapped[str] = mapped_column(String(20), default="inserted", nullable=False)
+    warnings: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+    batch: Mapped[ImportBatch] = relationship(back_populates="rows")
+    transaction: Mapped[Transaction | None] = relationship()
+
+
 class FocusSession(Base):
     __tablename__ = "focus_sessions"
     __table_args__ = (

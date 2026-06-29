@@ -38,4 +38,5 @@ source/data/uploads/*
 # Frontend build artifacts
 web/node_modules/
 web/dist/
+web/*.tsbuildinfo
 source/app/static/web-app/
