@@ -235,6 +235,13 @@ def create_transaction(db: Session, payload: TransactionCreate) -> Any:
     if payload.purpose == "transfer":
         return _create_transfer(db, payload)
 
+    if (
+        payload.purpose == "reimbursable"
+        and payload.direction == "income"
+        and payload.linked_transaction_id is not None
+    ):
+        return _settle_reimbursement(db, payload)
+
     t = Transaction(
         account_id=payload.account_id,
         category_id=payload.category_id,
@@ -250,6 +257,37 @@ def create_transaction(db: Session, payload: TransactionCreate) -> Any:
     db.commit()
     db.refresh(t)
     return _tx_out(db, t)
+
+
+def _settle_reimbursement(db: Session, payload: TransactionCreate) -> dict:
+    original = db.get(Transaction, payload.linked_transaction_id)
+    if not original or original.is_deleted:
+        raise HTTPException(status_code=404, detail="Original transaction tidak ditemukan")
+    if original.direction != "expense" or original.purpose != "reimbursable":
+        raise HTTPException(status_code=422, detail="Linked transaction bukan reimbursable expense")
+    if original.status == "reimbursed":
+        raise HTTPException(status_code=409, detail="Expense sudah di-reimburse")
+
+    receipt = Transaction(
+        account_id=payload.account_id,
+        category_id=payload.category_id if payload.category_id is not None else original.category_id,
+        direction="income",
+        purpose="reimbursable",
+        status="settled",
+        amount=payload.amount,
+        description=payload.description,
+        transaction_date=payload.transaction_date,
+        external_id=payload.external_id,
+        linked_transaction_id=original.id,
+    )
+    db.add(receipt)
+    db.flush()
+    original.linked_transaction_id = receipt.id
+    original.status = "reimbursed"
+    db.commit()
+    db.refresh(receipt)
+    db.refresh(original)
+    return _tx_out(db, receipt)
 
 
 def _create_transfer(db: Session, payload: TransactionCreate) -> dict:

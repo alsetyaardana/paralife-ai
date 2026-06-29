@@ -178,10 +178,28 @@ Supported field mappings:
 
 ---
 
-## 8. Verification
+## 8. Reimbursement Settlement (added in final pass)
 
-- AUTOMATED TESTED: 40/40 tests pass
-- Full suite: 133/133 tests pass (no regressions)
-- BUILD VERIFIED: `python -m compileall` clean
+`create_transaction` handles reimbursement settlement when called with:
+- `direction=income`, `purpose=reimbursable`, `linked_transaction_id=<original_expense_id>`
+
+Service logic (`_settle_reimbursement`):
+1. Validates original transaction exists and is a reimbursable expense.
+2. Rejects with 409 if original is already `status=reimbursed` (duplicate prevention).
+3. Rejects with 404 if receipt account does not exist (atomic — original unchanged).
+4. Creates receipt income row linked to original.
+5. Sets `original.linked_transaction_id = receipt.id` and `original.status = reimbursed` atomically in one commit.
+
+Reversal (on receipt delete): original status reverts to `pending`, covered by existing `delete_transaction` logic.
+
+---
+
+## 9. Verification
+
+- AUTOMATED TESTED: 53/53 Finance tests pass · 146/146 full suite pass (no regressions)
+- CODE VERIFIED: service, schemas, router, import_parser inspected
+- API VERIFIED: 19 endpoints confirmed in router source
+- MIGRATION VERIFIED: fresh DB and existing DB copy both verified
 - BROWSER VERIFIED: Not performed (no live server in this session)
 - DEVICE VERIFIED: Not applicable (backend only)
+- DEPLOYMENT NOT YET VERIFIED

@@ -11,6 +11,8 @@ __pycache__/
 *.db
 *.sqlite
 *.sqlite3
+*.db-wal
+*.db-shm
 paralife-ai.db
 
 # IDEs

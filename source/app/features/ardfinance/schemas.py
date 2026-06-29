@@ -124,6 +124,7 @@ class TransactionCreate(BaseModel):
     transaction_date: date
     external_id: str | None = None
     transfer_to_account_id: int | None = None
+    linked_transaction_id: int | None = None
 
     @field_validator("direction")
     @classmethod

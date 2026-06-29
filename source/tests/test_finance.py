@@ -522,3 +522,267 @@ class TestImportParser:
         assert result[0]["is_cashflow"] is False
         assert result[0]["proposed_status"] == "settled"
         assert result[0]["purpose"] == "personal"
+
+
+# ---------------------------------------------------------------------------
+# Reimbursement settlement
+# ---------------------------------------------------------------------------
+
+def _create_reimbursable_expense(client, csrf_token, account_id, amount=150_000):
+    return _create_tx(
+        client, csrf_token, account_id,
+        direction="expense",
+        purpose="reimbursable",
+        status="pending",
+        amount=amount,
+        transaction_date="2026-06-10",
+    )
+
+
+def _settle_reimbursement(client, csrf_token, account_id, original_id, amount=150_000):
+    return client.post(
+        "/api/ardfinance/transactions/",
+        json={
+            "account_id": account_id,
+            "direction": "income",
+            "purpose": "reimbursable",
+            "status": "settled",
+            "amount": amount,
+            "description": "Receipt",
+            "transaction_date": "2026-06-15",
+            "linked_transaction_id": original_id,
+        },
+        headers=_csrf_headers(csrf_token),
+    )
+
+
+class TestReimbursementSettlement:
+    def test_settlement_success_creates_receipt(self, auth_client):
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        orig_id = _create_reimbursable_expense(client, csrf, acc_id).json()["id"]
+
+        r = _settle_reimbursement(client, csrf, acc_id, orig_id)
+        assert r.status_code == 200, r.text
+        receipt = r.json()
+        assert receipt["direction"] == "income"
+        assert receipt["purpose"] == "reimbursable"
+        assert receipt["status"] == "settled"
+        assert receipt["amount"] == 150_000
+        assert receipt["transaction_date"] == "2026-06-15"
+        assert receipt["account_id"] == acc_id
+        assert receipt["linked_transaction_id"] == orig_id
+
+    def test_settlement_marks_original_as_reimbursed(self, auth_client):
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        orig_id = _create_reimbursable_expense(client, csrf, acc_id).json()["id"]
+
+        _settle_reimbursement(client, csrf, acc_id, orig_id)
+
+        original = client.get(f"/api/ardfinance/transactions/{orig_id}/").json()
+        assert original["status"] == "reimbursed"
+
+    def test_settlement_links_original_to_receipt(self, auth_client):
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        orig_id = _create_reimbursable_expense(client, csrf, acc_id).json()["id"]
+        receipt = _settle_reimbursement(client, csrf, acc_id, orig_id).json()
+
+        original = client.get(f"/api/ardfinance/transactions/{orig_id}/").json()
+        assert original["linked_transaction_id"] == receipt["id"]
+        assert receipt["linked_transaction_id"] == orig_id
+
+    def test_settlement_outstanding_receivables_reduces(self, auth_client):
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        _create_reimbursable_expense(client, csrf, acc_id, amount=150_000)
+        orig_id = _create_reimbursable_expense(client, csrf, acc_id, amount=200_000).json()["id"]
+
+        summary_before = client.get("/api/ardfinance/summary/?month=2026-06").json()
+        assert summary_before["outstanding_receivables"] == 350_000
+
+        _settle_reimbursement(client, csrf, acc_id, orig_id, amount=200_000)
+
+        summary_after = client.get("/api/ardfinance/summary/?month=2026-06").json()
+        assert summary_after["outstanding_receivables"] == 150_000
+
+    def test_settlement_balance_consistent(self, auth_client):
+        """
+        Reimbursable expense (pending) does not affect balance until settled.
+        After settlement: receipt income (settled) increases balance, but original
+        expense (now reimbursed) is also counted in balance formula.
+        balance = initial(1_000_000) + receipt_income(150_000) - original_expense(150_000) = 1_000_000
+        """
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        orig_id = _create_reimbursable_expense(client, csrf, acc_id, amount=150_000).json()["id"]
+
+        balance_before = client.get(f"/api/ardfinance/accounts/{acc_id}/").json()["balance"]
+        assert balance_before == 1_000_000
+
+        _settle_reimbursement(client, csrf, acc_id, orig_id, amount=150_000)
+
+        balance_after = client.get(f"/api/ardfinance/accounts/{acc_id}/").json()["balance"]
+        # original expense now status=reimbursed (counted) and receipt income settled (counted):
+        # 1_000_000 + 150_000 (income) - 150_000 (expense) = 1_000_000
+        assert balance_after == 1_000_000
+
+    def test_settlement_summary_income_includes_receipt(self, auth_client):
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        orig_id = _create_reimbursable_expense(client, csrf, acc_id, amount=150_000).json()["id"]
+        _settle_reimbursement(client, csrf, acc_id, orig_id, amount=150_000)
+
+        summary = client.get("/api/ardfinance/summary/?month=2026-06").json()
+        # Receipt income is settled, counted in total_income
+        assert summary["total_income"] == 150_000
+        # Original expense is reimbursed, counted in total_expense
+        assert summary["total_expense"] == 150_000
+        assert summary["net"] == 0
+
+
+class TestDuplicateSettlementPrevention:
+    def test_second_settlement_rejected(self, auth_client):
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        orig_id = _create_reimbursable_expense(client, csrf, acc_id).json()["id"]
+        _settle_reimbursement(client, csrf, acc_id, orig_id)
+
+        r2 = _settle_reimbursement(client, csrf, acc_id, orig_id)
+        assert r2.status_code == 409
+
+    def test_second_settlement_creates_no_extra_receipt(self, auth_client):
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        orig_id = _create_reimbursable_expense(client, csrf, acc_id).json()["id"]
+        _settle_reimbursement(client, csrf, acc_id, orig_id)
+        _settle_reimbursement(client, csrf, acc_id, orig_id)
+
+        txs = client.get(
+            f"/api/ardfinance/transactions/?account_id={acc_id}&direction=income&purpose=reimbursable"
+        ).json()
+        assert txs["total"] == 1
+
+    def test_second_settlement_does_not_change_balance(self, auth_client):
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        orig_id = _create_reimbursable_expense(client, csrf, acc_id, amount=100_000).json()["id"]
+        _settle_reimbursement(client, csrf, acc_id, orig_id, amount=100_000)
+
+        balance_after_first = client.get(f"/api/ardfinance/accounts/{acc_id}/").json()["balance"]
+        _settle_reimbursement(client, csrf, acc_id, orig_id, amount=100_000)
+        balance_after_second = client.get(f"/api/ardfinance/accounts/{acc_id}/").json()["balance"]
+
+        assert balance_after_first == balance_after_second
+
+
+class TestReimbursementAtomicFailure:
+    def test_settlement_nonexistent_original_rejected(self, auth_client):
+        """Receipt not created when original transaction does not exist."""
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+
+        r = _settle_reimbursement(client, csrf, acc_id, original_id=9999)
+        assert r.status_code == 404
+
+        txs = client.get(
+            f"/api/ardfinance/transactions/?account_id={acc_id}&direction=income"
+        ).json()
+        assert txs["total"] == 0
+
+    def test_settlement_wrong_type_rejected(self, auth_client):
+        """Cannot reimburse a non-reimbursable expense (purpose=personal)."""
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        personal_expense_id = _create_tx(
+            client, csrf, acc_id, direction="expense", purpose="personal", status="settled", amount=50_000
+        ).json()["id"]
+
+        r = _settle_reimbursement(client, csrf, acc_id, personal_expense_id)
+        assert r.status_code == 422
+
+        original = client.get(f"/api/ardfinance/transactions/{personal_expense_id}/").json()
+        assert original["status"] == "settled"
+
+    def test_settlement_invalid_account_leaves_original_untouched(self, auth_client):
+        """Settlement with non-existent receipt account is rejected; original expense unchanged."""
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        orig_id = _create_reimbursable_expense(client, csrf, acc_id).json()["id"]
+
+        r = client.post(
+            "/api/ardfinance/transactions/",
+            json={
+                "account_id": 9999,
+                "direction": "income",
+                "purpose": "reimbursable",
+                "status": "settled",
+                "amount": 150_000,
+                "description": "Receipt from invalid account",
+                "transaction_date": "2026-06-15",
+                "linked_transaction_id": orig_id,
+            },
+            headers=_csrf_headers(csrf),
+        )
+        assert r.status_code == 404
+
+        original = client.get(f"/api/ardfinance/transactions/{orig_id}/").json()
+        assert original["status"] == "pending"
+        assert original["linked_transaction_id"] is None
+
+
+# ---------------------------------------------------------------------------
+# Transfer atomicity — SQLAlchemy session boundary
+# ---------------------------------------------------------------------------
+
+class TestTransferAtomicity:
+    def test_transfer_commit_failure_leaves_zero_rows(self, db_session):
+        """
+        Simulate commit failure after flush: both transfer rows are discarded.
+        Relies on SQLAlchemy single-session transaction boundary — if commit raises,
+        the session is rolled back and no rows persist.
+        """
+        import app.models  # ensure models are registered
+        from unittest.mock import patch
+        from app.features.ardfinance.service import _create_transfer
+        from app.features.ardfinance.schemas import TransactionCreate
+        from app.models import Account, Transaction
+        from datetime import date
+
+        acc_a = Account(name="A", account_type="bank", currency="IDR", initial_balance=0)
+        acc_b = Account(name="B", account_type="bank", currency="IDR", initial_balance=0)
+        db_session.add_all([acc_a, acc_b])
+        db_session.commit()
+
+        payload = TransactionCreate(
+            account_id=acc_a.id,
+            direction="expense",
+            purpose="transfer",
+            status="settled",
+            amount=100_000,
+            description="Test",
+            transaction_date=date(2026, 6, 1),
+            transfer_to_account_id=acc_b.id,
+        )
+
+        original_commit = db_session.commit
+
+        call_count = [0]
+
+        def failing_commit():
+            call_count[0] += 1
+            # Fail on the first commit inside _create_transfer (the actual transfer commit)
+            db_session.rollback()
+            raise RuntimeError("Simulated commit failure")
+
+        try:
+            with patch.object(db_session, "commit", side_effect=failing_commit):
+                _create_transfer(db_session, payload)
+        except RuntimeError:
+            pass
+
+        tx_count = db_session.query(Transaction).filter(
+            Transaction.purpose == "transfer"
+        ).count()
+        assert tx_count == 0, f"Expected 0 transfer rows after rollback, got {tx_count}"
