@@ -17,10 +17,16 @@ fun MoreScreen(
     onLogout: () -> Unit = {},
     onNavigatePlanner: () -> Unit = {},
     onNavigateRoutines: () -> Unit = {},
+    onNavigateFocus: () -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         ParalifTopBar(title = "More")
         Column(modifier = Modifier.weight(1f).padding(horizontal = 24.dp, vertical = 16.dp)) {
+            ParalifPrimaryButton(
+                text = "Sesi Fokus",
+                onClick = onNavigateFocus,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
             ParalifPrimaryButton(
                 text = "Perencana Harian",
                 onClick = onNavigatePlanner,

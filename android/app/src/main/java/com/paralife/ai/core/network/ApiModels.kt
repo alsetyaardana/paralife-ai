@@ -195,3 +195,25 @@ data class ActivityRequest(
     val estimate_minutes: Int = 0,
     val actual_minutes: Int = 0,
 )
+
+data class FocusSessionDto(
+    val id: Int?,
+    val entity_type: String?,
+    val entity_id: Int?,
+    val started_at: String?,
+    val ended_at: String?,
+    val duration_seconds: Int?,
+    val note: String?,
+    val created_at: String?,
+)
+
+data class FocusSessionsResponse(val sessions: List<FocusSessionDto>?)
+
+data class FocusSessionRequest(
+    val entity_type: String? = null,
+    val entity_id: Int? = null,
+    val started_at: String,
+    val ended_at: String,
+    val duration_seconds: Int,
+    val note: String = "",
+)

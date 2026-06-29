@@ -38,6 +38,7 @@ from .features.ardspace.router import router as ardspace_router
 from .features.backup.router import router as backup_router
 from .features.command_day.router import router as command_day_router
 from .features.files.router import router as files_router
+from .features.focus.router import router as focus_router
 from .features.notes.router import router as notes_router
 from .features.tools.router import router as tools_router
 from .features.workspace.router import router as workspace_router
@@ -266,6 +267,7 @@ app.include_router(command_day_router)
 app.include_router(workspace_router)
 app.include_router(ardspace_router)
 app.include_router(ardfinance_router)
+app.include_router(focus_router)
 app.include_router(notes_router)
 app.include_router(files_router)
 app.include_router(ai_router)

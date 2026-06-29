@@ -19,6 +19,7 @@ import com.paralife.ai.core.designsystem.component.ParalifLoadingPlaceholder
 import com.paralife.ai.feature.auth.LoginScreen
 import com.paralife.ai.feature.capture.CaptureScreen
 import com.paralife.ai.feature.finance.FinanceScreen
+import com.paralife.ai.feature.focus.FocusScreen
 import com.paralife.ai.feature.more.MoreScreen
 import com.paralife.ai.feature.planner.PlannerScreen
 import com.paralife.ai.feature.routines.RoutinesScreen
@@ -80,6 +81,7 @@ private fun MainGraph(onLogout: () -> Unit) {
                     onLogout = onLogout,
                     onNavigatePlanner = { navController.navigate("planner") },
                     onNavigateRoutines = { navController.navigate("routines") },
+                    onNavigateFocus = { navController.navigate("focus") },
                 )
             }
             composable("planner") {
@@ -87,6 +89,9 @@ private fun MainGraph(onLogout: () -> Unit) {
             }
             composable("routines") {
                 RoutinesScreen(onBack = { navController.popBackStack() })
+            }
+            composable("focus") {
+                FocusScreen(onBack = { navController.popBackStack() })
             }
         }
     }

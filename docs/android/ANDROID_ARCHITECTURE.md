@@ -1,6 +1,6 @@
 # Android Architecture
 
-**Status: M7 Areas, Routines & Check-in — Complete (Owner validated 2026-06-29)**
+**Status: M8 Focus Session — Automated verified; Owner validation pending**
 
 ## Stack
 
@@ -39,6 +39,7 @@ com.paralife.ai
     ├── finance/                   # FinanceScreen (placeholder)
     ├── planner/                   # PlannerScreen, PlannerViewModel, PlannerRepository, PlannerModels
     ├── routines/                  # RoutinesScreen, RoutinesViewModel, RoutinesRepository, RoutinesModels
+    ├── focus/                     # FocusScreen, FocusViewModel, FocusRepository, FocusModels
     └── more/                      # MoreScreen
 ```
 
@@ -54,12 +55,13 @@ Single-activity with `NavHost`. Bottom navigation hides on non-top-level screens
 | 2 | `capture` | Capture | Placeholder |
 | 3 | `tasks` | Tasks | Live — loads projects, tasks, activities |
 | 4 | `finance` | Finance | Placeholder |
-| 5 | `more` | More | Live — logout + Planner navigation |
+| 5 | `more` | More | Live — logout + Focus / Planner / Routines navigation |
 
 ### Non-bottom-nav routes
 
 | Route | Screen | Entry point |
 |-------|--------|-------------|
+| `focus` | FocusScreen | More → "Sesi Fokus" button |
 | `planner` | PlannerScreen | More → "Perencana Harian" button |
 | `routines` | RoutinesScreen | More → "Rutinitas" button |
 | `login` | LoginScreen | `UnauthorizedInterceptor` redirect / unauthenticated state |
@@ -117,6 +119,8 @@ All endpoints require cookie session. Mutating endpoints (`POST`, `PATCH`, `DELE
 | `/api/routines/{id}/logs` | GET | routines | Last 30 check-in logs for a routine |
 | `/api/routines/{id}/complete` | POST | routines | Upsert check-in for a date (idempotent) |
 | `/api/routines/{id}/complete` | DELETE | routines | Remove check-in for a date |
+| `/api/focus/sessions` | POST | focus | Save a completed focus session |
+| `/api/focus/sessions` | GET | focus | List last 20 focus sessions |
 | `/api/workspace/tasks` | POST | tasks | Create task |
 | `/api/workspace/tasks/{id}` | PATCH | tasks | Update task |
 | `/api/workspace/tasks/{id}` | DELETE | tasks | Delete task |

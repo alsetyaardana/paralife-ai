@@ -270,3 +270,40 @@ M7 status: **Complete**.
 
 Do not implement Focus, Quick Capture, Search, Finance, Notifications, or M8 work from this branch.
 Do not merge `feature/android-routines` to `main` without explicit owner approval.
+
+## M8 Focus Session
+
+Branch: `feature/android-focus`, based on completed M7 (`15ff15f`).
+
+Android additions:
+- New `feature/focus` package: `FocusModels`, `FocusRepository`, `FocusViewModel`, `FocusScreen`.
+- `FocusScreen` is a non-bottom-nav screen reachable via `MoreScreen` → "Sesi Fokus" button → `navController.navigate("focus")`.
+- Item picker (ModalBottomSheet): loads active tasks and activities from existing endpoints; grouped by type.
+- Timer counts up (elapsed) using `viewModelScope` coroutine — survives recomposition.
+- `FocusUiState` sealed interface: Idle(history, isLoadingHistory), Running(entityType, entityId, entityTitle, elapsedSeconds, isPaused), Saving, Done(session, history), Error(message).
+- `FocusPickerSheet` sealed interface: None, Open(tasks, activities, isLoading).
+- Jeda/Lanjutkan/Selesai/Batalkan controls.
+- `hasSaved` flag prevents duplicate POST on double-tap.
+- On Selesai: POST `/api/focus/sessions`, show Done screen with duration + recent history.
+- On Batalkan: cancel timer, no save, return to Idle.
+- History: last 20 sessions from `GET /api/focus/sessions`.
+- `FocusScreen` back button from Running state cancels session before navigating out.
+
+Backend delta:
+- New `FocusSession` model in `source/app/models.py` (table: `focus_sessions`).
+- `POST /api/focus/sessions` — save completed session (CSRF required).
+- `GET /api/focus/sessions` — list last 20 sessions (cookie only).
+- `FocusSessionIn` schema validates `entity_type in {task, activity, None}`, `duration_seconds >= 0`.
+- New router in `source/app/features/focus/router.py`, registered in `main.py`.
+- 12 new backend tests in `source/tests/test_focus.py`; total 61/61 pass.
+- Table created by `Base.metadata.create_all` on first startup — backward-compatible, no migration script.
+- `/api/bootstrap` and all legacy routes unaffected.
+
+M8 automated verification:
+- Android: `.\gradlew.bat assembleDebug` PASS + `.\gradlew.bat testDebugUnitTest` PASS.
+- Backend: 61/61 tests pass.
+
+M8 status: **Ready for Owner Validation**.
+
+Do not implement Quick Capture, Search, Finance, Notifications, or M9 work from this branch.
+Do not merge `feature/android-focus` to `main` without explicit owner approval.

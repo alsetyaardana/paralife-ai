@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -206,3 +206,19 @@ class AIApplyIn(BaseModel):
 class AIApplyPlanIn(BaseModel):
     updates: list[dict]
     actions: list[dict] = []
+
+
+class FocusSessionIn(BaseModel):
+    entity_type: str | None = None
+    entity_id: int | None = None
+    started_at: datetime
+    ended_at: datetime
+    duration_seconds: int = Field(default=0, ge=0)
+    note: str = ""
+
+    @field_validator("entity_type")
+    @classmethod
+    def validate_entity_type(cls, value: str | None) -> str | None:
+        if value is not None and value not in {"task", "activity"}:
+            raise ValueError("entity_type harus task atau activity")
+        return value

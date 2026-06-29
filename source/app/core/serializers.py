@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from ..models import (
     Category, Task, Project, Activity, Area, Routine, Playbook,
-    RoutineLog, NoteCategory, Note, Attachment, WorkAsset, ToolShortcut
+    RoutineLog, NoteCategory, Note, Attachment, WorkAsset, ToolShortcut, FocusSession,
 )
 from .attachments import is_previewable
 
@@ -198,3 +198,16 @@ def serialize_work_asset(item: WorkAsset) -> dict:
 
 def serialize_tool(item: ToolShortcut) -> dict:
     return {"id": item.id, "title": item.title, "icon": item.icon, "url": item.url, "sort_order": item.sort_order}
+
+
+def serialize_focus_session(item: FocusSession) -> dict:
+    return {
+        "id": item.id,
+        "entity_type": item.entity_type,
+        "entity_id": item.entity_id,
+        "started_at": dt(item.started_at),
+        "ended_at": dt(item.ended_at),
+        "duration_seconds": item.duration_seconds,
+        "note": item.note,
+        "created_at": dt(item.created_at),
+    }

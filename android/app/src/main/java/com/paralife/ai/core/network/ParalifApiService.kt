@@ -72,4 +72,10 @@ interface ParalifApiService {
 
     @DELETE("api/routines/{id}/complete")
     suspend fun uncompleteRoutine(@Path("id") id: Int, @Query("date") date: String): Response<RoutineDto>
+
+    @GET("api/focus/sessions")
+    suspend fun focusSessions(): Response<FocusSessionsResponse>
+
+    @POST("api/focus/sessions")
+    suspend fun createFocusSession(@Body request: FocusSessionRequest): Response<FocusSessionDto>
 }
