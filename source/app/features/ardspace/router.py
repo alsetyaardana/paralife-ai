@@ -11,6 +11,88 @@ from ...models import Area, Playbook, Routine, RoutineLog
 
 router = APIRouter(tags=["ardspace"])
 
+
+# ── Read endpoints ────────────────────────────────────────────────────────────
+
+@router.get("/api/areas")
+def list_areas_all(
+    module: str | None = Query(default=None),
+    status: str | None = Query(default=None),
+    _auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    q = select(Area).order_by(Area.sort_order, Area.id)
+    if module:
+        q = q.where(Area.module == module)
+    if status:
+        q = q.where(Area.status == status)
+    return {"areas": [serialize_area(a) for a in db.scalars(q).all()]}
+
+
+@router.get("/api/areas/{item_id}")
+def get_area(item_id: int, _auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    item = db.get(Area, item_id)
+    if not item:
+        raise HTTPException(404, "Area tidak ditemukan")
+    routines = db.scalars(select(Routine).where(Routine.area_id == item_id).order_by(Routine.sort_order, Routine.id)).all()
+    playbooks = db.scalars(select(Playbook).where(Playbook.area_id == item_id).order_by(Playbook.sort_order, Playbook.id)).all()
+    data = serialize_area(item)
+    data["routines"] = [serialize_routine(r) for r in routines]
+    data["playbooks"] = [serialize_playbook(p) for p in playbooks]
+    return data
+
+
+@router.get("/api/routines")
+def list_routines_all(
+    module: str | None = Query(default=None),
+    status: str | None = Query(default=None),
+    area_id: int | None = Query(default=None),
+    _auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    q = select(Routine).order_by(Routine.sort_order, Routine.id)
+    if module:
+        q = q.where(Routine.module == module)
+    if status:
+        q = q.where(Routine.status == status)
+    if area_id is not None:
+        q = q.where(Routine.area_id == area_id)
+    return {"routines": [serialize_routine(r) for r in db.scalars(q).all()]}
+
+
+@router.get("/api/routines/{item_id}")
+def get_routine(item_id: int, _auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    item = db.get(Routine, item_id)
+    if not item:
+        raise HTTPException(404, "Routine tidak ditemukan")
+    return serialize_routine(item)
+
+
+@router.get("/api/playbooks")
+def list_playbooks(
+    module: str | None = Query(default=None),
+    status: str | None = Query(default=None),
+    area_id: int | None = Query(default=None),
+    _auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    q = select(Playbook).order_by(Playbook.sort_order, Playbook.id)
+    if module:
+        q = q.where(Playbook.module == module)
+    if status:
+        q = q.where(Playbook.status == status)
+    if area_id is not None:
+        q = q.where(Playbook.area_id == area_id)
+    return {"playbooks": [serialize_playbook(p) for p in db.scalars(q).all()]}
+
+
+@router.get("/api/playbooks/{item_id}")
+def get_playbook(item_id: int, _auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    item = db.get(Playbook, item_id)
+    if not item:
+        raise HTTPException(404, "Playbook tidak ditemukan")
+    return serialize_playbook(item)
+
 def ensure_routine_area(db: Session, module: str, area_id: int | None) -> None:
     if area_id is None:
         return

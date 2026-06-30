@@ -1,0 +1,325 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useApiData } from '../../../hooks/useApiData'
+import { commandDayApi, timeboxApi } from '../../../api/command'
+import type { TimeboxItem } from '../../../api/command'
+import { tasksApi } from '../../../api/workspace'
+import type { Task } from '../../../api/workspace'
+import { Table } from '../../../components/Table/Table'
+import { Button } from '../../../components/Button/Button'
+import { Badge } from '../../../components/Badge/Badge'
+import { Input } from '../../../components/Input/Input'
+import { ErrorState } from '../../../components/ErrorState/ErrorState'
+import { SkeletonRow } from '../../../components/Skeleton/Skeleton'
+import { EmptyState } from '../../../components/EmptyState/EmptyState'
+import { Drawer } from '../../../components/Drawer/Drawer'
+import { useToast } from '../../../components/Toast/Toast'
+import { TaskStatusBadge, today } from '../../domainUtils'
+import styles from '../workspace.module.css'
+
+interface TimeboxFormState {
+  timebox_date: string
+  timebox_start: string
+  timebox_end: string
+}
+
+interface TimeboxTarget {
+  entity_type: 'task' | 'activity'
+  id: number
+  title: string
+}
+
+export function TimeboxPage() {
+  const navigate = useNavigate()
+  const { showToast } = useToast()
+  const [date, setDate] = useState(today())
+  const [rev, setRev] = useState(0)
+  const [timeboxTarget, setTimeboxTarget] = useState<TimeboxTarget | null>(null)
+  const [timeboxForm, setTimeboxForm] = useState<TimeboxFormState>({
+    timebox_date: today(),
+    timebox_start: '',
+    timebox_end: '',
+  })
+  const [submitting, setSubmitting] = useState(false)
+
+  const [dayState, reloadDay] = useApiData(
+    (sig) => commandDayApi.get(date, sig),
+    [date, rev],
+  )
+  const [backlogState, reloadBacklog] = useApiData(
+    (sig) => tasksApi.list({ module: 'workspace', status: 'todo' }, sig),
+    [rev],
+  )
+  const [doingState] = useApiData(
+    (sig) => tasksApi.list({ module: 'workspace', status: 'doing' }, sig),
+    [rev],
+  )
+
+  const dayData = dayState.status === 'ok' ? dayState.data : null
+  const backlogTasks = backlogState.status === 'ok' ? backlogState.data.tasks : []
+  const doingTasks = doingState.status === 'ok' ? doingState.data.tasks : []
+
+  // Backlog = tasks with no timebox_date
+  const backlog = [...backlogTasks, ...doingTasks].filter(t => !t.timebox_date)
+
+  function openTimeboxForm(entity_type: 'task' | 'activity', id: number, title: string) {
+    setTimeboxTarget({ entity_type, id, title })
+    setTimeboxForm({ timebox_date: date, timebox_start: '', timebox_end: '' })
+  }
+
+  async function handleTimeboxSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!timeboxTarget) return
+    setSubmitting(true)
+    try {
+      await timeboxApi.patch(timeboxTarget.entity_type, timeboxTarget.id, {
+        timebox_date: timeboxForm.timebox_date || null,
+        timebox_start: timeboxForm.timebox_start || null,
+        timebox_end: timeboxForm.timebox_end || null,
+      })
+      setTimeboxTarget(null)
+      setRev(r => r + 1)
+      showToast('Timebox berhasil diatur', 'success')
+    } catch {
+      showToast('Gagal mengatur timebox', 'error')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const timeboxColumns = [
+    {
+      key: 'time',
+      header: 'Waktu',
+      width: '130px',
+      render: (row: TimeboxItem) => (
+        <span style={{ fontSize: 'var(--font-size-sm)', fontFamily: 'monospace' }}>
+          {row.timebox_start ?? '—'}{row.timebox_end ? `–${row.timebox_end}` : ''}
+        </span>
+      ),
+    },
+    {
+      key: 'title',
+      header: 'Judul',
+      render: (row: TimeboxItem) => <span style={{ fontWeight: 500 }}>{row.title ?? '—'}</span>,
+    },
+    {
+      key: 'type',
+      header: 'Tipe',
+      width: '90px',
+      render: (row: TimeboxItem) => (
+        <Badge color={row.entity_type === 'task' ? 'info' : 'warning'}>
+          {row.entity_type === 'task' ? 'Task' : 'Aktivitas'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      width: '110px',
+      render: (row: TimeboxItem) => <TaskStatusBadge status={row.status ?? 'todo'} />,
+    },
+    {
+      key: 'project',
+      header: 'Proyek',
+      width: '140px',
+      render: (row: TimeboxItem) => (
+        <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>
+          {row.project_name ?? '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: '',
+      width: '100px',
+      render: (row: TimeboxItem) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={e => {
+            e.stopPropagation()
+            openTimeboxForm(row.entity_type, row.id!, row.title ?? '')
+          }}
+        >
+          Atur
+        </Button>
+      ),
+    },
+  ]
+
+  const backlogColumns = [
+    {
+      key: 'title',
+      header: 'Judul',
+      render: (row: Task) => <span style={{ fontWeight: 500 }}>{row.title}</span>,
+    },
+    {
+      key: 'project',
+      header: 'Proyek',
+      width: '150px',
+      render: (row: Task) => (
+        <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>
+          {row.project_name ?? '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      width: '110px',
+      render: (row: Task) => <TaskStatusBadge status={row.status} />,
+    },
+    {
+      key: 'actions',
+      header: '',
+      width: '100px',
+      render: (row: Task) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={e => {
+            e.stopPropagation()
+            openTimeboxForm('task', row.id, row.title)
+          }}
+        >
+          Atur Timebox
+        </Button>
+      ),
+    },
+  ]
+
+  return (
+    <div>
+      <div className={styles.pageHeader}>
+        <h2 className={styles.pageTitle}>Timebox</h2>
+      </div>
+
+      <div className={styles.dateBar}>
+        <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 500 }}>Tanggal:</label>
+        <input
+          className={styles.dateInput}
+          type="date"
+          value={date}
+          onChange={e => setDate(e.target.value)}
+        />
+        <Button variant="secondary" size="sm" onClick={() => setDate(today())}>Hari Ini</Button>
+      </div>
+
+      {dayState.status === 'loading' && (
+        <div>{Array.from({ length: 4 }).map((_, i) => <SkeletonRow key={i} cols={5} />)}</div>
+      )}
+
+      {dayState.status === 'error' && (
+        <ErrorState message={dayState.message} onRetry={reloadDay} />
+      )}
+
+      {dayState.status === 'ok' && (
+        <>
+          <div className={styles.sectionBlock}>
+            <h3 className={styles.sectionTitle}>
+              Terjadwal ({dayData?.timeboxes.length ?? 0})
+            </h3>
+            <Table
+              columns={timeboxColumns}
+              rows={dayData?.timeboxes ?? []}
+              rowKey={(r, i) => `${r.entity_type}-${r.id ?? i}`}
+              onRowClick={row => {
+                if (row.entity_type === 'task') navigate(`/app/workspace/tasks/${row.id}`)
+                else navigate(`/app/workspace/activities/${row.id}`)
+              }}
+              emptyState={
+                <EmptyState
+                  title="Tidak ada item terjadwal"
+                  description={`Belum ada task atau aktivitas yang dijadwalkan pada ${date}.`}
+                />
+              }
+            />
+          </div>
+
+          {(dayData?.overdue?.length ?? 0) > 0 && (
+            <div className={styles.sectionBlock}>
+              <h3 className={styles.sectionTitle} style={{ color: 'var(--color-danger)' }}>
+                Terlambat ({dayData?.overdue.length})
+              </h3>
+              <Table
+                columns={timeboxColumns}
+                rows={dayData?.overdue ?? []}
+                rowKey={(r, i) => `overdue-${r.entity_type}-${r.id ?? i}`}
+                onRowClick={row => {
+                  if (row.entity_type === 'task') navigate(`/app/workspace/tasks/${row.id}`)
+                  else navigate(`/app/workspace/activities/${row.id}`)
+                }}
+              />
+            </div>
+          )}
+        </>
+      )}
+
+      <div className={styles.sectionBlock}>
+        <h3 className={styles.sectionTitle}>Backlog (belum ada timebox)</h3>
+        {backlogState.status === 'loading' && (
+          <div>{Array.from({ length: 3 }).map((_, i) => <SkeletonRow key={i} cols={4} />)}</div>
+        )}
+        {backlogState.status === 'ok' && (
+          <Table
+            columns={backlogColumns}
+            rows={backlog}
+            rowKey={r => r.id}
+            onRowClick={row => navigate(`/app/workspace/tasks/${row.id}`)}
+            emptyState={
+              <EmptyState
+                title="Tidak ada backlog"
+                description="Semua task sudah memiliki timebox."
+              />
+            }
+          />
+        )}
+      </div>
+
+      <Drawer
+        open={!!timeboxTarget}
+        title={`Atur Timebox — ${timeboxTarget?.title ?? ''}`}
+        onClose={() => setTimeboxTarget(null)}
+        width="360px"
+      >
+        <form className={styles.form} onSubmit={handleTimeboxSubmit}>
+          <div className={styles.formField}>
+            <label className={styles.formLabel}>Tanggal</label>
+            <Input
+              type="date"
+              value={timeboxForm.timebox_date}
+              onChange={e => setTimeboxForm(f => ({ ...f, timebox_date: e.target.value }))}
+            />
+          </div>
+          <div className={styles.formRow}>
+            <div className={styles.formField}>
+              <label className={styles.formLabel}>Mulai</label>
+              <Input
+                type="time"
+                value={timeboxForm.timebox_start}
+                onChange={e => setTimeboxForm(f => ({ ...f, timebox_start: e.target.value }))}
+              />
+            </div>
+            <div className={styles.formField}>
+              <label className={styles.formLabel}>Selesai</label>
+              <Input
+                type="time"
+                value={timeboxForm.timebox_end}
+                onChange={e => setTimeboxForm(f => ({ ...f, timebox_end: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className={styles.formActions}>
+            <Button type="button" variant="secondary" onClick={() => setTimeboxTarget(null)} disabled={submitting}>
+              Batal
+            </Button>
+            <Button type="submit" variant="primary" disabled={submitting}>
+              {submitting ? 'Menyimpan…' : 'Simpan'}
+            </Button>
+          </div>
+        </form>
+      </Drawer>
+    </div>
+  )
+}

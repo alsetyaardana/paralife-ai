@@ -46,7 +46,7 @@ export function TransactionList() {
   const setFilter = useCallback(<K extends keyof TransactionFilters>(
     key: K, value: TransactionFilters[K]
   ) => {
-    setFilters(prev => ({ ...prev, [key]: value, page: 1 }))
+    setFilters(prev => ({ ...prev, [key]: value, ...(key !== 'page' && { page: 1 }) }))
   }, [])
 
   function clearFilters() {

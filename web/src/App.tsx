@@ -17,7 +17,27 @@ import { ImportPage } from './pages/finance/import/ImportPage'
 import { ImportHistoryList } from './pages/finance/import/ImportHistoryList'
 import { ImportBatchDetail } from './pages/finance/import/ImportBatchDetail'
 import { ReportsPlaceholder } from './pages/finance/reports/ReportsPlaceholder'
+import { WorkspaceLayout } from './pages/workspace/WorkspaceLayout'
+import { ArdspaceLayout } from './pages/workspace/ArdspaceLayout'
+import { WorkspaceOverview } from './pages/workspace/WorkspaceOverview'
+import { ProjectList } from './pages/workspace/projects/ProjectList'
+import { ProjectDetail } from './pages/workspace/projects/ProjectDetail'
+import { TaskList } from './pages/workspace/tasks/TaskList'
+import { TaskDetail } from './pages/workspace/tasks/TaskDetail'
+import { ActivityList } from './pages/workspace/activities/ActivityList'
+import { ActivityDetail } from './pages/workspace/activities/ActivityDetail'
+import { MatrixPage } from './pages/workspace/matrix/MatrixPage'
+import { TimeboxPage } from './pages/workspace/timebox/TimeboxPage'
 import { Placeholder } from './pages/Placeholder'
+import { AreasRoutinesLayout } from './pages/areas-routines/AreasRoutinesLayout'
+import { AreasRoutinesOverview } from './pages/areas-routines/AreasRoutinesOverview'
+import { AreaList } from './pages/areas-routines/areas/AreaList'
+import { AreaDetail } from './pages/areas-routines/areas/AreaDetail'
+import { RoutineList } from './pages/areas-routines/routines/RoutineList'
+import { RoutineDetail } from './pages/areas-routines/routines/RoutineDetail'
+import { PlaybookList } from './pages/areas-routines/playbooks/PlaybookList'
+import { PlaybookDetail } from './pages/areas-routines/playbooks/PlaybookDetail'
+import { SearchPage } from './pages/search/SearchPage'
 import styles from './App.module.css'
 
 function AuthGate({ children }: { children: React.ReactNode }) {
@@ -59,8 +79,29 @@ export function App() {
               <Routes>
                 <Route path="/app" element={<AppShell />}>
                   <Route index element={<Dashboard />} />
-                  <Route path="workspace"      element={<Placeholder title="Workspace" />} />
-                  <Route path="ardspace"       element={<Placeholder title="Ardspace" />} />
+                  {/* Workspace — nested under WorkspaceLayout */}
+                  <Route path="workspace" element={<WorkspaceLayout />}>
+                    <Route index element={<WorkspaceOverview />} />
+                    <Route path="projects" element={<ProjectList />} />
+                    <Route path="projects/:projectId" element={<ProjectDetail />} />
+                    <Route path="tasks" element={<TaskList />} />
+                    <Route path="tasks/:taskId" element={<TaskDetail />} />
+                    <Route path="activities" element={<ActivityList />} />
+                    <Route path="activities/:activityId" element={<ActivityDetail />} />
+                    <Route path="matrix" element={<MatrixPage />} />
+                    <Route path="timebox" element={<TimeboxPage />} />
+                  </Route>
+                  {/* Ardspace — same pages as Workspace, module=ardspace */}
+                  <Route path="ardspace" element={<ArdspaceLayout />}>
+                    <Route index element={<WorkspaceOverview />} />
+                    <Route path="projects" element={<ProjectList />} />
+                    <Route path="projects/:projectId" element={<ProjectDetail />} />
+                    <Route path="tasks" element={<TaskList />} />
+                    <Route path="tasks/:taskId" element={<TaskDetail />} />
+                    <Route path="activities" element={<ActivityList />} />
+                    <Route path="activities/:activityId" element={<ActivityDetail />} />
+                    <Route path="matrix" element={<MatrixPage />} />
+                  </Route>
 
                   {/* Finance — nested under FinanceLayout */}
                   <Route path="finance" element={<FinanceLayout />}>
@@ -78,7 +119,18 @@ export function App() {
                   </Route>
 
                   <Route path="ardnotes"       element={<Placeholder title="Ardnotes" />} />
-                  <Route path="areas-routines" element={<Placeholder title="Areas & Routines" />} />
+
+                  {/* Areas & Routines — nested under AreasRoutinesLayout */}
+                  <Route path="areas-routines" element={<AreasRoutinesLayout />}>
+                    <Route index element={<AreasRoutinesOverview />} />
+                    <Route path="areas" element={<AreaList />} />
+                    <Route path="areas/:id" element={<AreaDetail />} />
+                    <Route path="routines" element={<RoutineList />} />
+                    <Route path="routines/:id" element={<RoutineDetail />} />
+                    <Route path="playbooks" element={<PlaybookList />} />
+                    <Route path="playbooks/:id" element={<PlaybookDetail />} />
+                  </Route>
+                  <Route path="search"          element={<SearchPage />} />
                   <Route path="worknowledge"   element={<Placeholder title="Worknowledge" />} />
                   <Route path="tools"          element={<Placeholder title="Tools" />} />
                   <Route path="settings"       element={<Placeholder title="Settings" />} />

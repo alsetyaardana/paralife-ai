@@ -1,0 +1,111 @@
+import React from 'react'
+import { Badge } from '../components/Badge/Badge'
+
+// ── Status labels ─────────────────────────────────────────────────────────────
+
+export const PROJECT_STATUS_LABELS: Record<string, string> = {
+  active: 'Aktif', done: 'Selesai', archived: 'Diarsipkan',
+}
+export const TASK_STATUS_LABELS: Record<string, string> = {
+  todo: 'To Do', doing: 'Sedang', done: 'Selesai', archived: 'Diarsipkan',
+}
+export const ACTIVITY_TYPE_LABELS: Record<string, string> = {
+  general_task: 'Umum', deep_work: 'Deep Work', meeting: 'Meeting',
+  review: 'Review', admin: 'Admin', creative: 'Kreatif', research: 'Riset',
+  planning: 'Perencanaan', design: 'Desain', unknown_task: 'Lainnya',
+}
+export const QUADRANT_LABELS: Record<string, string> = {
+  Q1: 'Q1 — Mendesak & Penting', Q2: 'Q2 — Tidak Mendesak & Penting',
+  Q3: 'Q3 — Mendesak & Tidak Penting', Q4: 'Q4 — Tidak Mendesak & Tidak Penting',
+}
+export const QUADRANT_SHORT: Record<string, string> = {
+  Q1: 'Q1', Q2: 'Q2', Q3: 'Q3', Q4: 'Q4',
+}
+export const CADENCE_LABELS: Record<string, string> = {
+  daily: 'Harian', weekly: 'Mingguan', weekday: 'Hari Kerja', custom: 'Kustom',
+}
+export const AREA_STATUS_LABELS: Record<string, string> = {
+  active: 'Aktif', paused: 'Jeda', archived: 'Diarsipkan',
+}
+
+// ── Status options for Select ─────────────────────────────────────────────────
+
+export const PROJECT_STATUS_OPTIONS = [
+  { value: '', label: 'Semua status' },
+  { value: 'active', label: 'Aktif' },
+  { value: 'done', label: 'Selesai' },
+  { value: 'archived', label: 'Diarsipkan' },
+]
+export const TASK_STATUS_OPTIONS = [
+  { value: '', label: 'Semua status' },
+  { value: 'todo', label: 'To Do' },
+  { value: 'doing', label: 'Sedang' },
+  { value: 'done', label: 'Selesai' },
+  { value: 'archived', label: 'Diarsipkan' },
+]
+export const QUADRANT_OPTIONS = [
+  { value: '', label: 'Semua kuadran' },
+  { value: 'Q1', label: 'Q1 — Mendesak & Penting' },
+  { value: 'Q2', label: 'Q2 — Tidak Mendesak & Penting' },
+  { value: 'Q3', label: 'Q3 — Mendesak & Tidak Penting' },
+  { value: 'Q4', label: 'Q4 — Tidak Mendesak & Tidak Penting' },
+]
+
+// ── Formatting ────────────────────────────────────────────────────────────────
+
+export function fmtDate(d: string | null | undefined): string {
+  if (!d) return '—'
+  try {
+    return new Date(d + 'T00:00:00').toLocaleDateString('id-ID', {
+      day: 'numeric', month: 'short', year: 'numeric',
+    })
+  } catch { return d }
+}
+
+export function fmtMinutes(m: number): string {
+  if (!m) return '—'
+  if (m < 60) return `${m}m`
+  return `${Math.floor(m / 60)}j ${m % 60 ? (m % 60) + 'm' : ''}`.trim()
+}
+
+export function today(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+// ── Badge components ──────────────────────────────────────────────────────────
+
+export function TaskStatusBadge({ status }: { status: string }) {
+  const color = status === 'done' ? 'success' : status === 'doing' ? 'info' : status === 'archived' ? 'default' : 'warning'
+  return <Badge color={color}>{TASK_STATUS_LABELS[status] ?? status}</Badge>
+}
+
+export function ProjectStatusBadge({ status }: { status: string }) {
+  const color = status === 'active' ? 'info' : status === 'done' ? 'success' : 'default'
+  return <Badge color={color}>{PROJECT_STATUS_LABELS[status] ?? status}</Badge>
+}
+
+export function QuadrantBadge({ quadrant }: { quadrant: string }) {
+  const color = quadrant === 'Q1' ? 'danger' : quadrant === 'Q2' ? 'info' : quadrant === 'Q3' ? 'warning' : 'default'
+  return <Badge color={color}>{quadrant}</Badge>
+}
+
+export function AreaStatusBadge({ status }: { status: string }) {
+  const color = status === 'active' ? 'success' : status === 'paused' ? 'warning' : 'default'
+  return <Badge color={color}>{AREA_STATUS_LABELS[status] ?? status}</Badge>
+}
+
+// ── Progress bar ──────────────────────────────────────────────────────────────
+
+export function ProgressBar({ value }: { value: number }) {
+  return (
+    <div style={{ background: 'var(--color-border)', borderRadius: 4, height: 6, minWidth: 60 }}>
+      <div style={{
+        background: value >= 100 ? 'var(--color-success)' : 'var(--color-primary)',
+        borderRadius: 4,
+        height: 6,
+        width: `${Math.min(100, value)}%`,
+        transition: 'width .2s',
+      }} />
+    </div>
+  )
+}

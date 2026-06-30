@@ -9,6 +9,7 @@ import {
   Library,
   Wrench,
   Settings,
+  Search,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react'
@@ -30,6 +31,7 @@ const PRIMARY_NAV = [
 ]
 
 const UTILITY_NAV = [
+  { to: '/app/search',   icon: Search,   label: 'Cari' },
   { to: '/app/tools',    icon: Wrench,   label: 'Tools' },
   { to: '/app/settings', icon: Settings, label: 'Settings' },
 ]

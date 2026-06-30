@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from markdown_it import MarkdownIt
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -13,6 +13,120 @@ from ...core.serializers import (
 from ...models import Activity, Category, Project, Task
 
 router = APIRouter(tags=["workspace"])
+
+
+# ── Read endpoints ────────────────────────────────────────────────────────────
+
+@router.get("/api/categories")
+def list_categories(
+    module: str | None = Query(default=None),
+    _auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    q = select(Category).order_by(Category.sort_order, Category.id)
+    if module:
+        q = q.where(Category.module == module)
+    return {"categories": [serialize_category(c) for c in db.scalars(q).all()]}
+
+
+@router.get("/api/projects")
+def list_projects(
+    module: str | None = Query(default=None),
+    status: str | None = Query(default=None),
+    category_id: int | None = Query(default=None),
+    _auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    q = select(Project).order_by(Project.sort_order, Project.id)
+    if module:
+        q = q.where(Project.module == module)
+    if status:
+        q = q.where(Project.status == status)
+    if category_id is not None:
+        q = q.where(Project.category_id == category_id)
+    return {"projects": [serialize_project(p) for p in db.scalars(q).unique().all()]}
+
+
+@router.get("/api/projects/{item_id}")
+def get_project(item_id: int, _auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    item = db.get(Project, item_id)
+    if not item:
+        raise HTTPException(404, "Project tidak ditemukan")
+    return serialize_project(item)
+
+
+@router.get("/api/tasks")
+def list_tasks(
+    module: str | None = Query(default=None),
+    project_id: int | None = Query(default=None),
+    status: str | None = Query(default=None),
+    quadrant: str | None = Query(default=None),
+    timebox_date: str | None = Query(default=None),
+    _auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    q = select(Task).join(Task.project).order_by(Task.sort_order, Task.id)
+    if module:
+        q = q.where(Project.module == module)
+    if project_id is not None:
+        q = q.where(Task.project_id == project_id)
+    if status:
+        q = q.where(Task.status == status)
+    if quadrant:
+        q = q.where(Task.quadrant == quadrant)
+    if timebox_date:
+        q = q.where(Task.timebox_date == timebox_date)
+    tasks = db.scalars(q).all()
+    result = []
+    for t in tasks:
+        data = serialize_task(t)
+        data["project_name"] = t.project.name if t.project else ""
+        data["module"] = t.project.module if t.project else "workspace"
+        result.append(data)
+    return {"tasks": result}
+
+
+@router.get("/api/tasks/{item_id}")
+def get_task(item_id: int, _auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    item = db.get(Task, item_id)
+    if not item:
+        raise HTTPException(404, "Task tidak ditemukan")
+    data = serialize_task(item)
+    data["project_name"] = item.project.name if item.project else ""
+    data["module"] = item.project.module if item.project else "workspace"
+    return data
+
+
+@router.get("/api/activities")
+def list_activities(
+    module: str | None = Query(default=None),
+    status: str | None = Query(default=None),
+    category_id: int | None = Query(default=None),
+    quadrant: str | None = Query(default=None),
+    timebox_date: str | None = Query(default=None),
+    _auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    q = select(Activity).order_by(Activity.timebox_date.desc().nullslast(), Activity.id.desc())
+    if module:
+        q = q.where(Activity.module == module)
+    if status:
+        q = q.where(Activity.status == status)
+    if category_id is not None:
+        q = q.where(Activity.category_id == category_id)
+    if quadrant:
+        q = q.where(Activity.quadrant == quadrant)
+    if timebox_date:
+        q = q.where(Activity.timebox_date == timebox_date)
+    return {"activities": [serialize_activity(a) for a in db.scalars(q).all()]}
+
+
+@router.get("/api/activities/{item_id}")
+def get_activity(item_id: int, _auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    item = db.get(Activity, item_id)
+    if not item:
+        raise HTTPException(404, "Activity tidak ditemukan")
+    return serialize_activity(item)
 md = MarkdownIt("commonmark", {"html": False, "linkify": True, "typographer": True, "breaks": True})
 
 @router.post("/api/categories")
