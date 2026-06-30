@@ -103,6 +103,8 @@ export interface TaskFilters {
   status?: string
   quadrant?: string
   timebox_date?: string
+  date_from?: string
+  date_to?: string
 }
 
 export const tasksApi = {
@@ -113,6 +115,8 @@ export const tasksApi = {
     if (filters.status) params.set('status', filters.status)
     if (filters.quadrant) params.set('quadrant', filters.quadrant)
     if (filters.timebox_date) params.set('timebox_date', filters.timebox_date)
+    if (filters.date_from) params.set('date_from', filters.date_from)
+    if (filters.date_to) params.set('date_to', filters.date_to)
     const qs = params.toString()
     return apiGet<{ tasks: Task[] }>(`/api/tasks${qs ? '?' + qs : ''}`, signal)
   },
@@ -134,6 +138,8 @@ export interface ActivityFilters {
   category_id?: number
   quadrant?: string
   timebox_date?: string
+  date_from?: string
+  date_to?: string
 }
 
 export const activitiesApi = {
@@ -144,6 +150,8 @@ export const activitiesApi = {
     if (filters.category_id != null) params.set('category_id', String(filters.category_id))
     if (filters.quadrant) params.set('quadrant', filters.quadrant)
     if (filters.timebox_date) params.set('timebox_date', filters.timebox_date)
+    if (filters.date_from) params.set('date_from', filters.date_from)
+    if (filters.date_to) params.set('date_to', filters.date_to)
     const qs = params.toString()
     return apiGet<{ activities: Activity[] }>(`/api/activities${qs ? '?' + qs : ''}`, signal)
   },

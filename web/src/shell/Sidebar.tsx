@@ -82,10 +82,13 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         ))}
       </nav>
 
+      {/* Spacer pushes utility nav to bottom */}
+      <div className={styles.navSpacer} />
+
       {/* Separator */}
       <div className={styles.divider} />
 
-      {/* Utility nav */}
+      {/* Utility nav — pinned to bottom */}
       <nav className={styles.navGroup}>
         {UTILITY_NAV.map((item) => (
           <NavItem key={item.to} {...item} collapsed={collapsed} />

@@ -100,9 +100,15 @@
   text-overflow: ellipsis;
 }
 
+/* Push utility nav to bottom */
+.navSpacer {
+  flex: 1;
+}
+
 /* Divider */
 .divider {
   height: 1px;
   background: var(--color-border);
   margin: var(--space-1) var(--space-2);
+  flex-shrink: 0;
 }

@@ -1,4 +1,4 @@
-import { Calendar, CheckCircle2, AlertTriangle, Clock, Wallet, ExternalLink, RotateCcw, Briefcase, User, DollarSign, MapPin, Search } from 'lucide-react'
+import { Calendar, CheckCircle2, AlertTriangle, Clock, Wallet, ExternalLink, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PageTitle } from '../shell/ShellTitleContext'
 import { useApiData } from '../hooks/useApiData'
@@ -36,16 +36,6 @@ function fmtTime(t: string | null | undefined): string {
   // t might be "HH:MM:SS" or "HH:MM"
   return t.slice(0, 5)
 }
-
-// ── Quick links ───────────────────────────────────────────────────────────────
-
-const QUICK_LINKS = [
-  { label: 'Workspace', icon: Briefcase, to: '/app/workspace', color: 'workspace' as const },
-  { label: 'Ardspace', icon: User, to: '/app/ardspace', color: 'ardspace' as const },
-  { label: 'Finance', icon: DollarSign, to: '/app/finance', color: 'finance' as const },
-  { label: 'Areas & Routines', icon: MapPin, to: '/app/areas-routines', color: 'default' as const },
-  { label: 'Search', icon: Search, to: '/app/search', color: 'default' as const },
-]
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 
@@ -238,7 +228,7 @@ export function Dashboard() {
                   return (
                     <div key={i} className={styles.listRow}>
                       <Link to={to} className={styles.itemTitle}>
-                        {item.title ?? item.name ?? '(tanpa judul)'}
+                        {item.title ?? '(tanpa judul)'}
                       </Link>
                       <Badge color={isTask ? 'workspace' : 'ardspace'}>
                         {isTask ? 'Task' : 'Activity'}
@@ -289,7 +279,7 @@ export function Dashboard() {
                   return (
                     <div key={i} className={styles.scheduleRow}>
                       <span className={styles.itemTitle}>
-                        {item.title ?? item.name ?? '(tanpa judul)'}
+                        {item.title ?? '(tanpa judul)'}
                       </span>
                       <Badge color={isTask ? 'workspace' : 'ardspace'}>
                         {isTask ? 'Task' : 'Activity'}
@@ -306,21 +296,6 @@ export function Dashboard() {
               </div>
             )
           })()}
-        </div>
-
-        {/* ── Quick links ─────────────────────────────────────────────────── */}
-        <div className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>Navigasi Cepat</h2>
-          </div>
-          <div className={styles.quickLinks}>
-            {QUICK_LINKS.map(({ label, icon: Icon, to }) => (
-              <Link key={to} to={to} className={styles.quickLink}>
-                <Icon size={18} className={styles.quickLinkIcon} />
-                <span>{label}</span>
-              </Link>
-            ))}
-          </div>
         </div>
 
       </div>

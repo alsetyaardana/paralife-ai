@@ -144,21 +144,6 @@ export function AreasRoutinesOverview() {
             )}
           </div>
 
-          {/* Quick links */}
-          <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>Tautan Cepat</h3>
-            <div className={styles.quickLinks}>
-              <Button variant="secondary" size="sm" onClick={() => navigate('/app/areas-routines/areas')}>
-                Kelola Areas
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => navigate('/app/areas-routines/routines')}>
-                Kelola Rutinitas
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => navigate('/app/areas-routines/playbooks')}>
-                Kelola Playbook
-              </Button>
-            </div>
-          </div>
         </>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search, Plus } from 'lucide-react'
 import { useApiData } from '../../../hooks/useApiData'
@@ -16,10 +16,19 @@ import {
   formatIDR, formatDate, DirectionBadge, StatusBadge, PurposeBadge, TransferAccountRoute,
   DIRECTION_OPTIONS, STATUS_OPTIONS, PURPOSE_OPTIONS,
 } from '../financeUtils'
+import { dateRangeForScope, isValidCustomRange, type DateScope } from '../../dateUtils'
 import { TransactionForm } from './TransactionForm'
 import styles from './TransactionList.module.css'
 
 const PAGE_SIZE = 20
+
+const DATE_SCOPE_OPTIONS = [
+  { value: '', label: 'Semua tanggal' },
+  { value: 'today', label: 'Hari Ini' },
+  { value: 'week', label: 'Minggu Ini' },
+  { value: 'month', label: 'Bulan Ini' },
+  { value: 'custom', label: 'Rentang Kustom' },
+]
 
 export function TransactionList() {
   const navigate = useNavigate()
@@ -29,6 +38,23 @@ export function TransactionList() {
   const [search, setSearch] = useState('')
   const [addOpen, setAddOpen] = useState(false)
   const [rev, setRev] = useState(0)
+  const [dateScope, setDateScope] = useState('')
+  const [customFrom, setCustomFrom] = useState('')
+  const [customTo, setCustomTo] = useState('')
+  const [customError, setCustomError] = useState('')
+
+  useEffect(() => {
+    if (!dateScope) {
+      setFilters(prev => ({ ...prev, date_from: undefined, date_to: undefined, page: 1 }))
+    } else if (dateScope === 'custom') {
+      if (isValidCustomRange(customFrom, customTo)) {
+        setFilters(prev => ({ ...prev, date_from: customFrom, date_to: customTo, page: 1 }))
+      }
+    } else {
+      const { from, to } = dateRangeForScope(dateScope as Exclude<DateScope, 'all'>)
+      setFilters(prev => ({ ...prev, date_from: from, date_to: to, page: 1 }))
+    }
+  }, [dateScope, customFrom, customTo])
 
   const [accountsState] = useApiData((sig) => financeAccounts.list(sig), [])
   const [catsState] = useApiData((sig) => financeCategories.list(undefined, sig), [])
@@ -52,6 +78,20 @@ export function TransactionList() {
   function clearFilters() {
     setFilters({ page: 1, page_size: PAGE_SIZE })
     setSearch('')
+    setDateScope('')
+    setCustomFrom('')
+    setCustomTo('')
+    setCustomError('')
+  }
+
+  function handleCustomFrom(v: string) {
+    setCustomFrom(v)
+    setCustomError(v && customTo && v > customTo ? 'Tanggal mulai harus sebelum tanggal akhir' : '')
+  }
+
+  function handleCustomTo(v: string) {
+    setCustomTo(v)
+    setCustomError(customFrom && v && customFrom > v ? 'Tanggal mulai harus sebelum tanggal akhir' : '')
   }
 
   const hasFilters = !!(
@@ -185,6 +225,34 @@ export function TransactionList() {
           value={filters.category_id ? String(filters.category_id) : ''}
           onChange={e => setFilter('category_id', e.target.value ? Number(e.target.value) : undefined)}
         />
+
+        <Select
+          options={DATE_SCOPE_OPTIONS}
+          value={dateScope}
+          onChange={e => { setDateScope(e.target.value); setCustomError('') }}
+        />
+        {dateScope === 'custom' && (
+          <>
+            <input
+              type="date"
+              className={styles.dateInput}
+              value={customFrom}
+              onChange={e => handleCustomFrom(e.target.value)}
+              aria-label="Dari tanggal"
+            />
+            <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>—</span>
+            <input
+              type="date"
+              className={styles.dateInput}
+              value={customTo}
+              onChange={e => handleCustomTo(e.target.value)}
+              aria-label="Sampai tanggal"
+            />
+            {customError && (
+              <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-danger)' }}>{customError}</span>
+            )}
+          </>
+        )}
 
         {hasFilters && (
           <Button variant="ghost" size="sm" onClick={clearFilters}>Hapus filter</Button>

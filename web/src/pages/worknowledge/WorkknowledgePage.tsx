@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { Eye, Search } from 'lucide-react'
 import { useApiData } from '../../hooks/useApiData'
 import { worknowledgeApi } from '../../api/worknowledge'
 import type { WorkAsset } from '../../api/worknowledge'
@@ -182,6 +182,21 @@ export function WorkknowledgePage() {
           {row.related_module || '—'}
         </span>
       ),
+    },
+    {
+      key: 'actions',
+      header: '',
+      width: '48px',
+      render: (row: WorkAsset) =>
+        row.previewable ? (
+          <button
+            title="Preview"
+            onClick={e => { e.stopPropagation(); window.open(row.preview_url, '_blank', 'noopener') }}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-primary)', padding: 'var(--space-1)', display: 'flex', alignItems: 'center' }}
+          >
+            <Eye size={16} />
+          </button>
+        ) : null,
     },
   ]
 

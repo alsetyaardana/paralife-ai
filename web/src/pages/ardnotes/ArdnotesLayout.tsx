@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import styles from './ardnotes.module.css'
 
 export function ArdnotesLayout() {
-  const { setTitle } = useShellTitle()
+  const { setShellTitle: setTitle } = useShellTitle()
 
   useEffect(() => {
     setTitle('Ardnotes')

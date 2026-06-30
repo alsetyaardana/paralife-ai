@@ -14,6 +14,8 @@ const MODULE_OPTIONS = [
   { value: 'ardspace', label: 'Ardspace' },
 ]
 
+const MAX_ATTEMPTS = 3
+
 type Phase = 'input' | 'loading' | 'result' | 'applying' | 'done' | 'error'
 
 export function QuickCapture({ open, onClose }: Props) {
@@ -21,6 +23,7 @@ export function QuickCapture({ open, onClose }: Props) {
   const [module, setModule] = useState('workspace')
   const [phase, setPhase] = useState<Phase>('input')
   const [errorMsg, setErrorMsg] = useState('')
+  const [attempts, setAttempts] = useState(0)
   const [captureResult, setCaptureResult] = useState<{ items?: unknown[]; raw?: string } | null>(null)
   const [applyResult, setApplyResult] = useState<{ created: { entity_type: string; title: string }[] } | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -30,6 +33,7 @@ export function QuickCapture({ open, onClose }: Props) {
     setModule('workspace')
     setPhase('input')
     setErrorMsg('')
+    setAttempts(0)
     setCaptureResult(null)
     setApplyResult(null)
   }
@@ -39,19 +43,30 @@ export function QuickCapture({ open, onClose }: Props) {
     onClose()
   }
 
-  async function handleCapture(e: React.FormEvent) {
-    e.preventDefault()
-    if (!text.trim()) return
+  async function runCapture(currentText: string) {
     setPhase('loading')
     setErrorMsg('')
     try {
-      const result = await captureApi.capture({ text: text.trim(), module })
+      const result = await captureApi.capture({ text: currentText, module })
       setCaptureResult(result as { items?: unknown[]; raw?: string })
       setPhase('result')
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal memproses AI Capture')
+      const msg = err instanceof Error ? err.message : 'Gagal memproses AI Capture'
+      setErrorMsg(msg)
+      setAttempts(prev => prev + 1)
       setPhase('error')
     }
+  }
+
+  async function handleCapture(e: React.FormEvent) {
+    e.preventDefault()
+    if (!text.trim()) return
+    setAttempts(0)
+    await runCapture(text.trim())
+  }
+
+  async function handleRetry() {
+    await runCapture(text.trim())
   }
 
   async function handleApply() {
@@ -68,6 +83,8 @@ export function QuickCapture({ open, onClose }: Props) {
   }
 
   if (!open) return null
+
+  const canRetry = attempts < MAX_ATTEMPTS
 
   return (
     <div className={styles.overlay} onClick={e => { if (e.target === e.currentTarget) handleClose() }}>
@@ -180,9 +197,21 @@ export function QuickCapture({ open, onClose }: Props) {
         {phase === 'error' && (
           <div className={styles.body}>
             <p className={styles.errorText}>{errorMsg}</p>
+            {!canRetry && (
+              <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', marginTop: 'var(--space-2)' }}>
+                Sudah {MAX_ATTEMPTS} kali percobaan. Periksa koneksi atau coba lagi nanti.
+              </p>
+            )}
             <div className={styles.actions}>
-              <Button variant="secondary" onClick={() => setPhase('input')}>Coba Lagi</Button>
-              <Button variant="secondary" onClick={handleClose}>Tutup</Button>
+              <Button variant="secondary" onClick={() => setPhase('input')}>Edit Teks</Button>
+              {canRetry && (
+                <Button variant="primary" onClick={handleRetry}>
+                  Coba Lagi ({attempts}/{MAX_ATTEMPTS})
+                </Button>
+              )}
+              {!canRetry && (
+                <Button variant="secondary" onClick={handleClose}>Tutup</Button>
+              )}
             </div>
           </div>
         )}

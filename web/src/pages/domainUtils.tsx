@@ -1,4 +1,3 @@
-import React from 'react'
 import { Badge } from '../components/Badge/Badge'
 
 // ── Status labels ─────────────────────────────────────────────────────────────
@@ -15,11 +14,19 @@ export const ACTIVITY_TYPE_LABELS: Record<string, string> = {
   planning: 'Perencanaan', design: 'Desain', unknown_task: 'Lainnya',
 }
 export const QUADRANT_LABELS: Record<string, string> = {
-  Q1: 'Q1 — Mendesak & Penting', Q2: 'Q2 — Tidak Mendesak & Penting',
-  Q3: 'Q3 — Mendesak & Tidak Penting', Q4: 'Q4 — Tidak Mendesak & Tidak Penting',
+  Q1: 'Q1 — Kerjakan Sekarang',
+  Q2: 'Q2 — Jadwalkan',
+  Q3: 'Q3 — Delegasikan & Monitor',
+  Q4: 'Q4 — Kurangi / Abaikan',
 }
 export const QUADRANT_SHORT: Record<string, string> = {
-  Q1: 'Q1', Q2: 'Q2', Q3: 'Q3', Q4: 'Q4',
+  Q1: 'Q1', Q2: 'Q2', Q3: 'Delegasi', Q4: 'Q4',
+}
+export const QUADRANT_HELPER: Record<string, string> = {
+  Q1: 'Mendesak & Penting',
+  Q2: 'Tidak Mendesak & Penting',
+  Q3: 'Dikerjakan orang lain, tetap dipantau',
+  Q4: 'Tidak Mendesak & Tidak Penting',
 }
 export const CADENCE_LABELS: Record<string, string> = {
   daily: 'Harian', weekly: 'Mingguan', weekday: 'Hari Kerja', custom: 'Kustom',
@@ -45,10 +52,10 @@ export const TASK_STATUS_OPTIONS = [
 ]
 export const QUADRANT_OPTIONS = [
   { value: '', label: 'Semua kuadran' },
-  { value: 'Q1', label: 'Q1 — Mendesak & Penting' },
-  { value: 'Q2', label: 'Q2 — Tidak Mendesak & Penting' },
-  { value: 'Q3', label: 'Q3 — Mendesak & Tidak Penting' },
-  { value: 'Q4', label: 'Q4 — Tidak Mendesak & Tidak Penting' },
+  { value: 'Q1', label: 'Q1 — Kerjakan Sekarang' },
+  { value: 'Q2', label: 'Q2 — Jadwalkan' },
+  { value: 'Q3', label: 'Q3 — Delegasikan & Monitor' },
+  { value: 'Q4', label: 'Q4 — Kurangi / Abaikan' },
 ]
 
 // ── Formatting ────────────────────────────────────────────────────────────────

@@ -14,6 +14,11 @@ import { EmptyState } from '../../components/EmptyState/EmptyState'
 import { fmtDate } from '../domainUtils'
 import styles from './ardnotes.module.css'
 
+const BLOG_TYPES = new Set(['draft_blog', 'public_blog'])
+const NOTE_TYPES = new Set(['journal', 'reference', 'other'])
+
+type TabView = 'all' | 'notes' | 'blog'
+
 const ENTRY_TYPE_OPTIONS = [
   { value: '', label: 'Semua tipe' },
   { value: 'journal', label: 'Jurnal' },
@@ -57,6 +62,7 @@ function entryTypeLabel(t: string): string {
 
 export function NoteList() {
   const navigate = useNavigate()
+  const [tab, setTab] = useState<TabView>('all')
   const [entryType, setEntryType] = useState('')
   const [status, setStatus] = useState('')
   const [visibility, setVisibility] = useState('')
@@ -75,8 +81,15 @@ export function NoteList() {
     searchTimer.current = setTimeout(() => setQ(v), 350)
   }
 
-  const notes = notesState.status === 'ok' ? notesState.data.notes : []
+  const allNotes = notesState.status === 'ok' ? notesState.data.notes : []
+  const notes = tab === 'notes'
+    ? allNotes.filter(n => NOTE_TYPES.has(n.entry_type))
+    : tab === 'blog'
+    ? allNotes.filter(n => BLOG_TYPES.has(n.entry_type))
+    : allNotes
+
   const hasFilters = !!(entryType || status || visibility || q)
+  const isBlogTab = tab === 'blog'
 
   function clearFilters() {
     setEntryType('')
@@ -86,7 +99,12 @@ export function NoteList() {
     setSearchInput('')
   }
 
-  const columns = [
+  function switchTab(t: TabView) {
+    setTab(t)
+    setEntryType('')
+  }
+
+  const baseColumns = [
     {
       key: 'title',
       header: 'Judul',
@@ -103,6 +121,17 @@ export function NoteList() {
       ),
     },
     {
+      key: 'note_date',
+      header: 'Tanggal',
+      width: '120px',
+      render: (row: Note) => (
+        <span style={{ fontSize: 'var(--font-size-sm)' }}>{fmtDate(row.note_date)}</span>
+      ),
+    },
+  ]
+
+  const blogOnlyColumns = [
+    {
       key: 'status',
       header: 'Status',
       width: '120px',
@@ -116,21 +145,25 @@ export function NoteList() {
         <Badge color={row.visibility === 'public' ? 'success' : 'default'}>{row.visibility}</Badge>
       ),
     },
-    {
-      key: 'note_date',
-      header: 'Tanggal',
-      width: '120px',
-      render: (row: Note) => (
-        <span style={{ fontSize: 'var(--font-size-sm)' }}>{fmtDate(row.note_date)}</span>
-      ),
-    },
   ]
+
+  const columns = isBlogTab
+    ? [baseColumns[0], ...blogOnlyColumns, baseColumns[1], baseColumns[2]]
+    : tab === 'all'
+    ? [baseColumns[0], { key: 'status', header: 'Status', width: '120px', render: (row: Note) => <Badge color={statusColor(row.status)}>{row.status}</Badge> }, baseColumns[1], baseColumns[2]]
+    : baseColumns
+
+  const TAB_LABELS: Record<TabView, string> = {
+    all: 'Semua',
+    notes: 'Notes',
+    blog: 'Blog',
+  }
 
   return (
     <div>
       <div className={styles.pageHeader}>
         <div>
-          <h2 className={styles.pageTitle}>Semua Catatan</h2>
+          <h2 className={styles.pageTitle}>{TAB_LABELS[tab]}</h2>
           {notesState.status === 'ok' && (
             <p className={styles.pageSubtitle}>{notes.length} catatan</p>
           )}
@@ -138,6 +171,18 @@ export function NoteList() {
         <Button variant="primary" size="sm" onClick={() => navigate('/app/ardnotes/new')}>
           + Tulis Baru
         </Button>
+      </div>
+
+      <div className={styles.tabs}>
+        {(['all', 'notes', 'blog'] as TabView[]).map(t => (
+          <button
+            key={t}
+            className={`${styles.tab}${tab === t ? ` ${styles.active}` : ''}`}
+            onClick={() => switchTab(t)}
+          >
+            {TAB_LABELS[t]}
+          </button>
+        ))}
       </div>
 
       <div className={styles.filterBar}>
@@ -151,9 +196,13 @@ export function NoteList() {
             onChange={e => handleSearchChange(e.target.value)}
           />
         </div>
-        <Select options={ENTRY_TYPE_OPTIONS} value={entryType} onChange={e => setEntryType(e.target.value)} />
+        {tab !== 'blog' && (
+          <Select options={ENTRY_TYPE_OPTIONS} value={entryType} onChange={e => setEntryType(e.target.value)} />
+        )}
         <Select options={STATUS_OPTIONS} value={status} onChange={e => setStatus(e.target.value)} />
-        <Select options={VISIBILITY_OPTIONS} value={visibility} onChange={e => setVisibility(e.target.value)} />
+        {tab === 'blog' && (
+          <Select options={VISIBILITY_OPTIONS} value={visibility} onChange={e => setVisibility(e.target.value)} />
+        )}
         {hasFilters && (
           <Button variant="ghost" size="sm" onClick={clearFilters}>Hapus filter</Button>
         )}

@@ -128,6 +128,14 @@ export function ImportPage() {
               {file ? file.name : 'Klik atau drag CSV/Excel ke sini'}
             </p>
             <p className={styles.dropHint}>Format: CSV BCA, Mandiri, atau OCBC</p>
+            <a
+              href="/finance-import-sample.csv"
+              download="finance-import-sample.csv"
+              onClick={e => e.stopPropagation()}
+              style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-primary)', marginTop: 'var(--space-2)', textDecoration: 'underline', display: 'inline-block' }}
+            >
+              Unduh contoh file CSV
+            </a>
           </div>
           <input
             ref={fileRef}

@@ -62,6 +62,8 @@ def list_tasks(
     status: str | None = Query(default=None),
     quadrant: str | None = Query(default=None),
     timebox_date: str | None = Query(default=None),
+    date_from: str | None = Query(default=None),
+    date_to: str | None = Query(default=None),
     _auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ):
@@ -76,6 +78,10 @@ def list_tasks(
         q = q.where(Task.quadrant == quadrant)
     if timebox_date:
         q = q.where(Task.timebox_date == timebox_date)
+    if date_from:
+        q = q.where(Task.timebox_date >= date_from)
+    if date_to:
+        q = q.where(Task.timebox_date <= date_to)
     tasks = db.scalars(q).all()
     result = []
     for t in tasks:
@@ -104,6 +110,8 @@ def list_activities(
     category_id: int | None = Query(default=None),
     quadrant: str | None = Query(default=None),
     timebox_date: str | None = Query(default=None),
+    date_from: str | None = Query(default=None),
+    date_to: str | None = Query(default=None),
     _auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ):
@@ -118,6 +126,10 @@ def list_activities(
         q = q.where(Activity.quadrant == quadrant)
     if timebox_date:
         q = q.where(Activity.timebox_date == timebox_date)
+    if date_from:
+        q = q.where(Activity.timebox_date >= date_from)
+    if date_to:
+        q = q.where(Activity.timebox_date <= date_to)
     return {"activities": [serialize_activity(a) for a in db.scalars(q).all()]}
 
 

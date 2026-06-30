@@ -16,6 +16,7 @@ import {
   TaskStatusBadge, QuadrantBadge, fmtMinutes,
   TASK_STATUS_OPTIONS, QUADRANT_OPTIONS, ACTIVITY_TYPE_LABELS,
 } from '../../domainUtils'
+import { dateRangeForScope, isValidCustomRange, type DateScope } from '../../dateUtils'
 import { ActivityForm } from './ActivityForm'
 import { useModule, moduleBasePath } from '../ModuleContext'
 import styles from '../workspace.module.css'
@@ -23,6 +24,14 @@ import styles from '../workspace.module.css'
 const ACTIVITY_TYPE_OPTIONS = [
   { value: '', label: 'Semua tipe' },
   ...Object.entries(ACTIVITY_TYPE_LABELS).map(([value, label]) => ({ value, label })),
+]
+
+const DATE_SCOPE_OPTIONS = [
+  { value: '', label: 'Semua tanggal' },
+  { value: 'today', label: 'Hari Ini' },
+  { value: 'week', label: 'Minggu Ini' },
+  { value: 'month', label: 'Bulan Ini' },
+  { value: 'custom', label: 'Rentang Kustom' },
 ]
 
 export function ActivityList() {
@@ -33,15 +42,32 @@ export function ActivityList() {
   const [statusFilter, setStatusFilter] = useState('')
   const [quadrantFilter, setQuadrantFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
+  const [dateScope, setDateScope] = useState('')
+  const [customFrom, setCustomFrom] = useState('')
+  const [customTo, setCustomTo] = useState('')
+  const [customError, setCustomError] = useState('')
   const [addOpen, setAddOpen] = useState(false)
+
+  function getDateParams(): { date_from?: string; date_to?: string } {
+    if (!dateScope) return {}
+    if (dateScope === 'custom') {
+      if (isValidCustomRange(customFrom, customTo)) return { date_from: customFrom, date_to: customTo }
+      return {}
+    }
+    const { from, to } = dateRangeForScope(dateScope as Exclude<DateScope, 'all'>)
+    return { date_from: from, date_to: to }
+  }
+
+  const dateParams = getDateParams()
 
   const [activitiesState, reload] = useApiData(
     (sig) => activitiesApi.list({
       module,
       status: statusFilter || undefined,
       quadrant: quadrantFilter || undefined,
+      ...dateParams,
     }, sig),
-    [rev, statusFilter, quadrantFilter, module],
+    [rev, statusFilter, quadrantFilter, dateScope, customFrom, customTo, module],
   )
 
   const allActivities = activitiesState.status === 'ok' ? activitiesState.data.activities : []
@@ -49,12 +75,26 @@ export function ActivityList() {
     ? allActivities.filter(a => a.activity_type === typeFilter)
     : allActivities
 
-  const hasFilters = !!(statusFilter || quadrantFilter || typeFilter)
+  const hasFilters = !!(statusFilter || quadrantFilter || typeFilter || dateScope)
 
   function clearFilters() {
     setStatusFilter('')
     setQuadrantFilter('')
     setTypeFilter('')
+    setDateScope('')
+    setCustomFrom('')
+    setCustomTo('')
+    setCustomError('')
+  }
+
+  function handleCustomFrom(v: string) {
+    setCustomFrom(v)
+    setCustomError(v && customTo && v > customTo ? 'Tanggal mulai harus sebelum tanggal akhir' : '')
+  }
+
+  function handleCustomTo(v: string) {
+    setCustomTo(v)
+    setCustomError(customFrom && v && customFrom > v ? 'Tanggal mulai harus sebelum tanggal akhir' : '')
   }
 
   function onMutate(msg: string) {
@@ -140,6 +180,33 @@ export function ActivityList() {
           value={quadrantFilter}
           onChange={e => setQuadrantFilter(e.target.value)}
         />
+        <Select
+          options={DATE_SCOPE_OPTIONS}
+          value={dateScope}
+          onChange={e => { setDateScope(e.target.value); setCustomError('') }}
+        />
+        {dateScope === 'custom' && (
+          <>
+            <input
+              type="date"
+              className={styles.dateInput}
+              value={customFrom}
+              onChange={e => handleCustomFrom(e.target.value)}
+              aria-label="Dari tanggal"
+            />
+            <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>—</span>
+            <input
+              type="date"
+              className={styles.dateInput}
+              value={customTo}
+              onChange={e => handleCustomTo(e.target.value)}
+              aria-label="Sampai tanggal"
+            />
+            {customError && (
+              <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-danger)' }}>{customError}</span>
+            )}
+          </>
+        )}
         {hasFilters && (
           <Button variant="ghost" size="sm" onClick={clearFilters}>Hapus filter</Button>
         )}
