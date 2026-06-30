@@ -37,6 +37,9 @@ scratch/
 source/data/uploads/*
 !source/data/uploads/.gitkeep
 
+# Legacy finance workbook — owner source data, not committed
+/DB_FinanceAlindra.xlsx
+
 # Frontend build artifacts
 web/node_modules/
 web/dist/

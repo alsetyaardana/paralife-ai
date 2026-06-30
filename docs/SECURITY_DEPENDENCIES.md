@@ -50,7 +50,7 @@ This is required because CVE-2007-4559 is primarily mitigated by safe applicatio
 
 ## 4. Verification Performed
 
-Performed on 2026-06-29:
+### 2026-06-29 (original)
 
 | Check | Result |
 |---|---|
@@ -66,6 +66,32 @@ Performed on 2026-06-29:
 | Container `python --version` | Not verified; must report Python `3.13.14` |
 | Container `pyexpat.EXPAT_VERSION` | Not verified; must report Expat `>= 2.8.0` |
 | Container `cryptography.__version__` | Not verified; must report `>= 46.0.7` |
+
+### 2026-06-30 — Local dev migrated to Python 3.14 (Owner-initiated CVE mitigation)
+
+Owner upgraded local development runtime from Python 3.10/3.12 to Python 3.14 due to CVE concerns in older Python versions.
+
+| Check | Result |
+|---|---|
+| Local dev Python runtime | `3.14.6` (`pythoncore-3.14-64`) |
+| Requirements install on Python 3.14 | Passed; all packages installed without errors |
+| Backend startup | Passed; uvicorn starts and `/health` returns `{"status":"ok"}` |
+| Test suite on Python 3.14 | Passed; `18 passed` |
+| Known deprecation warning | `asyncio.iscoroutinefunction` deprecated in Python 3.14, used internally by FastAPI 0.115.12; emits 122 `DeprecationWarning` entries on test run. **No runtime failure.** Slated for removal in Python 3.16 — requires FastAPI upgrade before Python 3.16. |
+
+**Local dev start commands (Windows, Python 3.14):**
+
+```powershell
+# Backend
+cd "C:\Users\Admin\Documents\Paralife AI\source"
+C:\Users\Admin\AppData\Local\Python\pythoncore-3.14-64\Scripts\uvicorn.exe app.main:app --host 0.0.0.0 --port 8000
+
+# Frontend (separate terminal)
+cd "C:\Users\Admin\Documents\Paralife Android Worktree\web"
+npm run dev -- --host
+```
+
+Production container target remains `python:3.13.14-slim` (Dockerfile). The local dev Python 3.14 upgrade does not affect the production Dockerfile.
 
 ---
 
