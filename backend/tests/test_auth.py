@@ -6,6 +6,7 @@ def test_health_endpoint(client):
 def test_login_success(client, test_user):
     response = client.post("/login", data={"username": "testuser", "password": "password123"}, follow_redirects=False)
     assert response.status_code == 303
+    assert response.headers["location"] == "/app"
     assert "paralife_ai_session" in response.cookies
 
 def test_login_wrong_password(client, test_user):
@@ -25,8 +26,13 @@ def test_logout(auth_client):
     # Cookie is deleted
     assert response.cookies.get("paralife_ai_session") in ("", None) or not response.cookies
 
-def test_protected_redirect(client):
+def test_root_redirects_to_spa(client):
     response = client.get("/", follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/app"
+
+def test_spa_redirects_to_login_when_unauthenticated(client):
+    response = client.get("/app", follow_redirects=False)
     assert response.status_code == 303
     assert response.headers["location"] == "/login"
 

@@ -118,7 +118,7 @@ def health(db: Session = Depends(get_db)):
 @app.get("/login", response_class=HTMLResponse)
 def login_page(request: Request, db: Session = Depends(get_db)):
     if current_auth_or_none(request, db):
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse("/app", status_code=303)
     return templates.TemplateResponse(request, "login.html", {"app_name": settings.app_name, "error": None})
 
 
@@ -148,7 +148,7 @@ def login_submit(
             status_code=401,
         )
     token, _session = create_session(db, user, request)
-    response = RedirectResponse("/", status_code=303)
+    response = RedirectResponse("/app", status_code=303)
     response.set_cookie(
         settings.cookie_name,
         token,
@@ -170,15 +170,9 @@ def logout(request: Request, db: Session = Depends(get_db)):
 
 
 @app.get("/", response_class=HTMLResponse)
-def dashboard(request: Request, db: Session = Depends(get_db)):
-    auth = current_auth_or_none(request, db)
-    if not auth:
-        return RedirectResponse("/login", status_code=303)
-    return templates.TemplateResponse(
-        request,
-        "dashboard.html",
-        {"app_name": settings.app_name, "username": auth.user.username},
-    )
+def dashboard():
+    # Legacy Jinja dashboard is retired; keep templates/static assets for temporary login and public notes compatibility.
+    return RedirectResponse("/app", status_code=303)
 
 
 @app.get("/api/bootstrap")

@@ -131,4 +131,4 @@ def test_bootstrap_and_web_auth_still_work(auth_client, client, test_user):
         follow_redirects=False,
     )
     assert login.status_code == 303
-    assert login.headers["location"] == "/"
+    assert login.headers["location"] == "/app"

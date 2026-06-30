@@ -4,6 +4,15 @@
 
 ---
 
+## [2026-07-01] - Make React SPA Default UI
+
+### Routing
+- Changed `GET /` from the legacy Jinja dashboard to a `303` redirect to `/app`
+- Updated successful legacy login redirects to land on `/app`
+- Retained `/login` and public notes templates for temporary auth/public compatibility
+
+---
+
 ## [2026-06-30] - M21.4: Docker Readiness & Production Preparation
 
 ### Deployment
