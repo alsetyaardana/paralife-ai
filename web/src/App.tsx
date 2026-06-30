@@ -28,7 +28,6 @@ import { ActivityList } from './pages/workspace/activities/ActivityList'
 import { ActivityDetail } from './pages/workspace/activities/ActivityDetail'
 import { MatrixPage } from './pages/workspace/matrix/MatrixPage'
 import { TimeboxPage } from './pages/workspace/timebox/TimeboxPage'
-import { Placeholder } from './pages/Placeholder'
 import { AreasRoutinesLayout } from './pages/areas-routines/AreasRoutinesLayout'
 import { AreasRoutinesOverview } from './pages/areas-routines/AreasRoutinesOverview'
 import { AreaList } from './pages/areas-routines/areas/AreaList'
@@ -38,6 +37,15 @@ import { RoutineDetail } from './pages/areas-routines/routines/RoutineDetail'
 import { PlaybookList } from './pages/areas-routines/playbooks/PlaybookList'
 import { PlaybookDetail } from './pages/areas-routines/playbooks/PlaybookDetail'
 import { SearchPage } from './pages/search/SearchPage'
+import { ArdnotesLayout } from './pages/ardnotes/ArdnotesLayout'
+import { NoteList } from './pages/ardnotes/NoteList'
+import { NoteDetail } from './pages/ardnotes/NoteDetail'
+import { NoteNew } from './pages/ardnotes/NoteNew'
+import { WorkknowledgePage } from './pages/worknowledge/WorkknowledgePage'
+import { WorkAssetDetail } from './pages/worknowledge/WorkAssetDetail'
+import { ToolsPage } from './pages/tools/ToolsPage'
+import { SettingsPage } from './pages/settings/SettingsPage'
+import { BackupPage } from './pages/backup/BackupPage'
 import styles from './App.module.css'
 
 function AuthGate({ children }: { children: React.ReactNode }) {
@@ -118,7 +126,12 @@ export function App() {
                     <Route path="reports" element={<ReportsPlaceholder />} />
                   </Route>
 
-                  <Route path="ardnotes"       element={<Placeholder title="Ardnotes" />} />
+                  {/* Ardnotes */}
+                  <Route path="ardnotes" element={<ArdnotesLayout />}>
+                    <Route index element={<NoteList />} />
+                    <Route path="new" element={<NoteNew />} />
+                    <Route path=":noteId" element={<NoteDetail />} />
+                  </Route>
 
                   {/* Areas & Routines — nested under AreasRoutinesLayout */}
                   <Route path="areas-routines" element={<AreasRoutinesLayout />}>
@@ -131,9 +144,13 @@ export function App() {
                     <Route path="playbooks/:id" element={<PlaybookDetail />} />
                   </Route>
                   <Route path="search"          element={<SearchPage />} />
-                  <Route path="worknowledge"   element={<Placeholder title="Worknowledge" />} />
-                  <Route path="tools"          element={<Placeholder title="Tools" />} />
-                  <Route path="settings"       element={<Placeholder title="Settings" />} />
+                  {/* Worknowledge */}
+                  <Route path="worknowledge" element={<WorkknowledgePage />} />
+                  <Route path="worknowledge/:assetId" element={<WorkAssetDetail />} />
+
+                  <Route path="tools"    element={<ToolsPage />} />
+                  <Route path="settings" element={<SettingsPage />} />
+                  <Route path="backup"   element={<BackupPage />} />
                 </Route>
                 <Route path="*" element={<Navigate to="/app" replace />} />
               </Routes>

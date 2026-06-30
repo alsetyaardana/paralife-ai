@@ -113,6 +113,38 @@ def validate_work_asset_payload(payload: WorkAssetIn, db: Session) -> None:
         raise HTTPException(400, "Project terkait tidak ditemukan")
 
 
+@router.get("/api/work-assets")
+def list_work_assets(
+    asset_type: str | None = None,
+    status: str | None = None,
+    related_module: str | None = None,
+    q: str | None = None,
+    _auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    query = select(WorkAsset)
+    if asset_type:
+        query = query.where(WorkAsset.asset_type == asset_type)
+    if status:
+        query = query.where(WorkAsset.status == status)
+    if related_module:
+        query = query.where(WorkAsset.related_module == related_module)
+    if q:
+        like = f"%{q}%"
+        query = query.where(WorkAsset.title.ilike(like) | WorkAsset.description.ilike(like) | WorkAsset.tags.ilike(like))
+    query = query.order_by(WorkAsset.created_at.desc())
+    items = db.scalars(query).all()
+    return {"work_assets": [serialize_work_asset(item) for item in items]}
+
+
+@router.get("/api/work-assets/{item_id}")
+def get_work_asset(item_id: int, _auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    item = db.get(WorkAsset, item_id)
+    if not item:
+        raise HTTPException(404, "Asset tidak ditemukan")
+    return serialize_work_asset(item)
+
+
 @router.post("/api/work-assets")
 async def create_work_asset(
     title: str = Form(...),

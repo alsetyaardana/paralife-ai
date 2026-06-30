@@ -131,6 +131,42 @@ async def publish_images_to_n8n(client: httpx.AsyncClient, webhook_url: str, slu
     return uploaded_urls, filenames
 
 
+@router.get("/api/notes")
+def list_notes(
+    entry_type: str | None = None,
+    status: str | None = None,
+    visibility: str | None = None,
+    category_id: int | None = None,
+    q: str | None = None,
+    _auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    query = select(Note)
+    if entry_type:
+        query = query.where(Note.entry_type == entry_type)
+    if status:
+        query = query.where(Note.status == status)
+    if visibility:
+        query = query.where(Note.visibility == visibility)
+    if category_id is not None:
+        query = query.where(Note.category_id == category_id)
+    if q:
+        like = f"%{q}%"
+        query = query.where(Note.title.ilike(like) | Note.content.ilike(like) | Note.keywords.ilike(like))
+    query = query.order_by(Note.note_date.desc(), Note.created_at.desc())
+    items = db.scalars(query).all()
+    return {"notes": [serialize_note(item) for item in items]}
+
+
+@router.get("/api/notes/{item_id}")
+def get_note(item_id: int, request: Request, _auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    item = db.get(Note, item_id)
+    if not item:
+        raise HTTPException(404, "Note tidak ditemukan")
+    base_url = str(request.base_url).rstrip("/")
+    return {**serialize_note(item), "attachments": note_attachment_payloads(db, item.id, base_url)}
+
+
 @router.post("/api/note-categories")
 def create_note_category(payload: NoteCategoryIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
     item = NoteCategory(**payload.model_dump())
