@@ -2,7 +2,7 @@
 
 Last updated: 2026-06-30
 Branch: feature/web-redesign-prep
-Status: **React 18 + Vite 5 + TypeScript — Finance module complete (M17) — Legacy import complete (M18)**
+Status: **React 18 + Vite 5 + TypeScript — Finance complete (M17/M18) — Core domain pages complete (M19)**
 
 ---
 
@@ -40,21 +40,44 @@ The Web client is a standalone React SPA under `web/`, served by a Vite dev serv
 Entry: `web/src/App.tsx`
 
 ```
-/app                       → Dashboard
-/app/workspace             → Placeholder
-/app/ardspace              → Placeholder
-/app/finance               → FinanceOverview
-/app/finance/accounts      → AccountList
-/app/finance/accounts/:id  → AccountDetail
-/app/finance/transactions  → TransactionList
-/app/finance/transactions/:id → TransactionDetail
-/app/finance/reimbursements → ReimbursementList
-/app/finance/categories    → CategoryList
-/app/finance/import        → ImportPage
-/app/finance/import/history → ImportHistoryList
+/app                           → Dashboard (real command-day data)
+/app/workspace                 → WorkspaceOverview
+/app/workspace/projects        → ProjectList
+/app/workspace/projects/:id    → ProjectDetail
+/app/workspace/tasks           → TaskList
+/app/workspace/tasks/:id       → TaskDetail
+/app/workspace/activities      → ActivityList
+/app/workspace/activities/:id  → ActivityDetail
+/app/workspace/matrix          → MatrixPage (Eisenhower)
+/app/workspace/timebox         → TimeboxPage
+/app/ardspace                  → WorkspaceOverview (module=ardspace)
+/app/ardspace/projects         → ProjectList (module=ardspace)
+/app/ardspace/projects/:id     → ProjectDetail (module=ardspace)
+/app/ardspace/tasks            → TaskList (module=ardspace)
+/app/ardspace/tasks/:id        → TaskDetail (module=ardspace)
+/app/ardspace/activities       → ActivityList (module=ardspace)
+/app/ardspace/activities/:id   → ActivityDetail (module=ardspace)
+/app/ardspace/matrix           → MatrixPage (module=ardspace)
+/app/finance                   → FinanceOverview
+/app/finance/accounts          → AccountList
+/app/finance/accounts/:id      → AccountDetail
+/app/finance/transactions      → TransactionList
+/app/finance/transactions/:id  → TransactionDetail
+/app/finance/reimbursements    → ReimbursementList
+/app/finance/categories        → CategoryList
+/app/finance/import            → ImportPage
+/app/finance/import/history    → ImportHistoryList
 /app/finance/import/history/:id → ImportBatchDetail
-/app/finance/reports       → ReportsPlaceholder
-*                          → redirect to /app
+/app/finance/reports           → ReportsPlaceholder
+/app/areas-routines            → AreasRoutinesOverview
+/app/areas-routines/areas      → AreaList
+/app/areas-routines/areas/:id  → AreaDetail
+/app/areas-routines/routines   → RoutineList
+/app/areas-routines/routines/:id → RoutineDetail
+/app/areas-routines/playbooks  → PlaybookList
+/app/areas-routines/playbooks/:id → PlaybookDetail
+/app/search                    → SearchPage (all entity types)
+*                              → redirect to /app
 ```
 
 ---
@@ -68,6 +91,10 @@ All API clients in `web/src/api/`:
 | `client.ts` | `apiFetch`, `apiGet/Post/Put/Patch/Delete`, `ApiError`, `UnauthorizedError` |
 | `bootstrap.ts` | `fetchBootstrap` |
 | `finance.ts` | `financeAccounts`, `financeTransactions`, `financeCategories`, `financeSummary`, `financeImport` |
+| `workspace.ts` | `projectsApi`, `tasksApi`, `activitiesApi`, `categoriesApi` — full CRUD + list with filters |
+| `ardspace.ts` | `areasApi`, `routinesApi` (incl. complete/uncomplete/logs), `playbooksApi` — full CRUD |
+| `command.ts` | `commandDayApi` (`GET /api/command-day`), `timeboxApi` (`PATCH /api/timeboxes/:type/:id`) |
+| `search.ts` | `searchApi.search(q, opts)` → 7 entity types with route field |
 
 Pagination response shape: `{ items, total, page, page_size, total_pages }`.
 
