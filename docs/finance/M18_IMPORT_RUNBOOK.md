@@ -1,7 +1,14 @@
 # M18 Import Runbook
 
 Branch: feature/web-redesign-prep
-Status: DRAFT — DO NOT EXECUTE UNTIL OWNER DECISIONS RESOLVED
+Status: DRAFT — DO NOT EXECUTE UNTIL JAGO ACCOUNT_ID IS CONFIRMED
+
+Owner decisions locked (Step 2 Revised):
+- Import EXPENSE only (586 rows). INCOME excluded.
+- Target account: JAGO
+- All rows: purpose=personal, status=settled
+- Taxonomy: 12-ID frozen taxonomy (see `expense_taxonomy_v1.json`)
+- No pending reimbursement
 
 This runbook describes the real-import sequence for the legacy finance workbook.
 It must NOT be executed until all conditions in "Pre-import Checklist" are met.
@@ -12,10 +19,9 @@ It must NOT be executed until all conditions in "Pre-import Checklist" are met.
 
 Before executing any step below, confirm ALL of the following:
 
-- [ ] Owner has specified the real target account_id (Paralife Finance account)
-- [ ] Owner has filled in `cashflow-owner-review.csv` with decision per row
-- [ ] `_parse_amount` fix is confirmed on the branch being deployed
-- [ ] Full backend test suite passes (166/166)
+- [ ] Owner has confirmed the real JAGO account_id from the primary database
+- [ ] `_parse_amount` fix is deployed on the branch being used
+- [ ] Full backend test suite passes (176/176)
 - [ ] Primary DB backup exists and is verified
 - [ ] Backend is running from the correct worktree (`feature/web-redesign-prep`)
 - [ ] Finance API is accessible and auth is working
@@ -33,23 +39,17 @@ sha256sum source/data/paralife-ai.db.pre-legacy-import
 
 Record the hash. Do not proceed if the backup fails.
 
-### Step 2 — Create target account (if it does not already exist)
+### Step 2 — Identify JAGO account_id
 
-Via the Finance UI or API, create (or confirm) the account:
-- Name: as decided by owner
-- Type: bank
-- Currency: IDR
-- Opening balance: 0 (or as decided — see discovery doc)
+Via the Finance UI or API, find the existing JAGO account. Record its `account_id`.
+Opening balance is 0 per owner decision. Do not modify the account.
 
-Record the account_id. This will replace the `Legacy Finance — Unassigned` placeholder.
+### Step 3 — Prepare expense-only rows
 
-### Step 3 — Apply CASHFLOW decisions
-
-Update the import adapter to apply per-row decisions from `cashflow-owner-review.csv`:
-- `pending_reimbursement` → purpose=reimbursable, status=pending
-- `already_reimbursed` → purpose=reimbursable, status=settled
-- `personal_expense` → purpose=personal, status=settled
-- `exclude` → skip row from import batch
+Use the normalized package from `scratch/finance-import/legacy-finance-normalized.json`:
+- Filter direction = expense (586 rows)
+- All rows: purpose=personal, status=settled, flow_type=REAL
+- Category field = taxonomy_id (stable 12-ID from `expense_taxonomy_v1.json`)
 
 ### Step 4 — Run import preview via API
 

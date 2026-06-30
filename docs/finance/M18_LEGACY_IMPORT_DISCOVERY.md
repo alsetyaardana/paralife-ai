@@ -1,8 +1,8 @@
 # M18 — Legacy Finance Import Discovery & Mapping
 
-Date: 2026-06-30 (Step 1) / 2026-06-30 (Step 2)
+Date: 2026-06-30 (Step 1) / 2026-06-30 (Step 2) / 2026-06-30 (Step 2 Revised)
 Branch: feature/web-redesign-prep
-Status: RECONCILIATION VERIFIED — CASHFLOW OWNER REVIEW PENDING — REAL IMPORT NOT YET PERFORMED
+Status: RECONCILIATION VERIFIED — REAL IMPORT NOT YET PERFORMED
 
 ---
 
@@ -341,10 +341,68 @@ Owner decision options: `pending_reimbursement` / `already_reimbursed` / `person
 1. **Account assignment** — Which Paralife Finance account should all 615 legacy rows be imported into? Dry run used `Legacy Finance — Unassigned` as placeholder. Real import needs an actual account_id.
 2. **6 CASHFLOW rows** — Fill in `cashflow-owner-review.csv` with decision per row.
 
-## 12. Next Recommended Action
+## 12. Step 2 Revised — Final Owner Decisions Applied (2026-06-30)
 
-1. Owner fills in `cashflow-owner-review.csv` decision column for 6 rows
-2. Owner specifies the real target account_id
-3. Proceed to M18 Step 3 (real import) after both decisions are confirmed
+### Owner Decisions
 
-**Do not perform real import until all pending owner decisions are resolved.**
+| Decision | Value |
+|---|---|
+| Import direction | EXPENSE only |
+| INCOME rows | Excluded (29 rows, Rp 16,831,000) |
+| Target account | JAGO |
+| Opening balance | 0 |
+| All retained rows purpose | personal |
+| All retained rows status | settled |
+| REAL / OldData / CASHFLOW | All treated as personal/settled |
+| Pending reimbursement | None |
+| Outstanding reimbursement | Rp 0 |
+| Category system | 12-ID frozen taxonomy (see `expense_taxonomy_v1.json`) |
+
+### Expense-Only Dry Run Results
+
+| Metric | Value |
+|---|---|
+| Source rows | 615 |
+| Excluded (INCOME) | 29 rows — Rp 16,831,000 |
+| Retained (EXPENSE) | 586 rows — Rp 42,294,700 |
+| Inserted (Run 1) | 586 |
+| Skipped (Run 1) | 0 |
+| Errors | 0 |
+| Duplicate re-import (Run 2) inserted | **0** |
+| Duplicate re-import (Run 2) skipped | **586** |
+| Pending rows | **0** |
+| Reimbursable rows | **0** |
+| Outstanding reimbursement | **Rp 0** |
+| EXPENSE diff | **Rp 0** |
+
+### Taxonomy Breakdown (Expense Rows Only)
+
+| Taxonomy ID | Raw categories | Rows | Amount |
+|---|---|---|---|
+| food_dining | FOOD, Food | 369 | Rp 10,999,500 |
+| shopping_personal | SHOPPING, Shopping, LIFESTYLE, Electronics | 81 | Rp 11,786,700 |
+| family_gifts_social | SOCIAL, Gift/Donation | 21 | Rp 9,794,000 |
+| transport | TRANSPORT, Transport | 67 | Rp 3,335,000 |
+| others | OTHERS, Other | 16 | Rp 3,048,000 |
+| bills_utilities | BILLS, Utilities | 28 | Rp 2,900,000 |
+| travel_events | Entertainment, Leisure | 3 | Rp 356,500 |
+| health_wellness | Personal Care | 1 | Rp 75,000 |
+| housing | — | 0 | Rp 0 |
+| education_growth | — | 0 | Rp 0 |
+| work_business | — | 0 | Rp 0 |
+| financial_fees | — | 0 | Rp 0 |
+| **Total** | | **586** | **Rp 42,294,700** |
+
+### Primary Database Safety (Step 2 Revised)
+
+Hash before and after Step 2 Revised run: `63dd9ba08a7407a0...` — **unchanged**.
+
+### Pending Owner Decisions
+
+1. **Real target account_id** — Dry run used a disposable `JAGO` placeholder. Real import needs the actual `JAGO` account_id from the primary database.
+
+### Next Step
+
+Owner provides the real JAGO account_id. Then proceed to M18 Step 3 (real import) using `docs/finance/M18_IMPORT_RUNBOOK.md`.
+
+**Do not perform real import until account_id is confirmed.**

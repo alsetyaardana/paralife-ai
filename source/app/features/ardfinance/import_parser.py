@@ -7,16 +7,21 @@ from typing import Any
 
 
 # ---------------------------------------------------------------------------
-# Category normalization map (M18 finalized)
+# Category normalization — M18 Step 2 Revised
+#
+# Two layers:
+#   1. normalize_category()       → canonical label (backward compat, human-readable)
+#   2. normalize_to_taxonomy_id() → stable 12-ID taxonomy (machine-readable, V3 contract)
 # ---------------------------------------------------------------------------
 
+# Raw value (lowercased) → canonical label
 _CATEGORY_MAP: dict[str, str] = {
     "food":          "Food",
     "transport":     "Transport",
     "lifestyle":     "Lifestyle",
     "shopping":      "Shopping",
     "bills":         "Bills",
-    "utilities":     "Bills",        # same semantic as Bills
+    "utilities":     "Bills",
     "social":        "Social",
     "others":        "Others",
     "other":         "Others",
@@ -28,12 +33,47 @@ _CATEGORY_MAP: dict[str, str] = {
     "electronics":   "Electronics",
 }
 
+# Raw value (lowercased) → stable taxonomy ID (frozen, machine-readable)
+# 12 IDs: housing | bills_utilities | food_dining | transport |
+#          shopping_personal | health_wellness | education_growth |
+#          family_gifts_social | travel_events | work_business |
+#          financial_fees | others
+_TAXONOMY_MAP: dict[str, str] = {
+    "food":          "food_dining",
+    "food & dining": "food_dining",
+    "transport":     "transport",
+    "lifestyle":     "shopping_personal",   # personal lifestyle spend → shopping/personal
+    "shopping":      "shopping_personal",
+    "electronics":   "shopping_personal",   # consumer goods → shopping/personal
+    "personal care": "health_wellness",
+    "bills":         "bills_utilities",
+    "utilities":     "bills_utilities",
+    "social":        "family_gifts_social",
+    "gift/donation": "family_gifts_social",
+    "entertainment": "travel_events",
+    "leisure":       "travel_events",
+    "others":        "others",
+    "other":         "others",
+    "reimbursement": "others",              # income-only in data; catch-all if appears in expense
+    "housing":       "housing",
+}
+
 
 def normalize_category(raw: str | None) -> str | None:
-    """Return canonical category name or None if unknown."""
+    """Return canonical category label or None if unknown."""
     if raw is None:
         return None
     return _CATEGORY_MAP.get(raw.strip().lower())
+
+
+def normalize_to_taxonomy_id(raw: str | None) -> str:
+    """Return frozen taxonomy ID for a raw category string.
+
+    Always returns a non-null string — unmapped values fall back to 'others'.
+    """
+    if raw is None:
+        return "others"
+    return _TAXONOMY_MAP.get(raw.strip().lower(), "others")
 
 
 def _is_valid_external_id(v: str | None) -> bool:

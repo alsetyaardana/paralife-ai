@@ -1,0 +1,142 @@
+{
+  "_meta": {
+    "version": "v1",
+    "contract": "V3",
+    "purpose": "Frozen 12-ID expense taxonomy for Paralife Finance. Used by legacy import, future Gmail→n8n→AI classification pipeline, and Finance UI category list.",
+    "stability": "IDs are frozen. Labels may be updated for display. Never add or remove IDs without a versioned migration.",
+    "direction": "expense-only"
+  },
+  "taxonomy": [
+    {
+      "id": "housing",
+      "label": "Housing",
+      "description": "Rent, mortgage, home maintenance, utilities tied to the dwelling.",
+      "aliases": ["housing", "rent", "kost", "kontrakan", "sewa", "maintenance rumah"],
+      "legacy_raw_categories": [],
+      "legacy_row_count": 0,
+      "notes": "No legacy data maps here. Present for completeness and future use."
+    },
+    {
+      "id": "bills_utilities",
+      "label": "Bills & Utilities",
+      "description": "Recurring bills: electricity, water, internet, phone, subscriptions.",
+      "aliases": ["bills", "utilities", "bills & utilities", "tagihan", "listrik", "air", "internet", "langganan"],
+      "legacy_raw_categories": ["BILLS", "Utilities"],
+      "legacy_row_count": 28,
+      "notes": "Utilities merged into Bills per M18 Step 1 owner decision."
+    },
+    {
+      "id": "food_dining",
+      "label": "Food & Dining",
+      "description": "All food and beverage expenses: groceries, restaurants, coffee, takeaway.",
+      "aliases": ["food", "food & dining", "makan", "minum", "groceries", "belanja makanan", "kafe", "restoran"],
+      "legacy_raw_categories": ["FOOD", "Food"],
+      "legacy_row_count": 384,
+      "notes": "Largest single expense category in legacy data."
+    },
+    {
+      "id": "transport",
+      "label": "Transport",
+      "description": "All transportation: ride-hail, fuel, public transit, parking.",
+      "aliases": ["transport", "transportation", "transportasi", "grab", "gojek", "bensin", "ojek", "toll", "parkir"],
+      "legacy_raw_categories": ["TRANSPORT", "Transport"],
+      "legacy_row_count": 67,
+      "notes": null
+    },
+    {
+      "id": "shopping_personal",
+      "label": "Shopping & Personal",
+      "description": "Retail shopping, lifestyle purchases, electronics, personal items.",
+      "aliases": ["shopping", "shopping & personal", "lifestyle", "electronics", "belanja", "elektronik", "pakaian", "aksesoris"],
+      "legacy_raw_categories": ["SHOPPING", "Shopping", "LIFESTYLE", "Electronics"],
+      "legacy_row_count": 81,
+      "notes": "LIFESTYLE (51 rows) mapped here — covers personal lifestyle/retail spend, not health."
+    },
+    {
+      "id": "health_wellness",
+      "label": "Health & Wellness",
+      "description": "Medical, pharmacy, gym, grooming, personal care.",
+      "aliases": ["health", "wellness", "health & wellness", "personal care", "kesehatan", "apotek", "dokter", "gym", "perawatan"],
+      "legacy_raw_categories": ["Personal Care"],
+      "legacy_row_count": 1,
+      "notes": null
+    },
+    {
+      "id": "education_growth",
+      "label": "Education & Growth",
+      "description": "Courses, books, training, professional development.",
+      "aliases": ["education", "growth", "education & growth", "pendidikan", "kursus", "buku", "pelatihan"],
+      "legacy_raw_categories": [],
+      "legacy_row_count": 0,
+      "notes": "No legacy data. Present for future use."
+    },
+    {
+      "id": "family_gifts_social",
+      "label": "Family, Gifts & Social",
+      "description": "Social activities, gifts, donations, family spending.",
+      "aliases": ["social", "gift", "donation", "family", "gifts & social", "family, gifts & social", "keluarga", "hadiah", "donasi", "sosial"],
+      "legacy_raw_categories": ["SOCIAL", "Gift/Donation"],
+      "legacy_row_count": 21,
+      "notes": "Lebaran and other special-event social spending classifies here. Event context is a tag, not a new category."
+    },
+    {
+      "id": "travel_events",
+      "label": "Travel & Events",
+      "description": "Travel, tourism, events, entertainment, leisure activities.",
+      "aliases": ["travel", "events", "travel & events", "entertainment", "leisure", "wisata", "liburan", "konser", "acara"],
+      "legacy_raw_categories": ["Entertainment", "Leisure"],
+      "legacy_row_count": 4,
+      "notes": "Leisure (2 rows) was income-direction in legacy data; included in taxonomy for forward compatibility."
+    },
+    {
+      "id": "work_business",
+      "label": "Work & Business",
+      "description": "Business expenses, office supplies, client entertainment, professional tools.",
+      "aliases": ["work", "business", "work & business", "bisnis", "kantor", "alat kerja", "klien"],
+      "legacy_raw_categories": [],
+      "legacy_row_count": 0,
+      "notes": "No legacy data. Present for future use."
+    },
+    {
+      "id": "financial_fees",
+      "label": "Financial & Fees",
+      "description": "Bank fees, transfer fees, admin charges, taxes.",
+      "aliases": ["financial", "fees", "financial & fees", "biaya admin", "biaya transfer", "pajak", "fee"],
+      "legacy_raw_categories": [],
+      "legacy_row_count": 0,
+      "notes": "No legacy data. Present for future use."
+    },
+    {
+      "id": "others",
+      "label": "Others",
+      "description": "Catch-all for unclassified or ambiguous expenses. Review regularly.",
+      "aliases": ["others", "other", "lain-lain", "miscellaneous", "lainnya"],
+      "legacy_raw_categories": ["OTHERS", "Other"],
+      "legacy_row_count": 16,
+      "notes": "Expense-direction OTHERS only. Income-direction 'Other' rows are excluded from import."
+    }
+  ],
+  "v3_classification_contract": {
+    "description": "Schema for Gmail→n8n→AI classification pipeline.",
+    "input": {
+      "description": "Transaction description text (from email body or manual entry)",
+      "amount": "Integer IDR amount",
+      "date": "ISO 8601 date string",
+      "direction": "Always 'expense' for personal finance classification"
+    },
+    "output": {
+      "taxonomy_id": "One of the 12 stable IDs above",
+      "confidence": "Float 0.0–1.0",
+      "fallback": "others"
+    },
+    "rules": [
+      "Always return exactly one taxonomy_id from the 12 stable IDs.",
+      "Never create a new category ID — map to 'others' if uncertain.",
+      "Special events (Lebaran, birthdays, holidays) map to the appropriate spend category (food_dining, family_gifts_social, travel_events) not to a new event category.",
+      "Event context should be added as a tag, not a category.",
+      "Reimbursable expenses are classified by their spend type, not by reimbursability.",
+      "Confidence < 0.6 should trigger human review queue."
+    ],
+    "prompt_hint": "You are classifying an Indonesian personal finance expense. Choose exactly one of these 12 taxonomy IDs based on the transaction description and amount. Respond with the taxonomy_id only."
+  }
+}

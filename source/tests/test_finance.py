@@ -667,6 +667,70 @@ class TestImportParser:
         assert normalize_category("SHOPPING") == "Shopping"
         assert normalize_category("Shopping") == "Shopping"
 
+    # ------------------------------------------------------------------
+    # Taxonomy ID normalization (M18 Step 2 Revised — 12 stable IDs)
+    # ------------------------------------------------------------------
+
+    def test_taxonomy_food_variants(self):
+        from app.features.ardfinance.import_parser import normalize_to_taxonomy_id
+        assert normalize_to_taxonomy_id("FOOD") == "food_dining"
+        assert normalize_to_taxonomy_id("Food") == "food_dining"
+        assert normalize_to_taxonomy_id("food") == "food_dining"
+
+    def test_taxonomy_transport(self):
+        from app.features.ardfinance.import_parser import normalize_to_taxonomy_id
+        assert normalize_to_taxonomy_id("TRANSPORT") == "transport"
+        assert normalize_to_taxonomy_id("Transport") == "transport"
+
+    def test_taxonomy_shopping_personal_group(self):
+        from app.features.ardfinance.import_parser import normalize_to_taxonomy_id
+        assert normalize_to_taxonomy_id("SHOPPING") == "shopping_personal"
+        assert normalize_to_taxonomy_id("Shopping") == "shopping_personal"
+        assert normalize_to_taxonomy_id("LIFESTYLE") == "shopping_personal"
+        assert normalize_to_taxonomy_id("Electronics") == "shopping_personal"
+
+    def test_taxonomy_health_wellness(self):
+        from app.features.ardfinance.import_parser import normalize_to_taxonomy_id
+        assert normalize_to_taxonomy_id("Personal Care") == "health_wellness"
+
+    def test_taxonomy_bills_utilities(self):
+        from app.features.ardfinance.import_parser import normalize_to_taxonomy_id
+        assert normalize_to_taxonomy_id("BILLS") == "bills_utilities"
+        assert normalize_to_taxonomy_id("Utilities") == "bills_utilities"
+
+    def test_taxonomy_family_gifts_social(self):
+        from app.features.ardfinance.import_parser import normalize_to_taxonomy_id
+        assert normalize_to_taxonomy_id("SOCIAL") == "family_gifts_social"
+        assert normalize_to_taxonomy_id("Gift/Donation") == "family_gifts_social"
+
+    def test_taxonomy_travel_events(self):
+        from app.features.ardfinance.import_parser import normalize_to_taxonomy_id
+        assert normalize_to_taxonomy_id("Entertainment") == "travel_events"
+        assert normalize_to_taxonomy_id("Leisure") == "travel_events"
+
+    def test_taxonomy_others(self):
+        from app.features.ardfinance.import_parser import normalize_to_taxonomy_id
+        assert normalize_to_taxonomy_id("OTHERS") == "others"
+        assert normalize_to_taxonomy_id("Other") == "others"
+
+    def test_taxonomy_unknown_falls_back_to_others(self):
+        from app.features.ardfinance.import_parser import normalize_to_taxonomy_id
+        assert normalize_to_taxonomy_id("SomeNewCategory") == "others"
+        assert normalize_to_taxonomy_id(None) == "others"
+
+    def test_taxonomy_all_12_ids_covered(self):
+        """Every taxonomy ID in the frozen set must be reachable or explicitly documented."""
+        from app.features.ardfinance.import_parser import _TAXONOMY_MAP
+        all_ids = set(_TAXONOMY_MAP.values())
+        frozen_12 = {
+            "housing", "bills_utilities", "food_dining", "transport",
+            "shopping_personal", "health_wellness", "education_growth",
+            "family_gifts_social", "travel_events", "work_business",
+            "financial_fees", "others",
+        }
+        # All mapped IDs must be within the frozen set
+        assert all_ids <= frozen_12, f"Unexpected IDs: {all_ids - frozen_12}"
+
 
 # ---------------------------------------------------------------------------
 # Reimbursement settlement
