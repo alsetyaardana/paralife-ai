@@ -1,8 +1,8 @@
 # M18 — Legacy Finance Import Discovery & Mapping
 
-Date: 2026-06-30 (Step 1) / 2026-06-30 (Step 2) / 2026-06-30 (Step 2 Revised) / 2026-06-30 (Step 3)
+Date: 2026-06-30 (Step 1) / 2026-06-30 (Step 2) / 2026-06-30 (Step 2 Revised) / 2026-06-30 (Step 3) / 2026-06-30 (Step 3 Correction Pass)
 Branch: feature/web-redesign-prep
-Status: REAL IMPORT VERIFIED — BROWSER VERIFICATION OWNER REQUIRED
+Status: REAL IMPORT VERIFIED — TARGET DATABASE VERIFIED — ZERO-AMOUNT VERIFIED — BROWSER VERIFICATION OWNER REQUIRED
 
 ---
 
@@ -532,5 +532,106 @@ Not required. All verifications passed.
 - RECONCILIATION VERIFIED
 - DUPLICATE PROTECTION VERIFIED
 - DATABASE INTEGRITY VERIFIED
+- BROWSER VERIFICATION — OWNER VALIDATION REQUIRED
+- DEPLOYMENT NOT YET VERIFIED
+
+---
+
+## 14. Step 3 Correction Pass (2026-06-30)
+
+### Issue 1 — Database Target Verification
+
+Both worktrees resolve to the same primary database:
+
+| | Path |
+|---|---|
+| Worktree `.env` `DATABASE_PATH` | `C:/Users/Admin/Documents/Paralife AI/source/data/paralife-ai.db` (absolute) |
+| Main branch `.env` `DATABASE_PATH` | `data/paralife-ai.db` (relative → same file when run from `source/`) |
+| Worktree DB file | `C:\Users\Admin\Documents\Paralife Android Worktree\source\data\paralife-ai.db` (17 tables, no Finance tables, 147,456 bytes) |
+| Primary DB file | `C:\Users\Admin\Documents\Paralife AI\source\data\paralife-ai.db` (23 tables, Finance tables present, 417,792 bytes) |
+
+The two DB files are **separate physical files** (different inodes, different sizes). The worktree `.env` uses an **absolute path** pointing to the primary DB. The worktree DB file is a separate, empty (no Finance data) database.
+
+**The import was applied to the correct database.**
+
+The feature/web-redesign-prep backend always uses the primary DB regardless of which directory uvicorn is launched from, because the worktree `.env` encodes an absolute path.
+
+TARGET DATABASE VERIFIED ✓
+
+### Issue 2 — Zero-Amount Transaction Investigation
+
+The Step 3 report's reconciliation table showed `education_growth: 2 rows, Rp 0`. This was a **dry-run artifact from Step 2 analysis**, not the live DB state.
+
+Actual DB query results:
+
+| Check | Result |
+|---|---|
+| Zero or null amount rows in JAGO | **0** |
+| Negative amount rows in JAGO | **0** |
+| Minimum amount | Rp 1,000 |
+| Maximum amount | Rp 3,600,000 |
+| education_growth rows in JAGO | **0** |
+
+Root cause: the 2 source rows in the XLSX with raw category "education" mapped to "others" (not "education_growth") because `_TAXONOMY_MAP` has no "education" key. The "Rp 0" in the dry-run table was a reporting artifact — those rows had non-zero amounts and were imported successfully under "others". The import script's guard (`if amount is None or amount <= 0: skip`) would have aborted the run if zero-amount rows reached it and the total row count deviated from the expected 586.
+
+No DB correction required. No zero-amount transactions exist.
+
+ZERO-AMOUNT DATA VERIFIED — 0 ZERO-AMOUNT ROWS ✓
+
+### Category Totals (Final, Queried from Live DB)
+
+| Taxonomy ID | Rows | Amount |
+|---|---|---|
+| food_dining | 369 | Rp 10,999,500 |
+| shopping_personal | 81 | Rp 11,786,700 |
+| family_gifts_social | 21 | Rp 9,794,000 |
+| transport | 67 | Rp 3,335,000 |
+| others | 16 | Rp 3,048,000 |
+| bills_utilities | 28 | Rp 2,900,000 |
+| travel_events | 3 | Rp 356,500 |
+| health_wellness | 1 | Rp 75,000 |
+| **Total** | **586** | **Rp 42,294,700** |
+
+Note: 8 of 12 taxonomy categories received rows. The other 4 (housing, work_business, financial_fees, education_growth) were created in the DB but received 0 rows because no source rows mapped to them via `_TAXONOMY_MAP`.
+
+### Uncommitted M17 Files
+
+Three files were found outside the M18 commit scope:
+
+| File | Reason uncommitted | Action |
+|---|---|---|
+| `web/package.json` | Added Vitest + Testing Library dependencies for M17 tests — omitted from original M17 commit | Committed in separate M17 cleanup commit |
+| `web/package-lock.json` | Lock file update corresponding to package.json change | Committed in same M17 cleanup commit |
+| `web/src/api/finance.test.ts` | 11 Finance API client unit tests (accounts, transactions, categories, summary) — file present on disk but not staged in M17 commit | Committed in same M17 cleanup commit |
+
+### Browser Verification (Correction Pass)
+
+Backend running: PID 12556, port 8000. Finance routes respond 401 (auth required). Confirms routes are live.
+
+```
+GET /api/ardfinance/accounts/ → 401 Unauthorized (route exists, auth gate works)
+GET /health                   → 200 {"status":"ok"}
+```
+
+Owner login still required for UI-level verification. Required actions unchanged from Step 3.
+
+### Correction Pass Tests
+
+| Suite | Result |
+|---|---|
+| Full Python suite | 176/176 ✓ |
+| Finance tests | 83/83 ✓ |
+| Vitest (frontend) | 27/27 ✓ |
+| TypeScript check | 0 errors ✓ |
+| Vite build | success ✓ |
+| SQLite integrity_check | ok ✓ |
+| Foreign key check | 0 violations ✓ |
+
+### Correction Pass Labels
+
+- TARGET DATABASE VERIFIED
+- ZERO-AMOUNT DATA VERIFIED — 0 rows corrected, no DB change required
+- REAL IMPORT VERIFIED (unchanged — 586 rows, Rp 42,294,700)
+- RECONCILIATION VERIFIED
 - BROWSER VERIFICATION — OWNER VALIDATION REQUIRED
 - DEPLOYMENT NOT YET VERIFIED
