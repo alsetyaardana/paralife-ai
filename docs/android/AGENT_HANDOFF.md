@@ -13,7 +13,7 @@
 
 **[Confirmed]** The backend (FastAPI/SQLite) is the single shared data layer for both clients.
 
-**Web client** (`source/`) - full management interface. Remains active during Android development.
+**Web client** (`backend/`) - full management interface. Remains active during Android development.
 
 **Android client** (`android/`) - daily execution client: fast actions, today's view, quick capture, Quick Expense, Focus Timer. Not a replacement for the web client.
 
@@ -21,24 +21,24 @@
 
 ```
 Paralife AI/                  <- main branch, web source of truth
-  source/                     <- FastAPI backend + Jinja2 frontend
+  backend/                     <- FastAPI backend + Jinja2 frontend
 
 Paralife Android Worktree/    <- feature/android-tasks branch
   android/                    <- Android project root
   design/stitch/android/      <- Stitch exports copied here for reference
   docs/android/               <- Android documentation
-  source/                     <- backend copy on this branch with Android-required API additions
+  backend/                     <- backend copy on this branch with Android-required API additions
 ```
 
 ## Protected paths
 
 Never modify these in the main worktree:
-- `source/`
-- `source/data/paralife-ai.db`
-- `source/data/uploads/`
-- `source/.env`
+- `backend/`
+- `backend/data/paralife-ai.db`
+- `backend/data/uploads/`
+- `backend/.env`
 
-The `source/` directory in the Android worktree may be modified only for Android-required backend additions. Changes must not break the web client.
+The `backend/` directory in the Android worktree may be modified only for Android-required backend additions. Changes must not break the web client.
 
 ## Development rules
 
@@ -149,7 +149,7 @@ M4 physical-device verification:
 
 M4 checks:
 - Android: `.\gradlew.bat assembleDebug test` passes.
-- Backend: `..\.venv\Scripts\python.exe -m pytest tests -v --tb=short` from `source/` passes when `APP_SECRET_KEY`, `DATABASE_PATH`, and `UPLOAD_DIR` point to writable local paths.
+- Backend: `..\.venv\Scripts\python.exe -m pytest tests -v --tb=short` from `backend/` passes when `APP_SECRET_KEY`, `DATABASE_PATH`, and `UPLOAD_DIR` point to writable local paths.
 
 ## M5 Projects, Tasks & Activities
 
@@ -184,7 +184,7 @@ M5 physical-device verification:
 
 M5 checks:
 - Android: `.\gradlew.bat assembleDebug test` passes when run with Android Studio JBR (`JAVA_HOME=C:\Program Files\Android\Android Studio\jbr`). The host default Java 25.0.3 is incompatible with the current Gradle/Kotlin stack.
-- Backend: `..\.venv\Scripts\python.exe -m pytest tests` from `source/` passes 24/24 when `APP_SECRET_KEY`, `DATABASE_PATH`, and `UPLOAD_DIR` point to writable local paths.
+- Backend: `..\.venv\Scripts\python.exe -m pytest tests` from `backend/` passes 24/24 when `APP_SECRET_KEY`, `DATABASE_PATH`, and `UPLOAD_DIR` point to writable local paths.
 - Web compatibility: local web dashboard `/` returned `200`; `/api/bootstrap` saw updated task and activity data after Android/API mutations.
 
 Deferred M6 polish:
@@ -213,18 +213,18 @@ Backend delta:
 - `GET /api/timeboxes?date=YYYY-MM-DD` — returns `{"date": ..., "items": [...]}` using existing `scheduled_items()` helper.
 - `PATCH /api/timeboxes/{entity_type}/{item_id}` — updates only `timebox_date/start/end`, enforces `end > start` server-side.
 - `TimeboxPatchIn` Pydantic model with `@field_validator("timebox_end")` for validation.
-- 10 new backend tests in `source/tests/test_planner.py`; total 34/34 pass.
+- 10 new backend tests in `backend/tests/test_planner.py`; total 34/34 pass.
 - `/api/command-day` already returns timeboxes; Today screen syncs automatically without additional endpoints.
 
 M6 physical-device verification:
 - Device: Infinix `9526213000005181` via ADB.
-- Local backend: `127.0.0.1:8380`, ADB reverse; `.env` file in `source/` (gitignored).
+- Local backend: `127.0.0.1:8380`, ADB reverse; `.env` file in `backend/` (gitignored).
 - Login credentials: `testadmin / paralife2026test` (in main project's `data/paralife-ai.db`).
 - Confirmed: Create (Task + Activity), Edit date/time, Validation error, Delete Cancel, Delete Confirm, Empty state, Network error + Coba lagi, Session expiry, Today sync.
 
 M6 checks:
 - Android: `.\gradlew.bat assembleDebug` passes with `JAVA_HOME=C:\Program Files\Android\Android Studio\jbr`.
-- Backend: 34/34 tests pass (`..\.venv\Scripts\python.exe -m pytest tests -v` from `source/`).
+- Backend: 34/34 tests pass (`..\.venv\Scripts\python.exe -m pytest tests -v` from `backend/`).
 
 Do not implement Routine/check-in, Focus, Quick Capture, Search, Finance, Drag-and-drop, Calendar integration, Notification, Recurring scheduling, or M7 work from this branch.
 Do not merge `feature/android-planner` to `main` without explicit owner approval.
@@ -250,7 +250,7 @@ Backend delta:
 - `GET /api/ardspace/areas` — ardspace areas list (auth: cookie only, no CSRF).
 - `DELETE /api/routines/{id}/complete?date=YYYY-MM-DD` — uncomplete; recalculates `last_done_date` from remaining logs.
 - `GET /api/routines/{id}/logs` — last 30 logs for a routine (auth: cookie only, no CSRF).
-- 15 new backend tests in `source/tests/test_routines.py`; total 49/49 pass.
+- 15 new backend tests in `backend/tests/test_routines.py`; total 49/49 pass.
 - `/api/bootstrap`, `/api/ardspace/routines`, and all legacy routes remain compatible.
 
 M7 automated verification:
@@ -259,7 +259,7 @@ M7 automated verification:
 
 M7 physical device validation (Owner, 2026-06-29):
 - Device: Infinix `9526213000005181` via ADB.
-- Local backend: `127.0.0.1:8380`, ADB reverse, `.env` in `source/` (gitignored).
+- Local backend: `127.0.0.1:8380`, ADB reverse, `.env` in `backend/` (gitignored).
 - Login: `testadmin / paralife2026test` (main project DB).
 - Confirmed: Area/routine UI, complete/uncomplete, history, Today sync, navigation/scroll.
 - Note: Initial validation showed network error — root cause was stale backend process (without
@@ -290,12 +290,12 @@ Android additions:
 - `FocusScreen` back button from Running state cancels session before navigating out.
 
 Backend delta:
-- New `FocusSession` model in `source/app/models.py` (table: `focus_sessions`).
+- New `FocusSession` model in `backend/app/models.py` (table: `focus_sessions`).
 - `POST /api/focus/sessions` — save completed session (CSRF required).
 - `GET /api/focus/sessions` — list last 20 sessions (cookie only).
 - `FocusSessionIn` schema validates `entity_type in {task, activity, None}`, `duration_seconds >= 0`.
-- New router in `source/app/features/focus/router.py`, registered in `main.py`.
-- 12 new backend tests in `source/tests/test_focus.py`; total 61/61 pass.
+- New router in `backend/app/features/focus/router.py`, registered in `main.py`.
+- 12 new backend tests in `backend/tests/test_focus.py`; total 61/61 pass.
 - Table created by `Base.metadata.create_all` on first startup — backward-compatible, no migration script.
 - `/api/bootstrap` and all legacy routes unaffected.
 
@@ -305,7 +305,7 @@ M8 automated verification:
 
 M8 physical device validation (Owner, 2026-06-29):
 - Device: Infinix `9526213000005181` via ADB.
-- Local backend: `127.0.0.1:8380`, ADB reverse, `.env` in `source/` (gitignored).
+- Local backend: `127.0.0.1:8380`, ADB reverse, `.env` in `backend/` (gitignored).
 - Login: `testadmin / paralife2026test` (main project DB).
 - Confirmed: timer, pause/resume, finish/save (single save), cancel (no save), history, navigation continuity, error/retry.
 
@@ -337,7 +337,7 @@ Android additions:
 Backend delta:
 - No new endpoints. Uses existing `/api/ai/capture` (POST, CSRF) and `/api/ai/apply` (POST, CSRF).
 - AI keys remain encrypted in `AISettings` table — no secret exposure to Android.
-- 17 new backend tests in `source/tests/test_capture.py`; total 78/78 pass.
+- 17 new backend tests in `backend/tests/test_capture.py`; total 78/78 pass.
 
 M9 automated verification:
 - Android: `.\gradlew.bat assembleDebug` PASS + `.\gradlew.bat testDebugUnitTest` PASS.
@@ -345,7 +345,7 @@ M9 automated verification:
 
 M9 physical device validation (Owner, 2026-06-29):
 - Device: Infinix `9526213000005181` via ADB.
-- Local backend: `127.0.0.1:8380`, ADB reverse, `.env` in `source/` (gitignored, uses production APP_SECRET_KEY).
+- Local backend: `127.0.0.1:8380`, ADB reverse, `.env` in `backend/` (gitignored, uses production APP_SECRET_KEY).
 - Login: `testadmin / paralife2026test` (main project DB).
 - Confirmed: AI parse, review/edit draft, type switching, manual fallback, save tanpa duplicate, hasil muncul di Tasks/Activities, session-expired redirect ke Login.
 
@@ -380,8 +380,8 @@ Backend delta:
 - `GET /api/search?q=&limit=20` — cross-entity search (Project, Task, Activity, Routine, Note), cookie auth, no CSRF.
 - Case-insensitive LIKE search; archived excluded; Note searches title OR content (content truncated 200 chars).
 - Per-type cap: `max(3, limit // 5)`.
-- New router in `source/app/features/search/router.py`, registered first in `main.py`.
-- 16 new backend tests in `source/tests/test_search.py`; total 93/93 pass.
+- New router in `backend/app/features/search/router.py`, registered first in `main.py`.
+- 16 new backend tests in `backend/tests/test_search.py`; total 93/93 pass.
 
 M10 automated verification:
 - Android: `.\gradlew.bat assembleDebug` PASS + `.\gradlew.bat testDebugUnitTest` PASS.

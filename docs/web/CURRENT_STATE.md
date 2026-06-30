@@ -8,7 +8,7 @@ Status: **React 18 + Vite 5 + TypeScript — Finance (M17/M18) + Core domain (M1
 
 ## 1. Framework & Language
 
-The Web client is a standalone React SPA under `web/`, served by a Vite dev server in development and built into `source/app/static/web-app/` for production.
+The Web client is a standalone React SPA under `web/`, served by a Vite dev server in development and built into `backend/app/static/web-app/` for production.
 
 | Item | Value |
 |---|---|
@@ -185,7 +185,7 @@ Under `web/src/components/`:
 npm run dev -- --host   # port 5173, proxy /api to localhost:8000
 
 # Production build
-npm run build           # outputs to ../source/app/static/web-app/
+npm run build           # outputs to ../backend/app/static/web-app/
 ```
 
 ---

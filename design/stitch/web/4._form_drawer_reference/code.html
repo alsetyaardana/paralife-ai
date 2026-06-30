@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Add/Edit Transaction - Paralife</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "primary-container": "#a7abde",
+                    "surface": "#fcf8ff",
+                    "on-tertiary-container": "#483e50",
+                    "on-secondary": "#ffffff",
+                    "primary-fixed-dim": "#bfc3f7",
+                    "on-secondary-fixed": "#141a32",
+                    "inverse-on-surface": "#f3eeff",
+                    "secondary-container": "#d8deff",
+                    "on-tertiary-fixed": "#201828",
+                    "surface-container-high": "#eae5ff",
+                    "surface-dim": "#dbd6fa",
+                    "on-surface-variant": "#46464e",
+                    "secondary": "#575d79",
+                    "primary-fixed": "#dfe0ff",
+                    "outline-variant": "#c7c5d0",
+                    "secondary-fixed-dim": "#bfc5e5",
+                    "tertiary-fixed": "#ecdef4",
+                    "secondary-fixed": "#dce1ff",
+                    "error": "#ba1a1a",
+                    "inverse-primary": "#bfc3f7",
+                    "error-container": "#ffdad6",
+                    "tertiary-container": "#b7aabf",
+                    "on-primary-container": "#3a3e6a",
+                    "background": "#fcf8ff",
+                    "surface-tint": "#565b89",
+                    "tertiary-fixed-dim": "#cfc2d7",
+                    "surface-bright": "#fcf8ff",
+                    "on-secondary-container": "#5b617d",
+                    "surface-container-low": "#f6f1ff",
+                    "on-primary-fixed-variant": "#3f436f",
+                    "on-primary": "#ffffff",
+                    "on-primary-fixed": "#121741",
+                    "surface-container-highest": "#e4dfff",
+                    "on-error-container": "#93000a",
+                    "surface-container": "#f0ebff",
+                    "surface-container-lowest": "#ffffff",
+                    "inverse-surface": "#2f2d49",
+                    "on-surface": "#1a1833",
+                    "surface-variant": "#e4dfff",
+                    "primary": "#565b89",
+                    "tertiary": "#655b6d",
+                    "on-secondary-fixed-variant": "#3f4660",
+                    "on-background": "#1a1833",
+                    "on-tertiary": "#ffffff",
+                    "on-error": "#ffffff",
+                    "outline": "#77767f",
+                    "on-tertiary-fixed-variant": "#4c4355"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "lg": "24px",
+                    "gutter": "20px",
+                    "xl": "32px",
+                    "sm": "8px",
+                    "unit": "8px",
+                    "xs": "4px",
+                    "margin-page": "40px",
+                    "md": "16px"
+            },
+            "fontFamily": {
+                    "label-md": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "body-md": ["Inter"],
+                    "headline-md": ["Inter"],
+                    "body-lg": ["Inter"],
+                    "display-lg": ["Inter"],
+                    "label-sm": ["Inter"]
+            },
+            "fontSize": {
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                    "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "500"}],
+                    "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "display-lg": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                    "label-sm": ["11px", {"lineHeight": "14px", "fontWeight": "600"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+        }
+        .icon-fill {
+            font-variation-settings: 'FILL' 1;
+        }
+        /* Custom scrollbar for soft aesthetic */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background-color: #e4dfff;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-md h-screen w-screen overflow-hidden flex">
+<!-- Shared Component: SideNavBar -->
+<nav class="w-[240px] h-screen fixed left-0 top-0 bg-surface border-r border-outline-variant flex flex-col py-lg px-md z-30">
+<div class="flex items-center gap-sm mb-xl px-sm">
+<div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary-container font-bold text-headline-sm tracking-tight">P</div>
+<div>
+<h1 class="text-headline-md font-headline-md text-primary font-bold tracking-tight">Paralife</h1>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Rigid Structure. Fluid Execution.</p>
+</div>
+</div>
+<button class="w-full bg-primary-container text-on-primary-container rounded-lg py-sm px-md flex items-center justify-center gap-sm mb-lg font-label-md text-label-md hover:bg-surface-container-high transition-colors duration-200 scale-98 active:opacity-80">
+<span class="material-symbols-outlined text-[18px]">add</span>
+            Quick Capture
+        </button>
+<div class="flex-1 flex flex-col gap-xs overflow-y-auto">
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span class="text-label-md font-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">clinical_notes</span>
+<span class="text-label-md font-label-md">Workspace</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">space_dashboard</span>
+<span class="text-label-md font-label-md">Ardspace</span>
+</a>
+<!-- Active Tab: Finance -->
+<a class="flex items-center gap-md px-md py-sm bg-secondary-container text-on-secondary-container rounded-lg transition-colors duration-200" href="#">
+<span class="material-symbols-outlined icon-fill text-[20px]">payments</span>
+<span class="text-label-md font-label-md font-medium">Finance</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">edit_note</span>
+<span class="text-label-md font-label-md">Ardnotes</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">auto_schedule</span>
+<span class="text-label-md font-label-md">Areas &amp; Routines</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">menu_book</span>
+<span class="text-label-md font-label-md">Worknowledge</span>
+</a>
+</div>
+<div class="mt-auto pt-md border-t border-outline-variant flex flex-col gap-xs">
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">build</span>
+<span class="text-label-md font-label-md">Tools</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span class="text-label-md font-label-md">Settings</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col ml-[240px] relative">
+<!-- Shared Component: TopNavBar -->
+<header class="flex justify-between items-center w-full h-16 px-xl bg-background/80 backdrop-blur-md sticky top-0 z-20 border-b border-outline-variant">
+<div class="flex items-center text-primary">
+<span class="material-symbols-outlined mr-sm">search</span>
+<span class="text-label-md font-label-md text-on-surface-variant">Search...</span>
+</div>
+<div class="flex items-center gap-md">
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">account_circle</span>
+</button>
+<button class="bg-primary-container text-on-primary-container px-md py-[6px] rounded-lg font-label-md text-label-md ml-sm hover:bg-surface-container-high transition-colors duration-200">
+                    Quick Capture
+                </button>
+</div>
+</header>
+<!-- Mock Canvas Content (Finance List behind drawer) -->
+<main class="p-xl flex-1 overflow-y-auto">
+<div class="flex justify-between items-end mb-lg">
+<div>
+<h2 class="text-headline-lg font-headline-lg mb-xs">Finance Overview</h2>
+<p class="text-body-md text-on-surface-variant">Manage your transactions and accounts.</p>
+</div>
+<button class="bg-primary-container text-white px-md py-sm rounded-lg font-label-md flex items-center gap-xs shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span> Transaksi Baru
+                </button>
+</div>
+<!-- Dummy Table structure -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md opacity-50 blur-[1px] pointer-events-none">
+<div class="flex border-b border-outline-variant pb-sm mb-sm text-label-md text-on-surface-variant">
+<div class="flex-1">Tanggal</div>
+<div class="flex-[2]">Deskripsi</div>
+<div class="flex-1">Kategori</div>
+<div class="flex-1 text-right">Jumlah</div>
+</div>
+<div class="flex py-sm border-b border-outline-variant/50">
+<div class="flex-1">12 Okt 2023</div>
+<div class="flex-[2]">Pembelian Software</div>
+<div class="flex-1"><span class="bg-secondary-container text-on-secondary-container px-2 py-1 rounded text-label-sm">Operasional</span></div>
+<div class="flex-1 text-right text-error">- Rp 450.000</div>
+</div>
+<div class="flex py-sm border-b border-outline-variant/50">
+<div class="flex-1">10 Okt 2023</div>
+<div class="flex-[2]">Client Payment - Project X</div>
+<div class="flex-1"><span class="bg-surface-container-high text-on-surface px-2 py-1 rounded text-label-sm">Pendapatan</span></div>
+<div class="flex-1 text-right text-primary">+ Rp 12.500.000</div>
+</div>
+</div>
+</main>
+<!-- DRAWER OVERLAY -->
+<div class="absolute inset-0 bg-on-surface/5 backdrop-blur-[2px] z-40 flex justify-end">
+<!-- DRAWER PANEL -->
+<aside class="w-[460px] h-full bg-surface-container-lowest shadow-[0_0_40px_rgba(112,109,140,0.15)] flex flex-col border-l border-outline-variant animate-[slideInRight_0.3s_ease-out]">
+<!-- Drawer Header -->
+<header class="px-lg py-md border-b border-outline-variant flex justify-between items-center bg-surface-container-lowest shrink-0">
+<h2 class="text-headline-md font-headline-md text-on-surface">Edit Transaksi</h2>
+<button class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low p-xs rounded-full transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined">close</span>
+</button>
+</header>
+<!-- Drawer Body (Scrollable Form) -->
+<div class="flex-1 overflow-y-auto p-lg flex flex-col gap-md">
+<!-- Arah (Direction) - Segmented Control -->
+<div class="flex flex-col gap-xs">
+<label class="text-label-md font-label-md text-on-surface-variant">Arah Transaksi</label>
+<div class="flex p-1 bg-surface-container-low rounded-lg border border-outline-variant/30">
+<button class="flex-1 py-sm text-label-md font-label-md rounded text-on-surface-variant hover:text-on-surface transition-colors">Pemasukan</button>
+<button class="flex-1 py-sm text-label-md font-label-md rounded bg-surface-container-lowest text-on-surface shadow-[0_1px_3px_rgba(0,0,0,0.05)] border border-outline-variant/50 transition-all">Pengeluaran</button>
+</div>
+</div>
+<!-- Jumlah (Amount) - ERROR STATE -->
+<div class="flex flex-col gap-xs">
+<label class="text-label-md font-label-md text-on-surface-variant">Jumlah <span class="text-error">*</span></label>
+<div class="relative flex items-center">
+<span class="absolute left-sm text-body-md text-on-surface-variant px-2">Rp</span>
+<input class="w-full pl-[40px] pr-sm py-sm bg-surface-container-lowest border border-error rounded-lg text-body-md text-on-surface focus:outline-none focus:border-error focus:ring-2 focus:ring-error-container/50 transition-all" placeholder="0" type="text" value="450.00"/>
+</div>
+<div class="flex items-center gap-xs text-error mt-1">
+<span class="material-symbols-outlined text-[14px]">error</span>
+<p class="text-label-sm font-label-sm">Format jumlah tidak valid, gunakan angka.</p>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-md">
+<!-- Akun -->
+<div class="flex flex-col gap-xs">
+<label class="text-label-md font-label-md text-on-surface-variant">Akun Sumber</label>
+<select class="w-full px-sm py-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 appearance-none">
+<option>BCA Utama</option>
+<option>Mandiri Bisnis</option>
+<option>Gopay</option>
+</select>
+</div>
+<!-- Tanggal -->
+<div class="flex flex-col gap-xs">
+<label class="text-label-md font-label-md text-on-surface-variant">Tanggal</label>
+<input class="w-full px-sm py-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 text-on-surface-variant" type="date" value="2023-10-12"/>
+</div>
+</div>
+<!-- Tujuan (Destination/Goal) -->
+<div class="flex flex-col gap-xs">
+<label class="text-label-md font-label-md text-on-surface-variant">Tujuan / Proyek</label>
+<input class="w-full px-sm py-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" placeholder="Opsional" type="text" value="Operasional Kantor Q4"/>
+</div>
+<div class="grid grid-cols-2 gap-md">
+<!-- Kategori -->
+<div class="flex flex-col gap-xs">
+<label class="text-label-md font-label-md text-on-surface-variant">Kategori</label>
+<select class="w-full px-sm py-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 appearance-none">
+<option>Software &amp; Tools</option>
+<option>Utilitas</option>
+<option>Lainnya</option>
+</select>
+</div>
+<!-- Status -->
+<div class="flex flex-col gap-xs">
+<label class="text-label-md font-label-md text-on-surface-variant">Status</label>
+<select class="w-full px-sm py-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 appearance-none">
+<option>Selesai</option>
+<option>Pending</option>
+<option>Dibatalkan</option>
+</select>
+</div>
+</div>
+<!-- Counterparty -->
+<div class="flex flex-col gap-xs">
+<label class="text-label-md font-label-md text-on-surface-variant">Counterparty (Kontak/Vendor)</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-sm text-on-surface-variant text-[18px]">person</span>
+<input class="w-full pl-[36px] pr-sm py-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" placeholder="Cari kontak..." type="text" value="Adobe Systems"/>
+</div>
+</div>
+<!-- Deskripsi -->
+<div class="flex flex-col gap-xs">
+<label class="text-label-md font-label-md text-on-surface-variant">Deskripsi</label>
+<textarea class="w-full px-sm py-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 resize-none" rows="3">Langganan Creative Cloud bulanan</textarea>
+</div>
+<!-- Conditional Section: Reimbursement -->
+<div class="mt-sm p-md bg-surface-container-low rounded-lg border border-outline-variant/30 flex flex-col gap-md">
+<label class="flex items-center gap-sm cursor-pointer">
+<input checked="" class="w-4 h-4 rounded border-outline-variant text-primary-container focus:ring-primary-container/50 bg-surface-container-lowest" type="checkbox"/>
+<span class="text-body-md font-medium text-on-surface">Tandai sebagai Reimbursement</span>
+</label>
+<!-- These fields show because it's checked -->
+<div class="flex flex-col gap-md pl-lg border-l-2 border-primary-container/30">
+<div class="flex flex-col gap-xs">
+<label class="text-label-md font-label-md text-on-surface-variant">Tagih Ke</label>
+<input class="w-full px-sm py-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 text-sm" type="text" value="PT. Klien Utama Sejahtera"/>
+</div>
+<div class="flex flex-col gap-xs">
+<label class="text-label-md font-label-md text-on-surface-variant">Referensi Kuitansi</label>
+<div class="flex items-center gap-sm">
+<button class="px-sm py-xs border border-outline-variant rounded bg-surface-container-lowest text-label-sm font-label-md text-on-surface-variant flex items-center gap-xs hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[14px]">upload_file</span> Unggah
+                                    </button>
+<span class="text-label-sm text-primary">INV-2023-10-12.pdf</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Drawer Footer -->
+<footer class="px-lg py-md border-t border-outline-variant bg-surface-container-lowest shrink-0 flex flex-col gap-sm">
+<!-- Warning State -->
+<div class="flex items-center justify-center gap-xs text-secondary bg-surface-container-low py-xs rounded-md">
+<span class="material-symbols-outlined text-[14px]">info</span>
+<span class="text-label-sm font-label-sm">Ada perubahan yang belum disimpan.</span>
+</div>
+<div class="flex justify-end gap-sm mt-xs">
+<button class="px-md py-sm bg-surface-container-lowest border border-outline-variant text-on-surface rounded-lg font-label-md text-label-md hover:bg-surface-container-low transition-colors">
+                            Batal
+                        </button>
+<!-- 'Menyimpan...' State -->
+<button class="px-md py-sm bg-primary-container text-white rounded-lg font-label-md text-label-md flex items-center gap-sm opacity-80 cursor-wait">
+<span class="material-symbols-outlined text-[16px] animate-spin">sync</span>
+                            Menyimpan...
+                        </button>
+</div>
+</footer>
+</aside>
+</div>
+</div>
+<style>
+        @keyframes slideInRight {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+    </style>
+</body></html>

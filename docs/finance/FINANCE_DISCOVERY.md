@@ -13,7 +13,7 @@ Branch: feature/web-redesign-prep
 The `ardfinance` feature exists as a directory with a single stub file:
 
 ```
-source/app/features/ardfinance/
+backend/app/features/ardfinance/
 ├── __init__.py
 └── router.py   ← "# TODO: Tambahkan endpoint Ardfinance di sini"
 ```
@@ -27,11 +27,11 @@ app.include_router(ardfinance_router)
 
 But the router defines zero endpoints.
 
-**There are no Finance models in `source/app/models.py`.** No `Account`, `FinanceCategory`, `Transaction`, `ImportBatch`, or any finance-related table exists in the ORM.
+**There are no Finance models in `backend/app/models.py`.** No `Account`, `FinanceCategory`, `Transaction`, `ImportBatch`, or any finance-related table exists in the ORM.
 
 **There is no Finance section in the Web client** (`app-v1.2.js`). No finance-related JS functions, no sidebar entry, no API calls to `/api/ardfinance/*`.
 
-**There are no Finance test files** in `source/tests/`.
+**There are no Finance test files** in `backend/tests/`.
 
 ---
 
@@ -126,7 +126,7 @@ When the Android Finance screen is built, it will call a dedicated endpoint (e.g
 ## 7. Migration Notes
 
 - No existing Finance tables to migrate from. Schema is greenfield.
-- `ensure_lightweight_migrations()` in `source/app/core/migrations.py` handles column additions only. New Finance tables will be created by `Base.metadata.create_all()` on startup after models are added — this works correctly for new tables.
+- `ensure_lightweight_migrations()` in `backend/app/core/migrations.py` handles column additions only. New Finance tables will be created by `Base.metadata.create_all()` on startup after models are added — this works correctly for new tables.
 - Amount is stored as integer IDR. No decimal arithmetic needed for IDR.
 - `external_id` on Transaction uses `String(36)` consistent with how `Attachment.id` (UUID) is stored in the current codebase on SQLite.
 

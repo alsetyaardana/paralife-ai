@@ -21,7 +21,7 @@
 ### Testing
 - **pytest 9.1.1** + `pytest-asyncio 1.4.0`
 - Database testing: **SQLite in-memory** (tidak menyentuh file DB asli)
-- Test files: `source/tests/`
+- Test files: `backend/tests/`
 
 ### Deployment
 - **Containerisasi**: Docker + Docker Compose (`compose.yaml`)
@@ -30,5 +30,5 @@
 
 ### Batasan Dependensi (KETAT)
 - **DILARANG** menambahkan library pihak ketiga baru tanpa izin eksplisit Arsitek.
-- Referensi dependency yang valid: `source/requirements.txt`
+- Referensi dependency yang valid: `backend/requirements.txt`
 - Satu-satunya pengecualian: library `Faker` boleh diinstal sementara untuk kebutuhan *seeder* lokal saja.

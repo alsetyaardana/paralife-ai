@@ -10,7 +10,7 @@ description: Referensi lengkap semua model database, relasi antar tabel, constra
 Setiap kali task melibatkan perubahan model atau skema database:
 
 ### LANGKAH 1 — Baca Model yang Relevan
-Buka `source/app/models.py` dan fokus hanya pada model yang terdampak.
+Buka `backend/app/models.py` dan fokus hanya pada model yang terdampak.
 
 ### LANGKAH 2 — Tambahkan Kolom/Model di models.py
 - Tambahkan kolom dengan nilai `DEFAULT` yang aman agar backward compatible.
@@ -31,7 +31,7 @@ def run_migrations():
 
 ### LANGKAH 4 — Validasi Lokal
 ```powershell
-cd "C:\Users\Admin\Documents\Paralife AI\source"
+cd "C:\Users\Admin\Documents\Paralife Android Worktree\backend"
 python -c "from app.core.database import engine; from app.models import Base; Base.metadata.create_all(engine); print('OK')"
 python -m pytest tests/ -v
 ```
@@ -73,6 +73,6 @@ python -m pytest tests/ -v
 ## Stack Database
 - **Engine**: SQLite 3.40.1
 - **ORM**: SQLAlchemy 2.0.41
-- **DB Lokal**: `source/data/paralife-ai.db`
+- **DB Lokal**: `backend/data/paralife-ai.db`
 - **DB Production**: `/app/data/paralife-ai.db` (Docker volume)
 - **DILARANG**: DROP TABLE, truncate, atau replace DB production dengan DB lokal

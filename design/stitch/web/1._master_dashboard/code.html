@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+
+<html class="light" lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Paralife Dashboard</title>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;  /* Preferred icon size */
+            display: inline-block;
+            line-height: 1;
+            text-transform: none;
+            letter-spacing: normal;
+            word-wrap: normal;
+            white-space: nowrap;
+            direction: ltr;
+        }
+        /* Hide scrollbar for clean look */
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #e4dfff; border-radius: 4px; }
+    </style>
+<!-- Tailwind Config & Script -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "primary-container": "#a7abde",
+                    "surface": "#fcf8ff",
+                    "on-tertiary-container": "#483e50",
+                    "on-secondary": "#ffffff",
+                    "primary-fixed-dim": "#bfc3f7",
+                    "on-secondary-fixed": "#141a32",
+                    "inverse-on-surface": "#f3eeff",
+                    "secondary-container": "#d8deff",
+                    "on-tertiary-fixed": "#201828",
+                    "surface-container-high": "#eae5ff",
+                    "surface-dim": "#dbd6fa",
+                    "on-surface-variant": "#46464e",
+                    "secondary": "#575d79",
+                    "primary-fixed": "#dfe0ff",
+                    "outline-variant": "#c7c5d0",
+                    "secondary-fixed-dim": "#bfc5e5",
+                    "tertiary-fixed": "#ecdef4",
+                    "secondary-fixed": "#dce1ff",
+                    "error": "#ba1a1a",
+                    "inverse-primary": "#bfc3f7",
+                    "error-container": "#ffdad6",
+                    "tertiary-container": "#b7aabf",
+                    "on-primary-container": "#3a3e6a",
+                    "background": "#fcf8ff",
+                    "surface-tint": "#565b89",
+                    "tertiary-fixed-dim": "#cfc2d7",
+                    "surface-bright": "#fcf8ff",
+                    "on-secondary-container": "#5b617d",
+                    "surface-container-low": "#f6f1ff",
+                    "on-primary-fixed-variant": "#3f436f",
+                    "on-primary": "#ffffff",
+                    "on-primary-fixed": "#121741",
+                    "surface-container-highest": "#e4dfff",
+                    "on-error-container": "#93000a",
+                    "surface-container": "#f0ebff",
+                    "surface-container-lowest": "#ffffff",
+                    "inverse-surface": "#2f2d49",
+                    "on-surface": "#1a1833",
+                    "surface-variant": "#e4dfff",
+                    "primary": "#565b89",
+                    "tertiary": "#655b6d",
+                    "on-secondary-fixed-variant": "#3f4660",
+                    "on-background": "#1a1833",
+                    "on-tertiary": "#ffffff",
+                    "on-error": "#ffffff",
+                    "outline": "#77767f",
+                    "on-tertiary-fixed-variant": "#4c4355"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "2xl": "1rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "lg": "24px",
+                    "gutter": "20px",
+                    "xl": "32px",
+                    "sm": "8px",
+                    "unit": "8px",
+                    "xs": "4px",
+                    "margin-page": "40px",
+                    "md": "16px"
+            },
+            "fontFamily": {
+                    "label-md": ["Inter", "sans-serif"],
+                    "headline-lg": ["Inter", "sans-serif"],
+                    "body-md": ["Inter", "sans-serif"],
+                    "headline-md": ["Inter", "sans-serif"],
+                    "body-lg": ["Inter", "sans-serif"],
+                    "display-lg": ["Inter", "sans-serif"],
+                    "label-sm": ["Inter", "sans-serif"]
+            },
+            "fontSize": {
+                    "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+                    "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                    "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                    "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "500" }],
+                    "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                    "display-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+                    "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "600" }]
+            }
+          }
+        }
+      }
+    </script>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased overflow-x-hidden">
+<!-- TopNavBar Component -->
+<header class="bg-background/80 dark:bg-background/80 backdrop-blur-md border-b border-outline-variant dark:border-outline docked full-width top-0 sticky z-40 flex justify-between items-center w-full h-16 pl-[264px] pr-xl">
+<!-- Search -->
+<div class="flex items-center bg-surface-container-lowest border border-outline-variant rounded-full px-md py-sm w-64 focus-within:ring-2 focus-within:ring-primary-container transition-colors">
+<span class="material-symbols-outlined text-outline mr-sm text-[20px]">search</span>
+<input class="bg-transparent border-none outline-none text-body-md font-body-md text-on-surface w-full p-0 placeholder:text-outline focus:ring-0" placeholder="Cari di Paralife..." type="text"/>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-md">
+<button class="bg-primary-container text-on-primary-container hover:bg-surface-container-high dark:hover:bg-on-tertiary-fixed-variant transition-colors duration-200 px-md py-sm rounded-lg font-label-md text-label-md scale-98 active:opacity-80 transition-all">
+                Quick Capture
+            </button>
+<div class="flex items-center gap-sm text-on-surface-variant dark:text-surface-variant">
+<button class="p-xs rounded-full hover:bg-surface-container-high dark:hover:bg-on-tertiary-fixed-variant transition-colors duration-200">
+<span class="material-symbols-outlined hover:text-primary dark:hover:text-primary-fixed transition-colors">notifications</span>
+</button>
+<button class="p-xs rounded-full hover:bg-surface-container-high dark:hover:bg-on-tertiary-fixed-variant transition-colors duration-200">
+<span class="material-symbols-outlined hover:text-primary dark:hover:text-primary-fixed transition-colors">account_circle</span>
+</button>
+</div>
+</div>
+</header>
+<!-- SideNavBar Component -->
+<nav class="bg-surface dark:bg-inverse-surface border-r border-outline-variant dark:border-outline w-[240px] h-screen fixed left-0 top-0 flex flex-col h-full py-lg px-md z-50">
+<!-- Header -->
+<div class="mb-xl px-sm">
+<div class="flex items-center gap-sm mb-xs">
+<div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary-container font-headline-md">P</div>
+<h1 class="text-headline-sm font-headline-lg text-primary dark:text-primary-fixed tracking-tight">Paralife</h1>
+</div>
+<p class="text-label-sm font-label-sm text-outline">Rigid Structure. Fluid Execution.</p>
+</div>
+<!-- Main Tabs -->
+<div class="flex-1 overflow-y-auto space-y-xs">
+<a class="flex items-center gap-md px-md py-sm bg-secondary-container dark:bg-on-secondary-fixed-variant text-on-secondary-container dark:text-secondary-fixed font-medium rounded-lg scale-98 active:opacity-80 transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span class="text-label-md font-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-on-tertiary-fixed-variant transition-colors duration-200 rounded-lg scale-98 active:opacity-80 transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">clinical_notes</span>
+<span class="text-label-md font-label-md">Workspace</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-on-tertiary-fixed-variant transition-colors duration-200 rounded-lg scale-98 active:opacity-80 transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">space_dashboard</span>
+<span class="text-label-md font-label-md">Ardspace</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-on-tertiary-fixed-variant transition-colors duration-200 rounded-lg scale-98 active:opacity-80 transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+<span class="text-label-md font-label-md">Finance</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-on-tertiary-fixed-variant transition-colors duration-200 rounded-lg scale-98 active:opacity-80 transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">edit_note</span>
+<span class="text-label-md font-label-md">Ardnotes</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-on-tertiary-fixed-variant transition-colors duration-200 rounded-lg scale-98 active:opacity-80 transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">auto_schedule</span>
+<span class="text-label-md font-label-md">Areas &amp; Routines</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-on-tertiary-fixed-variant transition-colors duration-200 rounded-lg scale-98 active:opacity-80 transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">menu_book</span>
+<span class="text-label-md font-label-md">Worknowledge</span>
+</a>
+</div>
+<!-- Footer Tabs -->
+<div class="mt-auto pt-md border-t border-outline-variant space-y-xs">
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-on-tertiary-fixed-variant transition-colors duration-200 rounded-lg scale-98 active:opacity-80 transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">build</span>
+<span class="text-label-md font-label-md">Tools</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-on-tertiary-fixed-variant transition-colors duration-200 rounded-lg scale-98 active:opacity-80 transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span class="text-label-md font-label-md">Settings</span>
+</a>
+</div>
+</nav>
+<!-- Main Canvas -->
+<main class="ml-[240px] p-xl min-h-[calc(100vh-64px)]">
+<!-- Hero: Ringkasan Hari Ini -->
+<section class="mb-xl flex justify-between items-end">
+<div>
+<div class="flex items-center gap-sm mb-xs">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="text-label-md font-label-md text-primary tracking-widest uppercase">Sistem Optimal</span>
+</div>
+<h2 class="text-display-lg font-display-lg text-on-surface">Ringkasan Hari Ini</h2>
+<p class="text-body-lg font-body-lg text-on-surface-variant mt-xs">Senin, 24 Oktober — Fokus dan jalankan.</p>
+</div>
+<div class="text-right">
+<div class="inline-flex items-center gap-sm px-md py-sm bg-surface-container-low border border-outline-variant rounded-full text-label-md font-label-md text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-primary">sunny</span>
+                    24°C, Cerah
+                </div>
+</div>
+</section>
+<!-- Asymmetric Bento Grid Layout -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-lg auto-rows-[minmax(180px,auto)]">
+<!-- Workspace Panel (Col span 5) -->
+<div class="md:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-2xl p-lg flex flex-col hover:bg-surface-container-low transition-colors duration-300">
+<div class="flex justify-between items-center mb-md border-b border-outline-variant pb-sm">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">clinical_notes</span>
+<h3 class="text-headline-md font-headline-md text-on-surface">Workspace</h3>
+</div>
+<button class="text-outline hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">more_horiz</span></button>
+</div>
+<div class="flex-1 flex flex-col gap-sm">
+<div class="flex items-center justify-between p-sm hover:bg-surface-container-high rounded-lg transition-colors cursor-pointer group">
+<div class="flex items-center gap-sm">
+<span class="w-2 h-2 rounded-full bg-error-container"></span>
+<span class="text-body-md font-body-md text-on-surface group-hover:text-primary transition-colors">Desain UI Dashboard</span>
+</div>
+<span class="text-label-sm font-label-sm text-outline border border-outline-variant px-xs py-[2px] rounded">Batas: Besok</span>
+</div>
+<div class="flex items-center justify-between p-sm hover:bg-surface-container-high rounded-lg transition-colors cursor-pointer group">
+<div class="flex items-center gap-sm">
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+<span class="text-body-md font-body-md text-on-surface group-hover:text-primary transition-colors">Draft Artikel Blog</span>
+</div>
+<span class="text-label-sm font-label-sm text-outline border border-outline-variant px-xs py-[2px] rounded">Dalam Proses</span>
+</div>
+<div class="flex items-center justify-between p-sm hover:bg-surface-container-high rounded-lg transition-colors cursor-pointer group">
+<div class="flex items-center gap-sm">
+<span class="w-2 h-2 rounded-full bg-outline-variant"></span>
+<span class="text-body-md font-body-md text-outline group-hover:text-primary transition-colors">Review Laporan Q3</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Ardspace Panel (Col span 4) -->
+<div class="md:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-2xl p-lg flex flex-col hover:bg-surface-container-low transition-colors duration-300">
+<div class="flex justify-between items-center mb-md border-b border-outline-variant pb-sm">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">space_dashboard</span>
+<h3 class="text-headline-md font-headline-md text-on-surface">Ardspace</h3>
+</div>
+<span class="text-label-sm font-label-sm text-outline">Kanvas Visual</span>
+</div>
+<div class="grid grid-cols-2 gap-sm flex-1">
+<div class="bg-surface-container-high rounded-lg border border-outline-variant/50 p-sm flex flex-col items-center justify-center text-center cursor-pointer hover:border-primary-container transition-colors group">
+<span class="material-symbols-outlined text-outline mb-xs group-hover:text-primary">polyline</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Mindmap Proyek Alpha</span>
+</div>
+<div class="bg-surface-container-high rounded-lg border border-outline-variant/50 p-sm flex flex-col items-center justify-center text-center cursor-pointer hover:border-primary-container transition-colors group">
+<span class="material-symbols-outlined text-outline mb-xs group-hover:text-primary">view_kanban</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Papan Ideasi Q4</span>
+</div>
+</div>
+</div>
+<!-- Finance Compact Panel (Col span 3) - Muted Blue-Lavender -->
+<div class="md:col-span-3 bg-secondary-fixed/30 border border-secondary-fixed-dim rounded-2xl p-lg flex flex-col relative overflow-hidden group">
+<!-- Subtle decorative blur -->
+<div class="absolute -bottom-8 -right-8 w-24 h-24 bg-secondary-container rounded-full blur-2xl opacity-50"></div>
+<div class="flex justify-between items-center mb-sm relative z-10">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-on-secondary-fixed text-[20px]">payments</span>
+<h3 class="text-headline-md font-headline-md text-on-secondary-fixed">Finance</h3>
+</div>
+</div>
+<div class="mt-auto relative z-10">
+<p class="text-label-md font-label-md text-on-secondary-fixed-variant mb-xs">Arus Kas Bulan Ini</p>
+<div class="flex items-end gap-sm">
+<span class="text-display-lg font-display-lg text-on-secondary-fixed leading-none">Rp 12.4M</span>
+<span class="text-label-sm font-label-sm text-primary flex items-center mb-xs bg-surface-container-lowest px-xs rounded"><span class="material-symbols-outlined text-[12px] mr-[2px]">trending_up</span> +5%</span>
+</div>
+</div>
+</div>
+<!-- Rutin & Area (Col span 4) -->
+<div class="md:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-2xl p-lg flex flex-col relative">
+<div class="flex items-center gap-sm mb-md border-b border-outline-variant pb-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">auto_schedule</span>
+<h3 class="text-headline-md font-headline-md text-on-surface">Rutin &amp; Area</h3>
+</div>
+<div class="flex-1 flex flex-col gap-sm">
+<label class="flex items-center gap-md p-sm rounded-lg hover:bg-surface-container-high cursor-pointer transition-colors">
+<input checked="" class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary-container bg-surface-container-lowest" type="checkbox"/>
+<span class="text-body-md font-body-md text-outline line-through">Meditasi Pagi</span>
+</label>
+<label class="flex items-center gap-md p-sm rounded-lg hover:bg-surface-container-high cursor-pointer transition-colors">
+<input class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary-container bg-surface-container-lowest" type="checkbox"/>
+<span class="text-body-md font-body-md text-on-surface">Review Jadwal Mingguan</span>
+</label>
+<label class="flex items-center gap-md p-sm rounded-lg hover:bg-surface-container-high cursor-pointer transition-colors">
+<input class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary-container bg-surface-container-lowest" type="checkbox"/>
+<span class="text-body-md font-body-md text-on-surface">Sesi Membaca (30 Menit)</span>
+</label>
+</div>
+</div>
+<!-- Ardnotes Preview (Col span 5) - Blush Pink hint -->
+<div class="md:col-span-5 bg-tertiary-fixed/30 border border-tertiary-fixed-dim rounded-2xl p-lg flex flex-col">
+<div class="flex justify-between items-center mb-md border-b border-outline-variant/50 pb-sm">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-tertiary text-[20px]">edit_note</span>
+<h3 class="text-headline-md font-headline-md text-on-tertiary-container">Ardnotes</h3>
+</div>
+<button class="bg-surface-container-lowest border border-outline-variant text-on-surface px-sm py-xs rounded text-label-sm font-label-sm hover:bg-surface-container-high transition-colors">+ Catat</button>
+</div>
+<div class="flex-1 space-y-sm">
+<div class="bg-surface-container-lowest/80 p-md rounded-xl border border-outline-variant/30 hover:shadow-sm transition-all cursor-text">
+<p class="text-label-md font-label-md text-outline mb-xs">Baru saja...</p>
+<p class="text-body-md font-body-md text-on-surface">Ide arsitektur untuk modul baru: pisahkan state management ke layer service agar UI komponen lebih bersih.</p>
+</div>
+</div>
+</div>
+<!-- Worknowledge Preview (Col span 3) -->
+<div class="md:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-2xl p-lg flex flex-col justify-between hover:bg-surface-container-low transition-colors">
+<div>
+<div class="flex items-center gap-sm mb-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">menu_book</span>
+<h3 class="text-headline-md font-headline-md text-on-surface">Worknowledge</h3>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant">Lanjutkan membaca panduan sistem operasi personal.</p>
+</div>
+<div class="mt-md">
+<div class="w-full bg-surface-container-high rounded-full h-2 mb-xs">
+<div class="bg-primary h-2 rounded-full" style="width: 65%"></div>
+</div>
+<span class="text-label-sm font-label-sm text-outline">65% Selesai</span>
+</div>
+</div>
+</div>
+</main>
+</body></html>

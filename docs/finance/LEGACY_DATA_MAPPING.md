@@ -20,7 +20,7 @@ A thorough search of the repository found **no legacy data files** of the follow
 | Pandas/openpyxl/xlrd imports | Yes | None |
 
 The repository contains:
-- `source/data/paralife-ai.db` — the live SQLite database (runtime file, not tracked in git cleanly; `.db-shm` and `.db-wal` WAL files are present as untracked files)
+- `backend/data/paralife-ai.db` — the live SQLite database (runtime file, not tracked in git cleanly; `.db-shm` and `.db-wal` WAL files are present as untracked files)
 - `scratch/m3-tests.db` — test database artifact from M3 testing
 
 The Owner has confirmed legacy finance data exists externally. The format described below is derived from the M13 audit brief and Owner decisions. Actual sample data must be provided before import implementation is finalized.

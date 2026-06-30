@@ -24,13 +24,13 @@ Browser
 
 ## 2. Server Layer
 
-File: `source/app/main.py`
+File: `backend/app/main.py`
 
 ### Framework
 - FastAPI 0.115.12 (ASGI)
 - Uvicorn (ASGI server)
 - SQLAlchemy 2.0 ORM (sync sessions)
-- SQLite (single file: `source/data/paralife-ai.db`)
+- SQLite (single file: `backend/data/paralife-ai.db`)
 - Pydantic v2 for request validation
 - argon2-cffi for password hashing
 - Jinja2 for HTML template rendering
@@ -51,7 +51,7 @@ File: `source/app/main.py`
 Each feature is a FastAPI `APIRouter` registered in `main.py`. All routers use the same `get_db` dependency (SQLAlchemy `Session`).
 
 ```
-source/app/
+backend/app/
 ├── main.py                    ← app factory, HTML routes, /api/bootstrap, /api/login
 ├── models.py                  ← all SQLAlchemy models
 ├── core/
@@ -81,7 +81,7 @@ source/app/
 
 ## 4. Data Model (Domain Entities)
 
-File: `source/app/models.py`
+File: `backend/app/models.py`
 
 ### Auth
 | Model | Table | Key Fields |
@@ -238,7 +238,7 @@ App shell (dashboard.html)
 
 ## 8. CSS / Theming
 
-File: `source/app/static/app-v1.2.css`
+File: `backend/app/static/app-v1.2.css`
 
 - CSS custom properties (`--variable`) for all colors and surfaces
 - `data-theme` attribute on `<html>` controls theme scope: `workspace`, `ardspace`, `ardnotes`, `ai`
@@ -253,8 +253,8 @@ File: `source/app/static/app-v1.2.css`
 - Flatpickr (date/time picker): `cdn.jsdelivr.net/npm/flatpickr`
 - Plus Jakarta Sans (font): `fonts.googleapis.com`
 
-### Backend Python (source/requirements.txt)
-- Python runtime: 3.13.14 via `source/Dockerfile` (`python:3.13.14-slim`)
+### Backend Python (backend/requirements.txt)
+- Python runtime: 3.13.14 via `backend/Dockerfile` (`python:3.13.14-slim`)
 - FastAPI 0.115.12
 - Uvicorn 0.34.3
 - SQLAlchemy 2.0.41
@@ -266,7 +266,7 @@ File: `source/app/static/app-v1.2.css`
 - cryptography 46.0.7 (key encryption)
 - markdown-it-py 3.0.0 (Markdown rendering)
 
-Development/test dependencies are isolated in `source/requirements-dev.txt`.
+Development/test dependencies are isolated in `backend/requirements-dev.txt`.
 
 ---
 

@@ -26,7 +26,7 @@ print('Backup OK:', dst)
 ### 🔍 LANGKAH 2 — Cek Migrasi Schema
 Jalankan di lokal untuk memverifikasi tidak ada perubahan schema yang tertinggal:
 ```powershell
-cd "C:\Users\Admin\Documents\Paralife AI\source"
+cd "C:\Users\Admin\Documents\Paralife Android Worktree\backend"
 python -c "from app.core.migrations import run_migrations; run_migrations(); print('Migrasi OK')"
 ```
 Jika ada error atau ada kolom baru → update `app/core/migrations.py` terlebih dahulu.
@@ -82,7 +82,7 @@ Buat laporan deploy dan tambahkan entri ke `.agents/PATCH_NOTES.md`:
 | Aspek | Lokal (Testing) | Production |
 |---|---|---|
 | **URL** | `http://127.0.0.1:8000` | `https://hub.alindra.my.id` |
-| **Database** | `source/data/paralife-ai.db` | Docker volume `paralife_ai_data` |
+| **Database** | `backend/data/paralife-ai.db` | Docker volume `paralife_ai_data` |
 | **Port** | `8000` | `10.10.4.200:8380` |
 | **Cookie** | `paralife_ai_session` | `paralife_ai_session` |
 | **Container** | ❌ Tidak ada | `paralife-ai` |

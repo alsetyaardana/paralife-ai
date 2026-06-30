@@ -23,7 +23,7 @@ Sistem ini menganut standar **Agentic Engineering (Vibe Coding)** dan **Feature-
 
 - **Backend**: Python (FastAPI, SQLAlchemy, SQLite)
 - **Frontend**: Vanilla JS (Modern ES Modules), HTML5, CSS Murni (Tanpa *Tailwind/Framework*)
-- **Deployment**: Dockerized (cek `source/compose.yaml`)
+- **Deployment**: Dockerized (cek `backend/compose.yaml`)
 - **Pusat Komando AI**: Semua aturan pengembangan, *tech-stack*, dan *zero-trust security* dikunci di dalam direktori `.agents/`.
 
 ---
@@ -39,7 +39,7 @@ Sistem ini menganut standar **Agentic Engineering (Vibe Coding)** dan **Feature-
 3. **Jalankan Skrip Instalasi**:
    Kami telah menyediakan skrip otomatis untuk menghasilkan *Secret Key* dan membangun *image* Docker.
    ```bash
-   cd source
+   cd backend
    bash setup-docker.sh
    ```
 4. **Buat Akun Admin**:

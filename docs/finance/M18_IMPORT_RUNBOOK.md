@@ -33,8 +33,8 @@ Before executing any step below, confirm ALL of the following:
 ### Step 1 — Backup primary DB
 
 ```bash
-cp source/data/paralife-ai.db source/data/paralife-ai.db.pre-legacy-import
-sha256sum source/data/paralife-ai.db.pre-legacy-import
+cp backend/data/paralife-ai.db backend/data/paralife-ai.db.pre-legacy-import
+sha256sum backend/data/paralife-ai.db.pre-legacy-import
 ```
 
 Record the hash. Do not proceed if the backup fails.
@@ -105,9 +105,9 @@ If the import produces incorrect data:
 ```bash
 # Stop backend
 # Restore from backup:
-cp source/data/paralife-ai.db.pre-legacy-import source/data/paralife-ai.db
+cp backend/data/paralife-ai.db.pre-legacy-import backend/data/paralife-ai.db
 # Verify hash matches pre-import hash
-sha256sum source/data/paralife-ai.db
+sha256sum backend/data/paralife-ai.db
 ```
 
 ---

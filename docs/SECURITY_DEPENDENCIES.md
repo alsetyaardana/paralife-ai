@@ -12,8 +12,8 @@ The Owner reported the following CVEs from Wazuh CTI:
 
 | CVE | Concern | Repository mitigation |
 |---|---|---|
-| CVE-2026-39892 | `cryptography` buffer overflow risk | `source/requirements.txt` pins `cryptography==46.0.7` |
-| CVE-2026-7210 | Python bundled Expat/XML DoS risk | `source/Dockerfile` targets `python:3.13.14-slim`; container must verify patched Python and Expat >= 2.8.0 |
+| CVE-2026-39892 | `cryptography` buffer overflow risk | `backend/requirements.txt` pins `cryptography==46.0.7` |
+| CVE-2026-7210 | Python bundled Expat/XML DoS risk | `backend/Dockerfile` targets `python:3.13.14-slim`; container must verify patched Python and Expat >= 2.8.0 |
 | CVE-2007-4559 | `tarfile` path traversal on unsafe extraction | No current app code uses `tarfile`; guardrail documented below |
 
 ---
@@ -34,7 +34,7 @@ The Dockerfile is pinned to `python:3.13.14-slim` so rebuilds target the correct
 
 ## 3. Tarfile Guardrail
 
-The application currently has no `tarfile`, `extract`, or `extractall` usage in `source/app`.
+The application currently has no `tarfile`, `extract`, or `extractall` usage in `backend/app`.
 
 If future code needs to process tar archives:
 
@@ -54,12 +54,12 @@ This is required because CVE-2007-4559 is primarily mitigated by safe applicatio
 
 | Check | Result |
 |---|---|
-| Runtime dependencies install from `source/requirements.txt` | Passed in local `.venv` |
-| Development dependencies install from `source/requirements-dev.txt` | Passed in local `.venv` |
+| Runtime dependencies install from `backend/requirements.txt` | Passed in local `.venv` |
+| Development dependencies install from `backend/requirements-dev.txt` | Passed in local `.venv` |
 | Local `.venv` Python runtime | `3.12.13` |
 | Local `.venv` `pyexpat.EXPAT_VERSION` | `expat_2.7.4`; local environment is not sufficient for CVE-2026-7210 verification |
 | Local `.venv` `cryptography.__version__` | `46.0.7` |
-| Python compileall for `source/app` | Passed |
+| Python compileall for `backend/app` | Passed |
 | Test suite | Passed; `93 passed` with test DB/upload paths under `scratch` |
 | Docker CLI availability | Not available in this Codex environment |
 | Docker build | Not verified; required for CVE-2026-7210 verification |
@@ -103,6 +103,6 @@ After dependency changes, verify with:
 - `python -c "import pyexpat; print(pyexpat.EXPAT_VERSION)"` in the built container.
 - `python -c "import cryptography; print(cryptography.__version__)"`
 - Python compile/test suite after dependencies are installed.
-- Container rebuild using the updated `source/Dockerfile`.
+- Container rebuild using the updated `backend/Dockerfile`.
 
 Do not claim CVE-2026-7210 as fully verified until container verification confirms Python `3.13.14` and Expat `>= 2.8.0`.

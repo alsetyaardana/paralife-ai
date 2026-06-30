@@ -164,7 +164,7 @@ This workaround is applied in the dry-run and must be applied in the real import
 ### Environment
 
 - Disposable DB: `scratch/finance-import/disposable_dryrun2.db` (not committed)
-- Primary DB: `source/data/paralife-ai.db` — **NOT touched**
+- Primary DB: `backend/data/paralife-ai.db` — **NOT touched**
 - Amount pre-conversion applied: float → int before parser
 
 ### Preview Result (via `service.preview_import`)
@@ -250,7 +250,7 @@ Preview totals include all 615 rows (including the 52 that will be skipped durin
 
 | Check | Result |
 |---|---|
-| Primary DB path | `source/data/paralife-ai.db` |
+| Primary DB path | `backend/data/paralife-ai.db` |
 | Hash before dry-run | `63dd9ba08a7407a0...` (SHA-256 prefix) |
 | Hash after dry-run | `63dd9ba08a7407a0...` (SHA-256 prefix) |
 | Unchanged | **YES** ✓ |
@@ -264,7 +264,7 @@ Preview totals include all 615 rows (including the 52 that will be skipped durin
 
 **Root cause:** `_parse_amount` called `re.sub(r"[,.\s]", "", s)` on the string representation of all values. Python's `str(18000.0)` produces `"18000.0"`, and stripping `.` converts it to `"180000"` — 10× inflation.
 
-**Fix (M18 Step 2):** Native `int`/`float` types are now converted directly via `int(round(float(value)))` before any string manipulation. String paths use a smarter separator detection: dots before exactly 3 digits are treated as thousands separators; remaining dots are stripped as decimal points. The fix is in `source/app/features/ardfinance/import_parser.py`.
+**Fix (M18 Step 2):** Native `int`/`float` types are now converted directly via `int(round(float(value)))` before any string manipulation. String paths use a smarter separator detection: dots before exactly 3 digits are treated as thousands separators; remaining dots are stripped as decimal points. The fix is in `backend/app/features/ardfinance/import_parser.py`.
 
 ### Deterministic External ID Normalization
 
@@ -410,7 +410,7 @@ None. Completed in Step 3.
 | | |
 |---|---|
 | Primary DB | `C:\Users\Admin\Documents\Paralife AI\source\data\paralife-ai.db` |
-| Backup path | `source/data/backups/paralife-ai-pre-m18-import-20260630-153638.db` |
+| Backup path | `backend/data/backups/paralife-ai-pre-m18-import-20260630-153638.db` |
 | Pre-import hash | `edd4e92054ff73f5734dd1179dbd7d95dd6d405fdf6a1f21c2f3667690d6f4c0` |
 | Backup hash | `edd4e92054ff73f5734dd1179dbd7d95dd6d405fdf6a1f21c2f3667690d6f4c0` |
 | Match | YES ✓ |
@@ -546,7 +546,7 @@ Both worktrees resolve to the same primary database:
 | | Path |
 |---|---|
 | Worktree `.env` `DATABASE_PATH` | `C:/Users/Admin/Documents/Paralife AI/source/data/paralife-ai.db` (absolute) |
-| Main branch `.env` `DATABASE_PATH` | `data/paralife-ai.db` (relative → same file when run from `source/`) |
+| Main branch `.env` `DATABASE_PATH` | `data/paralife-ai.db` (relative → same file when run from `backend/`) |
 | Worktree DB file | `C:\Users\Admin\Documents\Paralife Android Worktree\source\data\paralife-ai.db` (17 tables, no Finance tables, 147,456 bytes) |
 | Primary DB file | `C:\Users\Admin\Documents\Paralife AI\source\data\paralife-ai.db` (23 tables, Finance tables present, 417,792 bytes) |
 

@@ -16,14 +16,14 @@
 
 | Lokasi | Tujuan |
 |---|---|
-| `source/.env` | Konfigurasi lokal (tidak di-commit) |
-| `source/.env.example` | Template untuk setup production baru |
+| `backend/.env` | Konfigurasi lokal (tidak di-commit) |
+| `backend/.env.example` | Template untuk setup production baru |
 | `app/core/config.py` | Kelas `Settings` yang membaca `.env` via Pydantic |
 | `app/core/crypto.py` | Enkripsi/dekripsi API key sebelum disimpan ke DB |
 
 ### Pengelolaan Database
 
-- **Lokal**: `source/data/paralife-ai.db` — boleh dihapus/reset kapan saja untuk testing.
+- **Lokal**: `backend/data/paralife-ai.db` — boleh dihapus/reset kapan saja untuk testing.
 - **Production**: Docker volume `paralife_ai_data:/app/data` — **TIDAK BOLEH dihapus atau ditimpa**.
 - Migrasi schema dilakukan via `app/core/migrations.py` menggunakan `ALTER TABLE` yang aman (tidak `DROP TABLE`).
 

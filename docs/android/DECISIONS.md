@@ -79,7 +79,7 @@ A history view for past focus sessions will be added. Not in M1 scope. Design re
 ## Web vs Android roles
 
 **[Confirmed] Web is the full-management client**
-The web app (`source/`) handles all complex management operations: project creation, note editing, AI planning, playbooks, area management, settings. The web app is not being deprecated.
+The web app (`backend/`) handles all complex management operations: project creation, note editing, AI planning, playbooks, area management, settings. The web app is not being deprecated.
 
 **[Confirmed] Android is the daily-execution client**
 Android is optimised for speed-of-use: today's view, quick capture, Quick Expense, Focus Timer, routine check-in. Features requiring complex forms or bulk editing remain web-only in MVP.

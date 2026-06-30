@@ -43,7 +43,7 @@ The current Web client is a 3 469-line vanilla JS monolith with no build pipelin
 
 ### 2.1 Login Page
 
-**File**: `source/app/templates/login.html`
+**File**: `backend/app/templates/login.html`
 **Current**: Server-rendered Jinja2 form, POST to `/login`.
 **Disposition**: **Keep / minor rework**
 **Rationale**: Auth is already clean (argon2, rate limiting, httpOnly cookie). Login page needs visual polish for the redesign but no structural change. The `/api/login` JSON endpoint is already available for SPA login flow if needed.

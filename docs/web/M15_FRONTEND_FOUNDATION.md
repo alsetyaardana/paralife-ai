@@ -24,7 +24,7 @@ Chosen base route: `/app`
 web/                          ← React + Vite + TypeScript project
 ├── index.html                ← SPA entry point
 ├── package.json
-├── vite.config.ts            ← base: '/static/web-app/', builds to source/app/static/web-app/
+├── vite.config.ts            ← base: '/static/web-app/', builds to backend/app/static/web-app/
 ├── tsconfig.json / tsconfig.app.json / tsconfig.node.json
 ├── eslint.config.js
 └── src/
@@ -89,25 +89,25 @@ cd web && npm run dev
 
 ```bash
 cd web && npm run build
-# Output: source/app/static/web-app/
+# Output: backend/app/static/web-app/
 # Assets served at /static/web-app/assets/*
 # index.html served at /app and /app/* by FastAPI
 ```
 
-Do not commit `web/node_modules/` or `source/app/static/web-app/` (both in .gitignore).
+Do not commit `web/node_modules/` or `backend/app/static/web-app/` (both in .gitignore).
 
 ---
 
 ## 5. FastAPI Integration
 
-File: `source/app/main.py`
+File: `backend/app/main.py`
 
-- `GET /app` and `GET /app/{path:path}` → serve `source/app/static/web-app/index.html`
+- `GET /app` and `GET /app/{path:path}` → serve `backend/app/static/web-app/index.html`
 - Requires valid session cookie; unauthenticated requests redirect to `/login`
 - If `index.html` is not present (frontend not built), returns a clear 503 response
 - `/api/*` routes are never swallowed — FastAPI explicit routes take priority
 - `/notes/*` public routes are unaffected
-- `/static/*` StaticFiles mount serves `source/app/static/` including `web-app/assets/`
+- `/static/*` StaticFiles mount serves `backend/app/static/` including `web-app/assets/`
 
 ---
 

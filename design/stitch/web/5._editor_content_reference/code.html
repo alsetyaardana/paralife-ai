@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Ardnotes Editor - Paralife</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-container": "#a7abde",
+                        "surface": "#fcf8ff",
+                        "on-tertiary-container": "#483e50",
+                        "on-secondary": "#ffffff",
+                        "primary-fixed-dim": "#bfc3f7",
+                        "on-secondary-fixed": "#141a32",
+                        "inverse-on-surface": "#f3eeff",
+                        "secondary-container": "#d8deff",
+                        "on-tertiary-fixed": "#201828",
+                        "surface-container-high": "#eae5ff",
+                        "surface-dim": "#dbd6fa",
+                        "on-surface-variant": "#46464e",
+                        "secondary": "#575d79",
+                        "primary-fixed": "#dfe0ff",
+                        "outline-variant": "#c7c5d0",
+                        "secondary-fixed-dim": "#bfc5e5",
+                        "tertiary-fixed": "#ecdef4",
+                        "secondary-fixed": "#dce1ff",
+                        "error": "#ba1a1a",
+                        "inverse-primary": "#bfc3f7",
+                        "error-container": "#ffdad6",
+                        "tertiary-container": "#b7aabf",
+                        "on-primary-container": "#3a3e6a",
+                        "background": "#fcf8ff",
+                        "surface-tint": "#565b89",
+                        "tertiary-fixed-dim": "#cfc2d7",
+                        "surface-bright": "#fcf8ff",
+                        "on-secondary-container": "#5b617d",
+                        "surface-container-low": "#f6f1ff",
+                        "on-primary-fixed-variant": "#3f436f",
+                        "on-primary": "#ffffff",
+                        "on-primary-fixed": "#121741",
+                        "surface-container-highest": "#e4dfff",
+                        "on-error-container": "#93000a",
+                        "surface-container": "#f0ebff",
+                        "surface-container-lowest": "#ffffff",
+                        "inverse-surface": "#2f2d49",
+                        "on-surface": "#1a1833",
+                        "surface-variant": "#e4dfff",
+                        "primary": "#565b89",
+                        "tertiary": "#655b6d",
+                        "on-secondary-fixed-variant": "#3f4660",
+                        "on-background": "#1a1833",
+                        "on-tertiary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "outline": "#77767f",
+                        "on-tertiary-fixed-variant": "#4c4355",
+                        
+                        "ardnotes-accent": "#FCDCE1",
+                        "ardnotes-accent-dark": "#e5b5bc",
+                        "canvas": "#F8F8FC",
+                        "border-soft": "#E0E0EB"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "lg": "24px",
+                        "gutter": "20px",
+                        "xl": "32px",
+                        "sm": "8px",
+                        "unit": "8px",
+                        "xs": "4px",
+                        "margin-page": "40px",
+                        "md": "16px"
+                    },
+                    "fontFamily": {
+                        "label-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "label-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+                        "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "500" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "display-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "600" }]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+        }
+        .material-symbols-outlined.fill {
+            font-variation-settings: 'FILL' 1, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+        }
+        
+        body {
+            background-color: #F8F8FC; 
+        }
+
+        .editor-content:empty:before {
+            content: attr(data-placeholder);
+            color: #77767f;
+            pointer-events: none;
+            display: block;
+        }
+        
+        .pulse-dot {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(186, 26, 26, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 4px rgba(186, 26, 26, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(186, 26, 26, 0); }
+        }
+    </style>
+</head>
+<body class="text-on-background font-body-md h-screen overflow-hidden flex font-sans">
+<!-- SideNavBar -->
+<nav class="w-[240px] h-screen fixed left-0 top-0 border-r border-outline-variant bg-surface flex flex-col py-lg px-md z-50">
+<div class="mb-xl flex items-center gap-sm">
+<span class="material-symbols-outlined fill text-primary text-headline-lg font-headline-lg">eco</span>
+<div>
+<h1 class="text-headline-sm font-headline-lg text-primary tracking-tight">Paralife</h1>
+<p class="text-[10px] text-on-surface-variant leading-tight">Rigid Structure. Fluid Execution.</p>
+</div>
+</div>
+<div class="flex-grow flex flex-col gap-xs overflow-y-auto">
+<a class="flex items-center gap-md px-sm py-[10px] text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-primary transition-colors">dashboard</span>
+<span class="text-body-md font-body-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-md px-sm py-[10px] text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-primary transition-colors">clinical_notes</span>
+<span class="text-body-md font-body-md">Workspace</span>
+</a>
+<a class="flex items-center gap-md px-sm py-[10px] text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-primary transition-colors">space_dashboard</span>
+<span class="text-body-md font-body-md">Ardspace</span>
+</a>
+<a class="flex items-center gap-md px-sm py-[10px] text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-primary transition-colors">payments</span>
+<span class="text-body-md font-body-md">Finance</span>
+</a>
+<a class="flex items-center gap-md px-sm py-[10px] bg-secondary-container text-on-secondary-container font-medium rounded-lg" href="#">
+<span class="material-symbols-outlined fill text-[20px]">edit_note</span>
+<span class="text-body-md font-body-md">Ardnotes</span>
+</a>
+<a class="flex items-center gap-md px-sm py-[10px] text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-primary transition-colors">auto_schedule</span>
+<span class="text-body-md font-body-md">Areas &amp; Routines</span>
+</a>
+<a class="flex items-center gap-md px-sm py-[10px] text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-primary transition-colors">menu_book</span>
+<span class="text-body-md font-body-md">Worknowledge</span>
+</a>
+</div>
+<div class="mt-auto pt-lg border-t border-outline-variant flex flex-col gap-xs">
+<button class="w-full bg-primary-container text-on-primary-container rounded-lg py-sm px-md flex items-center justify-center gap-sm hover:bg-surface-tint hover:text-white transition-colors duration-200 mb-md font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                Quick Capture
+            </button>
+<a class="flex items-center gap-md px-sm py-[10px] text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-primary transition-colors">build</span>
+<span class="text-body-md font-body-md">Tools</span>
+</a>
+<a class="flex items-center gap-md px-sm py-[10px] text-on-surface-variant hover:bg-surface-container-low transition-colors duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-primary transition-colors">settings</span>
+<span class="text-body-md font-body-md">Settings</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Area -->
+<main class="ml-[240px] flex-grow flex flex-col h-screen relative bg-[#F8F8FC]">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full h-16 pl-xl pr-xl bg-background/80 backdrop-blur-md border-b border-outline-variant sticky top-0 z-40">
+<div class="flex items-center gap-md w-1/3">
+<div class="relative w-full max-w-[300px] flex items-center group">
+<span class="material-symbols-outlined absolute left-sm text-on-surface-variant group-focus-within:text-primary transition-colors">search</span>
+<input class="w-full pl-[36px] pr-sm py-[6px] rounded-full border border-border-soft bg-white text-body-md font-body-md focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all placeholder:text-outline" placeholder="Search Ardnotes..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-md justify-end w-1/3">
+<button class="bg-primary-container text-on-primary-container font-label-md text-label-md px-md py-[6px] rounded-lg hover:bg-surface-tint hover:text-white transition-colors">
+                    Quick Capture
+                </button>
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-primary border border-border-soft overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Minimalist abstract avatar image, soft pastel colors, simple geometric shapes, clean flat design style, professional light mode aesthetic, high-key lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAgL3YDVUl27yVPBqjKdhZMxPiO04dX-HHBWHX1Ync7jpbNn0e7h_3U-dOKfZ30zwTz5L35Twu7FUGG-XFEyuluf-cxd31UCNttBKF4tEyvFrzlgz04A6GlHV49qdiRzsi1ccLZja0VOHAth39B6p2pQmf9k2Q9DDu-zMe6hCmwnMqxWlYXTvJG7uFin7Ye2QoK8LGTtL0tuZT5tu6OsJgI8ZeV4uQ1Kovkxp0J5R36EM2l2Kx2jMWp"/>
+</button>
+</div>
+</header>
+<!-- Editor Layout -->
+<div class="flex-grow flex overflow-hidden">
+<!-- Left: Notes List -->
+<aside class="w-[280px] h-full bg-surface border-r border-border-soft flex flex-col">
+<div class="p-md border-b border-border-soft flex justify-between items-center bg-white">
+<h2 class="text-headline-md font-headline-md text-on-surface">Catatan</h2>
+<button class="w-7 h-7 rounded bg-ardnotes-accent/30 text-primary flex items-center justify-center hover:bg-ardnotes-accent/60 transition-colors">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</button>
+</div>
+<div class="p-sm flex gap-sm border-b border-border-soft bg-[#F8F8FC]">
+<button class="flex-1 py-xs rounded bg-white border border-border-soft shadow-sm text-label-sm font-label-sm text-primary">Terbaru</button>
+<button class="flex-1 py-xs rounded bg-transparent text-on-surface-variant text-label-sm font-label-sm hover:bg-surface-container-low transition-colors">Kategori</button>
+</div>
+<div class="flex-grow overflow-y-auto p-xs flex flex-col gap-xs">
+<!-- Active Note Item -->
+<div class="p-sm rounded-lg bg-ardnotes-accent/20 border border-ardnotes-accent-dark/30 cursor-pointer">
+<div class="flex justify-between items-start mb-xs">
+<h3 class="text-body-md font-body-md font-medium text-on-surface truncate">Strategi Desain Q3</h3>
+<span class="text-[10px] text-on-surface-variant">10:42</span>
+</div>
+<p class="text-label-md font-label-md text-on-surface-variant line-clamp-2 leading-tight">Konsep awal untuk pembaruan antarmuka pengguna pada kuartal ketiga. Fokus pada penyederhanaan alur kerja.</p>
+<div class="mt-sm flex gap-xs">
+<span class="px-2 py-[2px] rounded-full bg-white text-[10px] font-medium text-primary border border-border-soft">Desain</span>
+<span class="px-2 py-[2px] rounded-full bg-secondary-container/50 text-[10px] font-medium text-secondary">Draft</span>
+</div>
+</div>
+<!-- Inactive Note Items -->
+<div class="p-sm rounded-lg hover:bg-surface-container-low cursor-pointer transition-colors border border-transparent">
+<div class="flex justify-between items-start mb-xs">
+<h3 class="text-body-md font-body-md font-medium text-on-surface truncate">Catatan Rapat: Tim Teknis</h3>
+<span class="text-[10px] text-on-surface-variant">Kemarin</span>
+</div>
+<p class="text-label-md font-label-md text-on-surface-variant line-clamp-2 leading-tight">Pembahasan mengenai migrasi database dan dampaknya terhadap waktu tunggu (downtime) aplikasi.</p>
+</div>
+<div class="p-sm rounded-lg hover:bg-surface-container-low cursor-pointer transition-colors border border-transparent">
+<div class="flex justify-between items-start mb-xs">
+<h3 class="text-body-md font-body-md font-medium text-on-surface truncate">Ide Konten Blog</h3>
+<span class="text-[10px] text-on-surface-variant">Senin</span>
+</div>
+<p class="text-label-md font-label-md text-on-surface-variant line-clamp-2 leading-tight">Daftar topik potensial untuk blog perusahaan bulan ini. Perlu ditinjau ulang oleh tim pemasaran.</p>
+</div>
+</div>
+</aside>
+<!-- Center: Editor Canvas -->
+<section class="flex-grow flex flex-col bg-white overflow-hidden relative">
+<!-- Editor Top Bar -->
+<div class="h-14 border-b border-border-soft flex justify-between items-center px-lg bg-white/95 backdrop-blur z-10 shrink-0">
+<div class="flex items-center gap-sm text-label-md font-label-md text-on-surface-variant">
+<span class="hover:text-primary cursor-pointer transition-colors">Ardnotes</span>
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+<span class="hover:text-primary cursor-pointer transition-colors">Catatan</span>
+</div>
+<div class="flex items-center gap-md">
+<div class="flex items-center gap-xs text-label-sm font-label-sm text-on-surface-variant">
+<span class="w-2 h-2 rounded-full bg-error pulse-dot"></span>
+<span>Perubahan belum disimpan</span>
+</div>
+<div class="h-4 w-[1px] bg-border-soft mx-xs"></div>
+<div class="flex items-center gap-xs">
+<button class="w-8 h-8 rounded flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors" title="Riwayat">
+<span class="material-symbols-outlined text-[18px]">history</span>
+</button>
+<button class="px-md py-[6px] rounded-lg bg-white border border-border-soft text-body-md font-body-md text-on-surface hover:bg-surface-container-low transition-colors">
+                                Simpan
+                            </button>
+<button class="px-md py-[6px] rounded-lg bg-primary-container text-on-primary-container text-body-md font-body-md hover:bg-surface-tint hover:text-white transition-colors">
+                                Publish
+                            </button>
+</div>
+</div>
+</div>
+<!-- Editor Scrollable Area -->
+<div class="flex-grow overflow-y-auto flex justify-center py-xl px-lg">
+<div class="w-full max-w-[800px] pb-32">
+<!-- Title Input -->
+<input class="w-full text-display-lg font-display-lg font-semibold text-on-surface bg-transparent border-none focus:outline-none focus:ring-0 p-0 mb-lg placeholder:text-outline-variant" placeholder="Judul Catatan..." type="text" value="Strategi Desain Q3"/>
+<!-- Format Toolbar (Sticky on top of canvas) -->
+<div class="sticky top-0 bg-white/90 backdrop-blur-sm border-b border-border-soft py-sm mb-lg flex gap-sm items-center z-20 text-on-surface-variant">
+<button class="w-7 h-7 rounded flex items-center justify-center hover:bg-surface-container-low hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">format_h1</span></button>
+<button class="w-7 h-7 rounded flex items-center justify-center hover:bg-surface-container-low hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">format_h2</span></button>
+<div class="w-[1px] h-4 bg-border-soft mx-xs"></div>
+<button class="w-7 h-7 rounded flex items-center justify-center bg-surface-container-low text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">format_bold</span></button>
+<button class="w-7 h-7 rounded flex items-center justify-center hover:bg-surface-container-low hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">format_italic</span></button>
+<button class="w-7 h-7 rounded flex items-center justify-center hover:bg-surface-container-low hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">format_underlined</span></button>
+<div class="w-[1px] h-4 bg-border-soft mx-xs"></div>
+<button class="w-7 h-7 rounded flex items-center justify-center hover:bg-surface-container-low hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">format_list_bulleted</span></button>
+<button class="w-7 h-7 rounded flex items-center justify-center hover:bg-surface-container-low hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">format_list_numbered</span></button>
+<div class="w-[1px] h-4 bg-border-soft mx-xs"></div>
+<button class="w-7 h-7 rounded flex items-center justify-center hover:bg-surface-container-low hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">link</span></button>
+<button class="w-7 h-7 rounded flex items-center justify-center hover:bg-surface-container-low hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">image</span></button>
+</div>
+<!-- Actual Editor Content Area (Simulated with contenteditable div) -->
+<div class="editor-content text-body-lg font-body-lg text-on-surface leading-relaxed outline-none min-h-[500px]" contenteditable="true" data-placeholder="Mulai menulis...">
+<p class="mb-4">Tujuan utama pembaruan antarmuka pengguna pada kuartal ketiga ini adalah untuk menciptakan ruang kerja yang lebih <b>tenang dan terfokus</b>. Kita perlu menjauh dari estetika alat perusahaan yang kaku dan beralih ke rasa produktivitas yang lembut.</p>
+<h2 class="text-headline-md font-headline-md font-semibold mt-8 mb-4">Poin Kunci:</h2>
+<ul class="list-disc pl-5 mb-4 space-y-2">
+<li>Kurangi beban kognitif melalui penggunaan palet warna pastel yang lembut.</li>
+<li>Tingkatkan hierarki visual dengan pergeseran nada warna yang halus, bukan bayangan tebal.</li>
+<li>Pertahankan ritme tata letak 8px yang ketat untuk konsistensi di semua komponen.</li>
+</ul>
+<p class="mb-4">Untuk modul Ardnotes secara spesifik, kita akan menggunakan aksen warna <i>Blush Pink</i> untuk membedakannya dari ruang kerja utama. Ini akan memberikan kesan personal, seperti buku catatan premium.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Right: Metadata Panel -->
+<aside class="w-[280px] h-full bg-[#F8F8FC] border-l border-border-soft flex flex-col shrink-0">
+<div class="p-md border-b border-border-soft bg-white">
+<h3 class="text-headline-sm font-headline-md text-on-surface">Detail Catatan</h3>
+</div>
+<div class="p-md flex flex-col gap-lg overflow-y-auto">
+<!-- Info Block -->
+<div class="flex flex-col gap-xs">
+<div class="flex items-center justify-between text-label-md font-label-md text-on-surface-variant">
+<span class="flex items-center gap-xs"><span class="material-symbols-outlined text-[14px]">calendar_today</span> Dibuat</span>
+<span>Hari ini, 10:30</span>
+</div>
+<div class="flex items-center justify-between text-label-md font-label-md text-on-surface-variant">
+<span class="flex items-center gap-xs"><span class="material-symbols-outlined text-[14px]">update</span> Diperbarui</span>
+<span>Baru saja</span>
+</div>
+<div class="flex items-center justify-between text-label-md font-label-md text-on-surface-variant">
+<span class="flex items-center gap-xs"><span class="material-symbols-outlined text-[14px]">text_snippet</span> Kata</span>
+<span>124 kata</span>
+</div>
+</div>
+<div class="w-full h-[1px] bg-border-soft"></div>
+<!-- Status & Visibility -->
+<div class="flex flex-col gap-md">
+<div>
+<label class="block text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider mb-sm">Status</label>
+<div class="relative group">
+<select class="w-full appearance-none bg-white border border-border-soft rounded-lg py-[6px] pl-sm pr-lg text-body-md font-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 cursor-pointer">
+<option selected="" value="draft">Draft</option>
+<option value="review">Dalam Tinjauan</option>
+<option value="final">Final</option>
+</select>
+<span class="material-symbols-outlined absolute right-sm top-1/2 -translate-y-1/2 pointer-events-none text-on-surface-variant text-[18px]">expand_more</span>
+</div>
+</div>
+<div>
+<label class="block text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider mb-sm">Visibilitas</label>
+<div class="relative group">
+<select class="w-full appearance-none bg-white border border-border-soft rounded-lg py-[6px] pl-sm pr-lg text-body-md font-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 cursor-pointer">
+<option selected="" value="private">Pribadi</option>
+<option value="workspace">Tim Workspace</option>
+<option value="public">Publik (Tautan)</option>
+</select>
+<span class="material-symbols-outlined absolute right-sm top-1/2 -translate-y-1/2 pointer-events-none text-on-surface-variant text-[18px]">expand_more</span>
+</div>
+</div>
+</div>
+<div class="w-full h-[1px] bg-border-soft"></div>
+<!-- Categories/Tags -->
+<div>
+<div class="flex items-center justify-between mb-sm">
+<label class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Kategori &amp; Tag</label>
+<button class="w-5 h-5 rounded hover:bg-surface-container-low flex items-center justify-center text-primary transition-colors"><span class="material-symbols-outlined text-[14px]">add</span></button>
+</div>
+<div class="flex flex-wrap gap-xs mb-sm">
+<div class="flex items-center gap-xs px-2 py-1 rounded bg-white border border-border-soft text-label-md font-label-md text-primary">
+                                Desain
+                                <button class="w-4 h-4 flex items-center justify-center hover:text-error transition-colors"><span class="material-symbols-outlined text-[12px]">close</span></button>
+</div>
+<div class="flex items-center gap-xs px-2 py-1 rounded bg-white border border-border-soft text-label-md font-label-md text-primary">
+                                Q3
+                                <button class="w-4 h-4 flex items-center justify-center hover:text-error transition-colors"><span class="material-symbols-outlined text-[12px]">close</span></button>
+</div>
+</div>
+<div class="relative mt-sm">
+<input class="w-full pl-sm pr-md py-[6px] rounded-lg border border-border-soft bg-white text-body-md font-body-md focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all placeholder:text-outline-variant text-[13px]" placeholder="Tambah tag..." type="text"/>
+</div>
+</div>
+</div>
+</aside>
+</div>
+</main>
+<script>
+        // Simple script to handle input changes and remove the unsaved indicator to simulate saving
+        document.querySelector('.editor-content').addEventListener('input', function() {
+            const indicator = document.querySelector('.pulse-dot');
+            if(indicator) {
+                // In a real app this would trigger a debounced save
+                indicator.style.display = 'block';
+                
+                // Simulate auto-save after 2 seconds
+                clearTimeout(window.saveTimeout);
+                window.saveTimeout = setTimeout(() => {
+                    const statusText = indicator.nextElementSibling;
+                    indicator.classList.remove('pulse-dot', 'bg-error');
+                    indicator.classList.add('bg-tertiary-container');
+                    statusText.textContent = 'Tersimpan';
+                    
+                    // Reset back to normal listening state after a bit
+                    setTimeout(() => {
+                        indicator.style.display = 'none';
+                        statusText.textContent = 'Semua perubahan tersimpan';
+                    }, 3000);
+                }, 2000);
+            }
+        });
+    </script>
+</body></html>

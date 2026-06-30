@@ -7,7 +7,7 @@
 ## [2026-06-29] — M16: Finance Backend Implementation
 
 ### 💰 Finance Models
-- 5 new SQLAlchemy models ditambahkan ke `source/app/models.py`: `Account`, `FinanceCategory`, `Transaction`, `ImportBatch`, `ImportBatchRow`
+- 5 new SQLAlchemy models ditambahkan ke `backend/app/models.py`: `Account`, `FinanceCategory`, `Transaction`, `ImportBatch`, `ImportBatchRow`
 - Tabel dibuat otomatis oleh `Base.metadata.create_all()` (tidak perlu migrasi terpisah)
 - `Transaction` memiliki self-referential FK `linked_transaction_id` untuk transfer dan reimbursement
 
@@ -48,9 +48,9 @@
 - Dokumentasi lengkap: `docs/web/M15_FRONTEND_FOUNDATION.md`
 
 ### 🔌 FastAPI Integration
-- `source/app/main.py` ditambahkan route `GET /app` dan `GET /app/{path:path}` untuk serve React SPA
+- `backend/app/main.py` ditambahkan route `GET /app` dan `GET /app/{path:path}` untuk serve React SPA
 - SPA route memerlukan session cookie; redirect ke `/login` jika tidak terautentikasi
-- Build output di `source/app/static/web-app/` dilayani oleh StaticFiles mount yang sudah ada di `/static/`
+- Build output di `backend/app/static/web-app/` dilayani oleh StaticFiles mount yang sudah ada di `/static/`
 - Existing routes (`/`, `/api/*`, `/notes/*`, `/login`) tidak terpengaruh sama sekali
 
 ### ✅ Verification
@@ -62,7 +62,7 @@
 - Browser verification: NOT PERFORMED (no live server access in this session)
 
 ### 📦 gitignore
-- `web/node_modules/`, `web/dist/`, `source/app/static/web-app/` ditambahkan ke `.gitignore`
+- `web/node_modules/`, `web/dist/`, `backend/app/static/web-app/` ditambahkan ke `.gitignore`
 
 ---
 
@@ -85,10 +85,10 @@
 - `.env.example` diperbarui
 
 ### 📦 Setup Environment Lokal
-- File `.env` dibuat di `source/.env` dengan `APP_SECRET_KEY`, `DATABASE_PATH`, `UPLOAD_DIR`
+- File `.env` dibuat di `backend/.env` dengan `APP_SECRET_KEY`, `DATABASE_PATH`, `UPLOAD_DIR`
 - Database lokal `paralife-ai.db` di-generate otomatis saat server pertama kali dijalankan
 - Dummy data di-seed: 5 project, 30 task, 50 activity, 10 data per entitas lainnya
-- File fisik dummy (10 `.txt` + 10 `.pdf`) dibuat di `source/data/uploads/`
+- File fisik dummy (10 `.txt` + 10 `.pdf`) dibuat di `backend/data/uploads/`
 
 ### 📚 Dokumentasi .agents
 - `AGENTS.md` ditulis ulang dengan state environment aktual
@@ -114,12 +114,12 @@
 - Meratakan antarmuka Custom Select di Focus Timer. Teks pilihan kini rata tengah absolut (memakai trik penyeimbang CSS \::before 16px\), sementara daftar opsi *dropdown* (saat terbuka) tetap rata kiri.
 - Menyelaraskan lencana "Status" pada \Today Schedule & Workload\ menjadi cetak tebal murni (\<b>\), mengikuti saudara statistiknya. Khusus status "Berat" menggunakan warna merah.
 - Memasukkan lencana "Skor Minggu Ini" ke dalam pilar susunan *Grid Stats* \Routine Monitor\ (sebanyak 5 kotak) agar selaras dengan indikator lainnya, meninggalkan letak awalnya di tajuk (*header*).
-- File yang diubah: \source/app/static/app-v1.2.js\, \source/app/static/app-v1.2.css\
+- File yang diubah: \backend/app/static/app-v1.2.js\, \backend/app/static/app-v1.2.css\
 
 ### ?? Deploy / Chore
 - Memecahkan masalah ralat pembaharuan aset di *production* akibat tembolok (*cache*) agresif dari peladen/peramban.
 - **Solusi (Hard Versioning)**: Memperbarui nama file secara fisik ke **v1.2** dan memperbarui penautan di kerangka dasar HTML.
 - **Aset diganti nama**:
-  - \source/app/static/app-v1.1.css\ ? \source/app/static/app-v1.2.css\
-  - \source/app/static/app-v1.1.js\ ? \source/app/static/app-v1.2.js\
-- **File yang diubah**: \source/app/templates/dashboard.html\ (Pembaruan tautan rujukan dan pembobol cache \?v=v1.2\).
+  - \backend/app/static/app-v1.1.css\ ? \backend/app/static/app-v1.2.css\
+  - \backend/app/static/app-v1.1.js\ ? \backend/app/static/app-v1.2.js\
+- **File yang diubah**: \backend/app/templates/dashboard.html\ (Pembaruan tautan rujukan dan pembobol cache \?v=v1.2\).

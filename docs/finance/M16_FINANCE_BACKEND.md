@@ -16,15 +16,15 @@ M16 implements the Finance backend for Paralife: database models, domain service
 
 | File | Purpose |
 |---|---|
-| `source/app/features/ardfinance/schemas.py` | Pydantic request/response schemas |
-| `source/app/features/ardfinance/service.py` | Domain logic (balance, transfer, reimbursement, summary, import) |
-| `source/app/features/ardfinance/import_parser.py` | Legacy data format parsing and normalization |
-| `source/app/features/ardfinance/router.py` | 19 REST endpoints (replaces stub) |
-| `source/tests/test_finance.py` | 40 automated tests |
+| `backend/app/features/ardfinance/schemas.py` | Pydantic request/response schemas |
+| `backend/app/features/ardfinance/service.py` | Domain logic (balance, transfer, reimbursement, summary, import) |
+| `backend/app/features/ardfinance/import_parser.py` | Legacy data format parsing and normalization |
+| `backend/app/features/ardfinance/router.py` | 19 REST endpoints (replaces stub) |
+| `backend/tests/test_finance.py` | 40 automated tests |
 
 ---
 
-## 3. Models Added to `source/app/models.py`
+## 3. Models Added to `backend/app/models.py`
 
 ### `Account` (table: `accounts`)
 - Fields: id, name, account_type, currency, initial_balance, color, is_active, sort_order, created_at, updated_at
@@ -153,7 +153,7 @@ Invalid transitions return HTTP 422.
 
 ## 6. Import Parser
 
-File: `source/app/features/ardfinance/import_parser.py`
+File: `backend/app/features/ardfinance/import_parser.py`
 
 Supported field mappings:
 

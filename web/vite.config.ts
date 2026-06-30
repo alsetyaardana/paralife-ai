@@ -11,7 +11,7 @@ export default defineConfig(({ command }) => ({
     },
   },
   build: {
-    outDir: '../source/app/static/web-app',
+    outDir: '../backend/app/static/web-app',
     emptyOutDir: true,
   },
   server: {

@@ -34,8 +34,8 @@ logs/
 htmlcov/
 scratch/
 
-source/data/uploads/*
-!source/data/uploads/.gitkeep
+backend/data/uploads/*
+!backend/data/uploads/.gitkeep
 
 # Legacy finance workbook — owner source data, not committed
 /DB_FinanceAlindra.xlsx
@@ -48,4 +48,14 @@ source/data/uploads/*
 web/node_modules/
 web/dist/
 web/*.tsbuildinfo
-source/app/static/web-app/
+backend/app/static/web-app/
+
+# Android build artifacts
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+
+# Python cache
+backend/__pycache__/
+backend/**/__pycache__/

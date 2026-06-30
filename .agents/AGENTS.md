@@ -24,9 +24,9 @@
 | **ORM** | SQLAlchemy 2.0.41 |
 | **App Name** | Paralife AI |
 | **Cookie Session** | `paralife_ai_session` |
-| **DB Lokal** | `source/data/paralife-ai.db` |
+| **DB Lokal** | `backend/data/paralife-ai.db` |
 | **DB Production** | `/app/data/paralife-ai.db` (Docker volume) |
-| **Upload Dir Lokal** | `source/data/uploads/` |
+| **Upload Dir Lokal** | `backend/data/uploads/` |
 | **Upload Dir Production** | `/app/data/uploads/` |
 | **URL Lokal** | `http://127.0.0.1:8000` |
 | **URL Production** | `https://hub.alindra.my.id` |
@@ -51,7 +51,7 @@ Paralife AI/
 │       ├── n8n-integration/SKILL.md
 │       ├── testing/SKILL.md
 │       └── pusher/SKILL.md
-└── source/
+└── backend/
     ├── .env                    ← Secret key & konfigurasi lokal
     ├── .env.example            ← Template untuk server production
     ├── requirements.txt
