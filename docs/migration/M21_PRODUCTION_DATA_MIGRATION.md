@@ -1,119 +1,114 @@
 # M21 — Stabilization, Production Data Migration, and Release Readiness
 
-Status: **PARTIALLY BLOCKED**
+Status: **MIGRATION COMPLETE — Pending browser smoke test and owner API key setup**
 Last assessed: 2026-06-30
 Branch: feature/web-redesign-prep
 
 ---
 
-## Blocker — Production Database Inaccessible
+## Migration Result
 
-The production database is stored in a Docker named volume: `paralife_ai_data:/app/data/kendali.db`.
+Executed: 2026-06-30
+Source: `data-paralife-production/kendali.db` (read-only, production export)
+Target: `C:/Users/Admin/Documents/Paralife AI/source/data/paralife-ai.db`
 
-Docker is NOT installed on this machine.
+### Reconciliation
 
-`Paralife-AI-Production/source/data/` contains only `uploads/` (no `.db` file).
+| Entity | Migrated |
+|---|---|
+| categories | 8 (all new) |
+| areas | 5 (all new) |
+| projects | 17 (all new) |
+| tasks | 60 (all new) |
+| activities | 667 (all new) |
+| routines | 6 (all new) |
+| routine_logs | 27 (all new) |
+| playbooks | 6 (all new) |
+| note_categories | 4 new + 4 reused (names matched) |
+| notes | 27 (all new; 1 slug renamed: untitled-note → untitled-note-prod) |
+| work_assets | 2 (all new) |
+| tool_shortcuts | 1 (all new) |
+| attachments | 133 (all new; UUIDs preserved) |
+| ai_settings | safe fields only (ai_capture_mode, webhook URLs) |
+| files | 135 copied (133 attachments + 2 worknowledge PDFs) |
 
-**Owner action required:** To unblock migration phases 1-9, the owner must either:
-1. Install Docker locally and extract the DB: `docker run --rm -v paralife_ai_data:/data alpine cat /data/kendali.db > kendali.db`
-2. Manually copy `kendali.db` from the production container to a local accessible path
+### Post-migration counts (target DB)
 
-**Finance constraint:** Do not copy Finance tables from production. Finance source of truth is the current primary DB.
+| Table | Count |
+|---|---|
+| categories | 15 (7 existing + 8 prod) |
+| areas | 15 (10 existing + 5 prod) |
+| projects | 22 (5 existing + 17 prod) |
+| tasks | 90 (30 existing + 60 prod) |
+| activities | 719 (52 existing + 667 prod) |
+| routines | 16 (10 existing + 6 prod) |
+| routine_logs | 30 (3 existing + 27 prod) |
+| playbooks | 16 (10 existing + 6 prod) |
+| note_categories | 8 (4 reused + 4 new) |
+| notes | 41 (14 existing + 27 prod) |
+| work_assets | 12 (10 existing + 2 prod) |
+| tool_shortcuts | 11 (10 existing + 1 prod) |
+| attachments | 143 (10 existing + 133 prod) |
+| transactions | 586 (Finance — UNCHANGED) |
+| accounts | 3 (Finance — UNCHANGED) |
+| finance_categories | 15 (Finance — UNCHANGED) |
+
+### Finance invariant
+
+Pre-migration: 586 txn, SUM(ABS(amount))=42,294,700 — OK
+Post-migration: 586 txn, SUM(ABS(amount))=42,294,700 — OK
 
 ---
 
-## Current Primary DB State (2026-06-30)
+## Migration Decisions
 
-Path: `C:\Users\Admin\Documents\Paralife AI\source\data\paralife-ai.db`
-
-| Table | Count | Notes |
-|---|---|---|
-| notes | 14 | — |
-| note_categories | 4 | — |
-| work_assets | 10 | — |
-| tool_shortcuts | 10 | — |
-| projects | 5 | — |
-| tasks | 30 | — |
-| activities | 52 | — |
-| areas | 10 | — |
-| routines | 10 | — |
-| playbooks | 10 | — |
-| transactions | 600 | Finance source of truth — DO NOT overwrite |
-| accounts | 3 | Finance — DO NOT overwrite |
-| finance_categories | 15 | Finance — DO NOT overwrite |
-| attachments | 10 | Linked to notes/assets |
-| ai_settings | 1 | — |
-| routine_logs | 3 | — |
-| focus_sessions | 2 | — |
-| import_batches | 2 | Finance import history |
-| import_batch_rows | 1172 | Finance import history |
+- **Finance**: Production DB had NO Finance tables. Finance source of truth (target DB) was never at risk.
+- **User mapping**: Production user `alindra` (id=1) does not exist in target. `uploaded_by=1` mapped to target admin (id=1).
+- **AI settings**: Production APP_SECRET_KEY differs → encrypted keys NOT migrated. Owner must re-enter API keys in Settings. Safe fields (webhook URLs, capture mode) were migrated.
+- **Sessions**: NOT migrated (excluded by design).
+- **focus_sessions**: NOT migrated (table not in production DB).
+- **deadline column**: Production `tasks` and `activities` schemas lack `deadline` → inserted as NULL.
+- **Slug conflict**: `untitled-note` renamed to `untitled-note-prod` for the production copy.
+- **Attachment UUIDs**: No collisions between source and target → UUIDs preserved as-is.
+- **Note categories 1-4**: Identical names in both DBs → reused target IDs (no re-insert).
 
 ---
 
-## Migration Plan (blocked on production DB access)
+## Backup
 
-### Phase 1 — Production DB Access (BLOCKED)
-Extract `kendali.db` from Docker volume.
+Pre-migration backups at:
+- `scratch/production-migration/kendali.db.backup-pre-m21-20260630_212232`
+- `scratch/production-migration/paralife-ai.db.backup-pre-m21-20260630_212232`
+- `scratch/production-migration/backup-manifest-20260630_212232.txt`
 
-### Phase 2 — Schema Comparison
-Compare tables and column definitions between production and current schema.
-Note: production used `DATABASE_PATH=/app/data/kendali.db` and may be on a different schema version.
-
-### Phase 3 — Backup Current Primary DB
+Rollback:
 ```
-cp paralife-ai.db paralife-ai.db.backup-pre-m21-YYYYMMDD
+copy scratch/production-migration/paralife-ai.db.backup-pre-m21-20260630_212232
+     → C:/Users/Admin/Documents/Paralife AI/source/data/paralife-ai.db
 ```
 
-### Phase 4 — Non-Finance Data Audit
-Identify rows in production for: notes, note_categories, work_assets, tool_shortcuts,
-projects, tasks, activities, areas, routines, playbooks, ai_settings.
+---
 
-### Phase 5 — Conflict Resolution
-Resolve ID conflicts between production and current DB.
-Strategy: assign new IDs to production rows, update foreign keys.
+## Remaining Owner Actions
 
-### Phase 6 — Selective Import
-Import only non-Finance tables from production.
-Skip: transactions, accounts, finance_categories, import_batches, import_batch_rows.
+1. **Start backend** and do browser smoke test (Phases 10–11):
+   - Workspace/Ardspace: projects, tasks, activities visible
+   - Areas & Routines: areas, routines, playbooks visible
+   - Ardnotes: 41 notes visible; attachments accessible
+   - Worknowledge: 12 assets visible; PDFs downloadable
+   - Tools: 11 shortcuts visible
+   - Finance: transactions/accounts unchanged
+   - Settings: re-enter API keys (DeepSeek, etc.)
 
-### Phase 7 — File Migration
-Copy production `uploads/` files to current `uploads/` directory.
-The production `Paralife-AI-Production/source/data/uploads/` directory exists and is readable.
+2. **Re-enter API keys** in Settings (encrypted keys were not migrated).
 
-### Phase 8 — AI Settings Merge
-Decide which AI settings (webhook URLs, encrypted keys) to carry forward.
-Owner approval required — key values are encrypted.
-
-### Phase 9 — Integrity Verification
-Run referential integrity checks after migration.
-
-### Phase 10 — Post-Migration Smoke Test
-Browser test: Ardnotes, Worknowledge, Tools, Settings, Areas & Routines, Finance.
-
-### Phase 11 — Security Audit
-No secrets in repo, no plain-text keys, auth preserved.
-
-### Phase 12 — Regression Test
-Run full Python test suite and TypeScript build.
-
-### Phase 13 — Docs
-Update CURRENT_STATE.md, write AGENT_HANDOFF.md.
-
-### Phase 14 — Release Readiness Checkpoint
-Pre-deploy checklist: build, test, env, backup, rollback plan.
+3. **Run tests** (Phase 12): `pytest` backend, `npm run build` frontend.
 
 ---
 
-## What Can Proceed Without Production DB
+## Non-Goals (still in effect)
 
-- [x] Phase 12 (partial): Python tests 176/176 pass, TypeScript 0 errors, Vite build OK
-- [ ] Phase 7 (partial): `Paralife-AI-Production/source/data/uploads/` is readable — files can be reviewed
-- [ ] Phase 13: CURRENT_STATE.md updated; AGENT_HANDOFF.md not yet written
-
----
-
-## Non-Goals
-
-- Do not copy Finance tables from production
+- Do not copy Finance tables from production (complete — none existed)
 - Do not deploy or merge to main
-- Do not delete the `Paralife-AI-Production/` folder
+- Do not delete `data-paralife-production/` folder
+- Do not start M22

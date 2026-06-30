@@ -42,6 +42,7 @@ source/data/uploads/*
 
 # Legacy production folder (read-only reference, not committed)
 /Paralife-AI-Production/
+/data-paralife-production/
 
 # Frontend build artifacts
 web/node_modules/
