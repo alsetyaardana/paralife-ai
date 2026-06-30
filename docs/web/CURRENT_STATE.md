@@ -2,7 +2,7 @@
 
 Last updated: 2026-06-30
 Branch: feature/web-redesign-prep
-Status: **React 18 + Vite 5 + TypeScript — Finance complete (M17/M18) — Core domain pages complete (M19)**
+Status: **React 18 + Vite 5 + TypeScript — Finance (M17/M18) + Core domain (M19) + Supporting modules (M20) complete**
 
 ---
 
@@ -77,6 +77,14 @@ Entry: `web/src/App.tsx`
 /app/areas-routines/playbooks  → PlaybookList
 /app/areas-routines/playbooks/:id → PlaybookDetail
 /app/search                    → SearchPage (all entity types)
+/app/ardnotes                  → NoteList (Ardnotes, inside ArdnotesLayout)
+/app/ardnotes/new              → NoteNew (create note form)
+/app/ardnotes/:noteId          → NoteDetail (view, edit, preview, publish/unpublish)
+/app/worknowledge              → WorkknowledgePage (list + upload)
+/app/worknowledge/:assetId     → WorkAssetDetail (metadata edit, preview, download)
+/app/tools                     → ToolsPage (CRUD shortcuts)
+/app/settings                  → SettingsPage (AI settings, masked keys, logout)
+/app/backup                    → BackupPage (JSON export, ZIP backup)
 *                              → redirect to /app
 ```
 
@@ -95,6 +103,11 @@ All API clients in `web/src/api/`:
 | `ardspace.ts` | `areasApi`, `routinesApi` (incl. complete/uncomplete/logs), `playbooksApi` — full CRUD |
 | `command.ts` | `commandDayApi` (`GET /api/command-day`), `timeboxApi` (`PATCH /api/timeboxes/:type/:id`) |
 | `search.ts` | `searchApi.search(q, opts)` → 7 entity types with route field |
+| `notes.ts` | `notesApi.list/get/create/update/delete/publish/unpublish/preview/listCategories/createCategory` |
+| `worknowledge.ts` | `worknowledgeApi.list/get/create/update/delete` |
+| `tools.ts` | `toolsApi.list/create/update/delete` |
+| `settings.ts` | `settingsApi.getAI/updateAI/testAI` |
+| `capture.ts` | `captureApi.capture/apply` |
 
 Pagination response shape: `{ items, total, page, page_size, total_pages }`.
 
@@ -139,6 +152,7 @@ Under `web/src/components/`:
 | `EmptyState` | empty list placeholder |
 | `ErrorState` | error + retry |
 | `Skeleton` | loading placeholder rows |
+| `QuickCapture` | modal overlay: AI Capture input → review → apply flow; opened from header `+` button |
 
 ---
 

@@ -40,6 +40,9 @@ source/data/uploads/*
 # Legacy finance workbook — owner source data, not committed
 /DB_FinanceAlindra.xlsx
 
+# Legacy production folder (read-only reference, not committed)
+/Paralife-AI-Production/
+
 # Frontend build artifacts
 web/node_modules/
 web/dist/
