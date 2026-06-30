@@ -1,9 +1,8 @@
-# M18 Step 1 — Legacy Finance Import Discovery
+# M18 — Legacy Finance Import Discovery & Mapping
 
-Date: 2026-06-30
+Date: 2026-06-30 (Step 1) / 2026-06-30 (Step 2)
 Branch: feature/web-redesign-prep
-Step: Discovery, Normalization Dry Run, Reconciliation
-Status: RECONCILIATION PENDING OWNER
+Status: RECONCILIATION VERIFIED — CASHFLOW OWNER REVIEW PENDING — REAL IMPORT NOT YET PERFORMED
 
 ---
 
@@ -259,11 +258,93 @@ Preview totals include all 615 rows (including the 52 that will be skipped durin
 
 ---
 
-## 11. Next Recommended Action
+## 11. Step 2 — Mapping Finalization & Parser Correction (2026-06-30)
 
-1. Owner reviews decisions 1–7 above
-2. After decisions: update normalization adapter with confirmed category map and account_id
-3. Re-run dry-run with real account_id against a copy of the production DB to test dedup behavior
-4. Only after owner sign-off: proceed to M18 Step 2 (real import)
+### Parser Correction
 
-**Do not proceed to M18 Step 2 until all CRITICAL blockers are resolved and owner has confirmed all decisions.**
+**Root cause:** `_parse_amount` called `re.sub(r"[,.\s]", "", s)` on the string representation of all values. Python's `str(18000.0)` produces `"18000.0"`, and stripping `.` converts it to `"180000"` — 10× inflation.
+
+**Fix (M18 Step 2):** Native `int`/`float` types are now converted directly via `int(round(float(value)))` before any string manipulation. String paths use a smarter separator detection: dots before exactly 3 digits are treated as thousands separators; remaining dots are stripped as decimal points. The fix is in `source/app/features/ardfinance/import_parser.py`.
+
+### Deterministic External ID Normalization
+
+Rows with invalid external IDs (the 53 sharing `554.0` plus 3 missing IDs plus 3 other malformed IDs = 59 total) now receive a generated ID in the format `legacy:db_archive:row-{source_row}`. Original raw IDs are preserved in warning metadata. Generated IDs are stable, deterministic, and guaranteed collision-free.
+
+### Category Mapping (Finalized)
+
+Owner decisions from Step 1 decisions applied:
+
+| Legacy value | Canonical | Rule |
+|---|---|---|
+| `FOOD`, `Food` | Food | Case merge |
+| `TRANSPORT`, `Transport` | Transport | Case merge |
+| `LIFESTYLE` | Lifestyle | Direct |
+| `SHOPPING`, `Shopping` | Shopping | Case merge |
+| `BILLS` | Bills | Direct |
+| `Utilities` | Bills | Semantic merge — owner confirmed |
+| `SOCIAL` | Social | Direct |
+| `OTHERS`, `Other` | Others | Case merge + synonym |
+| `Gift/Donation` | Gift/Donation | Direct |
+| `Entertainment` | Entertainment | Direct |
+| `Leisure` | Leisure | Direct |
+| `Personal Care` | Personal Care | Direct |
+| `Reimbursement` | Reimbursement | Direct |
+| `Electronics` | Electronics | Direct |
+
+### Warning Count Clarification (Step 1 discrepancy)
+
+Step 1 normalization script reported 75 OldData + 6 CASHFLOW = 81 warning events, but only 78 warning-bucket rows. The 3-row gap: some OldData rows also had invalid external IDs (`554.0` or missing) which placed them in the `records_invalid` bucket rather than `records_warning`. Those rows still had OldData flow-type but were counted in the invalid category.
+
+Step 2 counts (all 615 rows; no rows dropped):
+- OldData warning events: 75
+- CASHFLOW warning events: 6
+- Generated external ID warnings: 59
+- Total rows with any warning: 137
+- Rows without any warning: 478
+
+### Step 2 Disposable DB Results
+
+| | Value |
+|---|---|
+| Source rows | 615 |
+| Inserted (Run 1) | 615 |
+| Skipped (Run 1) | 0 |
+| Errors | 0 |
+| Duplicate re-import (Run 2) inserted | 0 ✓ |
+| Duplicate re-import (Run 2) skipped | 615 ✓ |
+| Source INCOME | Rp 16,831,000 |
+| Source EXPENSE | Rp 42,294,700 |
+| Preview INCOME | Rp 16,831,000 |
+| Preview EXPENSE | Rp 42,294,700 |
+| Diff INCOME | Rp 0 ✓ |
+| Diff EXPENSE | Rp 0 ✓ |
+
+CASHFLOW rows (Rp 235,000 total) are included in the reconciliation. They remain imported as `reimbursable/pending` and do not affect the total mismatch.
+
+### CASHFLOW Owner Review
+
+Six rows require owner decision before finalization. Review file: `scratch/finance-import/cashflow-owner-review.csv` (not committed — personal data).
+
+| Source row | Date | Category | Amount | Description (redacted) | Proposed |
+|---|---|---|---|---|---|
+| 150 | 2026-01-20 | Bills | 50,000 | kartu perdana poc (masuk reimb…) | reimbursable/pending |
+| 151 | 2026-01-20 | Transport | 35,000 | bensin (masuk reimburse kantor…) | reimbursable/pending |
+| 237 | 2026-02-13 | Transport | 60,000 | grab ke PT Bhakti Solusindo (R…) | reimbursable/pending |
+| 253 | 2026-02-18 | Transport | 65,000 | grab ke PT TAS (REIMBURSE) | reimbursable/pending |
+| 308 | 2026-03-04 | Transport | 17,000 | grab reimburse | reimbursable/pending |
+| 309 | 2026-03-04 | Transport | 8,000 | grab reimburse | reimbursable/pending |
+
+Owner decision options: `pending_reimbursement` / `already_reimbursed` / `personal_expense` / `exclude`
+
+### Owner Decisions Still Pending
+
+1. **Account assignment** — Which Paralife Finance account should all 615 legacy rows be imported into? Dry run used `Legacy Finance — Unassigned` as placeholder. Real import needs an actual account_id.
+2. **6 CASHFLOW rows** — Fill in `cashflow-owner-review.csv` with decision per row.
+
+## 12. Next Recommended Action
+
+1. Owner fills in `cashflow-owner-review.csv` decision column for 6 rows
+2. Owner specifies the real target account_id
+3. Proceed to M18 Step 3 (real import) after both decisions are confirmed
+
+**Do not perform real import until all pending owner decisions are resolved.**

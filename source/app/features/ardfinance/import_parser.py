@@ -1,8 +1,74 @@
 from __future__ import annotations
 
 import re
+import uuid as _uuid_mod
 from datetime import date
 from typing import Any
+
+
+# ---------------------------------------------------------------------------
+# Category normalization map (M18 finalized)
+# ---------------------------------------------------------------------------
+
+_CATEGORY_MAP: dict[str, str] = {
+    "food":          "Food",
+    "transport":     "Transport",
+    "lifestyle":     "Lifestyle",
+    "shopping":      "Shopping",
+    "bills":         "Bills",
+    "utilities":     "Bills",        # same semantic as Bills
+    "social":        "Social",
+    "others":        "Others",
+    "other":         "Others",
+    "gift/donation": "Gift/Donation",
+    "entertainment": "Entertainment",
+    "leisure":       "Leisure",
+    "personal care": "Personal Care",
+    "reimbursement": "Reimbursement",
+    "electronics":   "Electronics",
+}
+
+
+def normalize_category(raw: str | None) -> str | None:
+    """Return canonical category name or None if unknown."""
+    if raw is None:
+        return None
+    return _CATEGORY_MAP.get(raw.strip().lower())
+
+
+def _is_valid_external_id(v: str | None) -> bool:
+    """Accept standard UUID (36 chars) or legacy 27-char format YYYYMMDD-xxxx-xxxx-xxxxxxxx."""
+    if not v or v == "None":
+        return False
+    v = v.strip()
+    try:
+        _uuid_mod.UUID(v)
+        return True
+    except ValueError:
+        pass
+    if len(v) == 27 and v.count("-") == 3:
+        parts = v.split("-")
+        if len(parts[0]) == 8 and parts[0].isdigit():
+            return True
+    return False
+
+
+def normalize_external_id(
+    raw: str | None,
+    sheet: str,
+    source_row: int,
+) -> dict:
+    """Return dict with normalized external_id, generated flag, and raw value.
+
+    Generated IDs use the format ``legacy:<sheet>:row-<source_row>`` so they
+    are deterministic, stable, and collision-free across all source rows.
+    Valid existing IDs are returned unchanged.
+    """
+    raw_str = str(raw).strip() if raw is not None else None
+    if raw_str and _is_valid_external_id(raw_str):
+        return {"external_id": raw_str, "generated": False, "raw_external_id": raw_str}
+    generated_id = f"legacy:{sheet}:row-{source_row}"
+    return {"external_id": generated_id, "generated": True, "raw_external_id": raw_str}
 
 
 def parse_rows(raw_rows: list[dict[str, Any]]) -> list[dict]:
@@ -118,12 +184,42 @@ def _parse_direction(value: str) -> str | None:
 def _parse_amount(value: Any) -> int | None:
     if value is None:
         return None
+
+    # Native numeric types (e.g. Excel float 18000.0) — convert directly to avoid
+    # string-stripping the decimal dot and inflating by 10×.
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        f = float(value)
+        if f != f or f == float("inf") or f == float("-inf"):  # NaN / inf
+            return None
+        result = int(round(f))
+        return result if result > 0 else None
+
     s = str(value).strip()
-    # Strip currency prefixes first, then separators
-    s = re.sub(r"(?i)\bIDR\b", "", s)
-    s = re.sub(r"\bRp\.?\s*", "", s)
-    s = re.sub(r"[,.\s]", "", s)
+    # Strip currency prefixes (no word-boundary requirement — IDR/Rp won't appear
+    # as substring of a real numeric value)
+    s = re.sub(r"(?i)IDR", "", s)
+    s = re.sub(r"Rp\.?\s*", "", s)
+    s = s.strip()
+    # Remove negative sign — IDR amounts should be positive; caller validates
+    negative = s.startswith("-")
+    s = s.lstrip("-").strip()
+    # Remove comma thousands separators
+    s = re.sub(r",", "", s)
+    # Dots that are thousands separators appear before 3 digits followed by another
+    # dot or end-of-string: "50.000" → "50000", "1.000.000" → "1000000".
+    s = re.sub(r"\.(\d{3})(?=\.|$)", r"\1", s)
+    # Any remaining dot is a decimal point — strip the fractional part.
+    # IDR has no sub-unit, so fractions are always zero (or floating-point noise).
+    s = re.sub(r"\.\d*$", "", s)
+    s = s.strip()
+    if not s:
+        return None
     try:
-        return int(s)
+        result = int(s)
+        if negative:
+            result = -result
+        return result if result > 0 else None
     except ValueError:
         return None

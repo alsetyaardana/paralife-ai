@@ -523,6 +523,150 @@ class TestImportParser:
         assert result[0]["proposed_status"] == "settled"
         assert result[0]["purpose"] == "personal"
 
+    # ------------------------------------------------------------------
+    # Amount parser — regression suite for M18 parser bug
+    # ------------------------------------------------------------------
+
+    def test_amount_integer(self):
+        from app.features.ardfinance.import_parser import _parse_amount
+        assert _parse_amount(50000) == 50000
+
+    def test_amount_excel_float_no_inflation(self):
+        """Core M18 regression: 18000.0 must NOT become 180000."""
+        from app.features.ardfinance.import_parser import _parse_amount
+        assert _parse_amount(18000.0) == 18000
+        assert _parse_amount(50000.0) == 50000
+        assert _parse_amount(3075000.0) == 3075000
+
+    def test_amount_dot_thousands_string(self):
+        from app.features.ardfinance.import_parser import _parse_amount
+        assert _parse_amount("50.000") == 50000
+        assert _parse_amount("1.000.000") == 1000000
+
+    def test_amount_comma_thousands_string(self):
+        from app.features.ardfinance.import_parser import _parse_amount
+        assert _parse_amount("50,000") == 50000
+        assert _parse_amount("200,000") == 200000
+
+    def test_amount_rp_prefix(self):
+        from app.features.ardfinance.import_parser import _parse_amount
+        assert _parse_amount("Rp 50.000") == 50000
+        assert _parse_amount("Rp50000") == 50000
+        assert _parse_amount("Rp. 50.000") == 50000
+
+    def test_amount_idr_prefix(self):
+        from app.features.ardfinance.import_parser import _parse_amount
+        assert _parse_amount("IDR 200,000") == 200000
+        assert _parse_amount("IDR50000") == 50000
+
+    def test_amount_decimal_string_no_inflation(self):
+        """String "50000.0" must not inflate to 500000."""
+        from app.features.ardfinance.import_parser import _parse_amount
+        assert _parse_amount("50000.0") == 50000
+        assert _parse_amount("3075000.0") == 3075000
+
+    def test_amount_whitespace_variants(self):
+        from app.features.ardfinance.import_parser import _parse_amount
+        assert _parse_amount("  100000  ") == 100000
+
+    def test_amount_malformed_returns_none(self):
+        from app.features.ardfinance.import_parser import _parse_amount
+        assert _parse_amount("abc") is None
+        assert _parse_amount("") is None
+        assert _parse_amount(None) is None
+
+    def test_amount_negative_returns_none(self):
+        from app.features.ardfinance.import_parser import _parse_amount
+        assert _parse_amount(-5000) is None
+        assert _parse_amount(-5000.0) is None
+
+    def test_amount_zero_returns_none(self):
+        from app.features.ardfinance.import_parser import _parse_amount
+        assert _parse_amount(0) is None
+        assert _parse_amount(0.0) is None
+
+    # ------------------------------------------------------------------
+    # External ID normalization (M18 deterministic ID strategy)
+    # ------------------------------------------------------------------
+
+    def test_external_id_clean_uuid_preserved(self):
+        """Valid UUIDs must pass through unchanged."""
+        from app.features.ardfinance.import_parser import normalize_external_id
+        eid = "550e8400-e29b-41d4-a716-446655440000"
+        result = normalize_external_id(eid, sheet="db_archive", source_row=5)
+        assert result["external_id"] == eid
+        assert result["generated"] is False
+
+    def test_external_id_legacy_27_char_preserved(self):
+        from app.features.ardfinance.import_parser import normalize_external_id
+        eid = "20260101-abcd-ef12-12345678"
+        result = normalize_external_id(eid, sheet="db_archive", source_row=10)
+        assert result["external_id"] == eid
+        assert result["generated"] is False
+
+    def test_external_id_invalid_554_replaced(self):
+        from app.features.ardfinance.import_parser import normalize_external_id
+        result = normalize_external_id("554.0", sheet="db_archive", source_row=7)
+        assert result["external_id"] == "legacy:db_archive:row-7"
+        assert result["generated"] is True
+        assert result["raw_external_id"] == "554.0"
+
+    def test_external_id_missing_replaced(self):
+        from app.features.ardfinance.import_parser import normalize_external_id
+        result = normalize_external_id(None, sheet="db_archive", source_row=42)
+        assert result["external_id"] == "legacy:db_archive:row-42"
+        assert result["generated"] is True
+
+    def test_external_id_deterministic(self):
+        """Same inputs always produce same output."""
+        from app.features.ardfinance.import_parser import normalize_external_id
+        r1 = normalize_external_id("554.0", sheet="db_archive", source_row=100)
+        r2 = normalize_external_id("554.0", sheet="db_archive", source_row=100)
+        assert r1["external_id"] == r2["external_id"]
+
+    def test_external_id_no_collision(self):
+        """Different source rows must produce different generated IDs."""
+        from app.features.ardfinance.import_parser import normalize_external_id
+        ids = {
+            normalize_external_id("554.0", sheet="db_archive", source_row=i)["external_id"]
+            for i in range(1, 54)
+        }
+        assert len(ids) == 53
+
+    # ------------------------------------------------------------------
+    # Flow-type mapping
+    # ------------------------------------------------------------------
+
+    def test_olddata_maps_to_personal_settled(self):
+        from app.features.ardfinance.import_parser import parse_rows
+        rows = [{"uuid": "abc-123", "date": "2026-01-15", "type": "EXPENSE",
+                 "flow_type": "OldData", "amount": "20000"}]
+        result = parse_rows(rows)
+        assert result[0]["purpose"] == "personal"
+        assert result[0]["proposed_status"] == "settled"
+
+    def test_cashflow_maps_to_reimbursable_pending(self):
+        from app.features.ardfinance.import_parser import parse_rows
+        rows = [{"uuid": "abc-456", "date": "2026-02-10", "type": "EXPENSE",
+                 "flow_type": "CASHFLOW", "amount": "50000"}]
+        result = parse_rows(rows)
+        assert result[0]["purpose"] == "reimbursable"
+        assert result[0]["proposed_status"] == "pending"
+        assert result[0]["is_cashflow"] is True
+
+    def test_category_normalization(self):
+        from app.features.ardfinance.import_parser import normalize_category
+        assert normalize_category("FOOD") == "Food"
+        assert normalize_category("Food") == "Food"
+        assert normalize_category("OTHERS") == "Others"
+        assert normalize_category("Other") == "Others"
+        assert normalize_category("Utilities") == "Bills"
+        assert normalize_category("BILLS") == "Bills"
+        assert normalize_category("TRANSPORT") == "Transport"
+        assert normalize_category("Transport") == "Transport"
+        assert normalize_category("SHOPPING") == "Shopping"
+        assert normalize_category("Shopping") == "Shopping"
+
 
 # ---------------------------------------------------------------------------
 # Reimbursement settlement
