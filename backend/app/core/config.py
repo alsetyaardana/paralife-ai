@@ -13,13 +13,20 @@ class Settings(BaseSettings):
     app_name: str = "Paralife AI"
     app_env: str = "production"
     app_secret_key: str
+    encryption_key: str = ""
     database_path: str = "/app/data/paralife-ai.db"
     upload_dir: str = "/app/data/uploads"
     max_upload_bytes: int = 25 * 1024 * 1024
     cookie_name: str = "paralife_ai_session"
     cookie_secure: bool = True
+    cookie_samesite: str = "lax"
     session_days: int = 14
     app_hosts: str = "localhost,127.0.0.1"
+    public_base_url: str = "http://127.0.0.1:8380"
+    allowed_origins: str = ""
+    csrf_trusted_origins: str = ""
+    proxy_trusted_ips: str = "127.0.0.1"
+    log_level: str = "info"
     timezone: str = "Asia/Jakarta"
     ai_timeout_seconds: int = 60
     deepseek_api_key: str = ""
@@ -32,6 +39,21 @@ class Settings(BaseSettings):
             raise ValueError("APP_SECRET_KEY minimal 32 karakter")
         return value
 
+    @field_validator("encryption_key")
+    @classmethod
+    def encryption_key_is_long_enough(cls, value: str) -> str:
+        if value and len(value) < 32:
+            raise ValueError("ENCRYPTION_KEY minimal 32 karakter jika diisi")
+        return value
+
+    @field_validator("cookie_samesite")
+    @classmethod
+    def cookie_samesite_is_valid(cls, value: str) -> str:
+        normalized = value.lower()
+        if normalized not in {"lax", "strict", "none"}:
+            raise ValueError("COOKIE_SAMESITE harus lax, strict, atau none")
+        return normalized
+
     @property
     def database_url(self) -> str:
         return f"sqlite:///{self.database_path}"
@@ -40,6 +62,10 @@ class Settings(BaseSettings):
     def allowed_hosts(self) -> list[str]:
         hosts = [item.strip() for item in self.app_hosts.split(",") if item.strip()]
         return hosts or ["localhost", "127.0.0.1"]
+
+    @property
+    def effective_encryption_key(self) -> str:
+        return self.encryption_key or self.app_secret_key
 
     def ensure_directories(self) -> None:
         Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)

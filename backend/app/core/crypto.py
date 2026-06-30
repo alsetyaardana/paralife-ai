@@ -8,7 +8,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from .config import get_settings
 
 settings = get_settings()
-_key = base64.urlsafe_b64encode(hashlib.sha256(settings.app_secret_key.encode("utf-8")).digest())
+_key = base64.urlsafe_b64encode(hashlib.sha256(settings.effective_encryption_key.encode("utf-8")).digest())
 _fernet = Fernet(_key)
 
 

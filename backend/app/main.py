@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -108,8 +108,11 @@ def current_auth_or_none(request: Request, db: Session) -> AuthContext | None:
 
 
 @app.get("/health")
-def health():
-    return {"status": "ok"}
+def health(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    if not _WEB_APP_INDEX.exists():
+        raise HTTPException(status_code=503, detail="static web app is not built")
+    return {"status": "ok", "database": "ok", "static": "ok"}
 
 
 @app.get("/login", response_class=HTMLResponse)
@@ -152,7 +155,7 @@ def login_submit(
         max_age=settings.session_days * 86400,
         httponly=True,
         secure=settings.cookie_secure,
-        samesite="lax",
+        samesite=settings.cookie_samesite,
         path="/",
     )
     return response
@@ -251,7 +254,7 @@ def api_login(payload: _LoginPayload, request: Request, db: Session = Depends(ge
         max_age=settings.session_days * 86400,
         httponly=True,
         secure=settings.cookie_secure,
-        samesite="lax",
+        samesite=settings.cookie_samesite,
         path="/",
     )
     return response

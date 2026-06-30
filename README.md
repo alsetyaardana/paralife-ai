@@ -1,63 +1,59 @@
-# Paralife AI 🧠
+# Paralife AI
 
-**Personal OS Command Center & Second Brain System**
+Personal OS command center and second brain system for time management, tasks, routines, notes, work assets, AI assistance, and finance.
 
-Paralife AI adalah sistem operasi pribadi (Personal OS) berbasis kecerdasan buatan yang dirancang khusus untuk manajemen waktu, tugas, rutinitas, pencatatan (Zettelkasten), dan manajemen finansial dalam satu ekosistem yang terpusat. 
+## Architecture
 
-Proyek ini telah mencapai status **V1 Final** dan sedang bertransisi menuju V2 dengan penerapan standar arsitektur kelas *enterprise*.
+- Backend: FastAPI, SQLAlchemy, SQLite
+- Web: React 18, Vite 5, TypeScript
+- Android: Kotlin, Jetpack Compose
+- Deployment: Docker Compose, single application container
+- Agent rules: `.agents/`
 
----
+The unified repository layout is documented in `docs/repository/REPOSITORY_STRUCTURE.md`.
 
-## 🚀 Fitur Utama (V1 Final)
-- **Command Day**: Eksekusi harian cerdas dengan konsep *Timeboxing*.
-- **Workspace**: Manajemen berbasis **PARA Method** (Projects, Areas, Resources, Archives).
-- **Ardnotes**: Sistem Zettelkasten untuk *Fleeting Notes* dan *Literature Notes*.
-- **Focus Timer**: Manajemen waktu berbasis blok waktu untuk *deep work*.
-- **AI Assist**: Fitur AI cerdas (mendukung Gemini & DeepSeek) untuk klasifikasi dan perencanaan otomatis.
+## Docker Production Setup
 
----
+1. Install Docker and Docker Compose.
+2. Clone the repository:
 
-## 🏗️ Arsitektur & Teknologi
+```bash
+git clone https://github.com/alsetyaardana/paralife-ai.git
+cd paralife-ai
+```
 
-Sistem ini menganut standar **Agentic Engineering (Vibe Coding)** dan **Feature-Based Structure**. Kami menolak pendekatan monolitik tradisional untuk memastikan isolasi konteks yang sempurna bagi agen AI yang mengembangkan sistem ini.
+3. Create host-only production configuration:
 
-- **Backend**: Python (FastAPI, SQLAlchemy, SQLite)
-- **Frontend**: Vanilla JS (Modern ES Modules), HTML5, CSS Murni (Tanpa *Tailwind/Framework*)
-- **Deployment**: Dockerized (cek `backend/compose.yaml`)
-- **Pusat Komando AI**: Semua aturan pengembangan, *tech-stack*, dan *zero-trust security* dikunci di dalam direktori `.agents/`.
+```bash
+cp .env.production.example .env.production
+# edit .env.production; set APP_SECRET_KEY and production host values
+```
 
----
+4. Validate, build, and start:
 
-## 🛠️ Instalasi & Setup (Docker)
+```bash
+docker compose -f backend/compose.yaml config
+docker compose -f backend/compose.yaml build
+docker compose -f backend/compose.yaml up -d
+curl -fsS http://127.0.0.1:8380/health
+```
 
-1. **Persyaratan**: Pastikan Docker & Docker Compose sudah terinstal di server/komputer Anda.
-2. **Kloning Repositori**:
-   ```bash
-   git clone https://github.com/alsetyaardana/paralife-ai.git
-   cd paralife-ai
-   ```
-3. **Jalankan Skrip Instalasi**:
-   Kami telah menyediakan skrip otomatis untuk menghasilkan *Secret Key* dan membangun *image* Docker.
-   ```bash
-   cd backend
-   bash setup-docker.sh
-   ```
-4. **Buat Akun Admin**:
-   Sesuai instruksi dari skrip di atas, jalankan perintah ini sebelum menjalankan server:
-   ```bash
-   docker compose run --rm paralife-ai python -m app.cli create-admin --username [nama_anda]
-   ```
-5. **Jalankan Server**:
-   ```bash
-   docker compose up -d
-   ```
-   Aplikasi akan berjalan di `http://localhost:8000`.
+5. Create the first admin:
 
----
+```bash
+docker compose -f backend/compose.yaml exec app python -m app.cli create-admin --username alindra
+```
 
-## 🔒 Keamanan (Zero Trust)
-- **Tidak Boleh Ada Kredensial Hardcoded**: Seluruh token, rahasia, dan kredensial AI disimpan di `.env` lokal atau dienkripsi secara aman ke dalam database SQLite.
-- File `.env` tidak pernah dikomit ke repositori.
+## Operations Docs
 
----
-*Dikembangkan dengan pendekatan Agentic Engineering untuk eksekusi yang sempurna.*
+- Docker production: `docs/deployment/DOCKER_PRODUCTION_GUIDE.md`
+- Backup and restore: `docs/deployment/BACKUP_RESTORE.md`
+- Rollback: `docs/deployment/ROLLBACK.md`
+- Readiness checklist: `docs/deployment/PRODUCTION_READINESS.md`
+
+## Security
+
+- Do not commit `.env`, `.env.production`, databases, uploads, backups, or production exports.
+- Keep `APP_SECRET_KEY` stable across restarts and upgrades.
+- If `ENCRYPTION_KEY` is configured, keep it stable as well.
+- Production cookies are expected to use HTTPS with `COOKIE_SECURE=true`.

@@ -4,6 +4,22 @@
 
 ---
 
+## [2026-06-30] - M21.4: Docker Readiness & Production Preparation
+
+### Deployment
+- Added production Docker packaging with React/Vite multi-stage build and FastAPI runtime image
+- Updated production Compose to use repository-root build context, named data/uploads volumes, optional backup mount, healthcheck, restart policy, and log rotation
+- Hardened root and backend Docker ignore rules to exclude secrets, databases, uploads, backups, scratch, exports, caches, and build outputs
+- Added `.env.production.example` with documented production settings and no real secrets
+- Added deployment runbooks for Docker production, backup/restore, rollback, and readiness
+
+### Security / Config
+- Added configurable `COOKIE_SAMESITE`
+- Added optional stable `ENCRYPTION_KEY` while preserving existing `APP_SECRET_KEY` encryption compatibility when blank
+- Expanded `/health` to verify database reachability and built SPA availability
+
+---
+
 ## [2026-06-30] — M21.3: Branch Consolidation
 
 ### 🏗️ Chore

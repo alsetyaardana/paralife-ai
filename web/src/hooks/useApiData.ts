@@ -37,7 +37,6 @@ export function useApiData<T>(
   useEffect(() => {
     const cleanup = load()
     return cleanup
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load])
 
   return [state, load]

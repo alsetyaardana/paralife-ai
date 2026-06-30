@@ -1,21 +1,36 @@
 services:
-  paralife-ai:
+  app:
     container_name: paralife-ai
+    image: paralife-ai:production
     build:
-      context: .
+      context: ..
+      dockerfile: backend/Dockerfile
     restart: unless-stopped
     env_file:
-      - .env
+      - ../.env.production
+    environment:
+      APP_ENV: production
+      TZ: ${TZ:-Asia/Jakarta}
+      DATABASE_PATH: /app/data/paralife-ai.db
+      UPLOAD_DIR: /app/data/uploads
     ports:
-      - "10.10.4.200:${HOST_PORT:-8380}:8000"
+      - "${HOST_BIND:-127.0.0.1}:${HOST_PORT:-8380}:8000"
     volumes:
       - paralife_ai_data:/app/data
+      - paralife_ai_uploads:/app/data/uploads
+      - ${BACKUP_EXPORT_DIR:-../scratch/docker-backups}:/app/backups
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
 volumes:
   paralife_ai_data:
+  paralife_ai_uploads:

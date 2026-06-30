@@ -1,7 +1,7 @@
 def test_health_endpoint(client):
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "database": "ok", "static": "ok"}
 
 def test_login_success(client, test_user):
     response = client.post("/login", data={"username": "testuser", "password": "password123"}, follow_redirects=False)
