@@ -52,7 +52,6 @@ export function WorkspaceOverview() {
     t.deadline && t.deadline < today() && t.status !== 'done' && t.status !== 'archived'
   ).length
 
-  const todayStr = today()
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
   const activitiesThisWeek = activities.filter(a => a.created_at && a.created_at.slice(0, 10) >= weekAgo).length
 

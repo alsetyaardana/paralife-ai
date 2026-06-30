@@ -7,7 +7,7 @@ import { Button } from '../../../components/Button/Button'
 import { Badge } from '../../../components/Badge/Badge'
 import { ErrorState } from '../../../components/ErrorState/ErrorState'
 import { SkeletonRow } from '../../../components/Skeleton/Skeleton'
-import { TaskStatusBadge, ACTIVITY_TYPE_LABELS } from '../../domainUtils'
+import { TaskStatusBadge } from '../../domainUtils'
 import { useModule, moduleBasePath } from '../ModuleContext'
 import styles from '../workspace.module.css'
 
@@ -110,7 +110,7 @@ export function MatrixPage() {
                   </p>
                 ) : (
                   <div>
-                    {items.map((item, idx) => (
+                    {items.map((item) => (
                       <div
                         key={`${item.kind}-${item.data.id}`}
                         className={styles.matrixItem}

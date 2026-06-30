@@ -28,14 +28,6 @@ interface FormState {
   notes: string
 }
 
-const ACTIVITY_TYPE_OPTIONS = [
-  { value: 'general_task', label: 'Umum' },
-  { value: 'deep_work', label: 'Deep Work' },
-  { value: 'meeting', label: 'Meeting' },
-  { value: 'review', label: 'Review' },
-  { value: 'admin', label: 'Admin' },
-]
-
 export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCancel }: Props) {
   const isEdit = !!initial
 

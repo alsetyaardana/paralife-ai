@@ -13,7 +13,7 @@ import { SkeletonRow } from '../../../components/Skeleton/Skeleton'
 import { Drawer } from '../../../components/Drawer/Drawer'
 import { useToast } from '../../../components/Toast/Toast'
 import {
-  TaskStatusBadge, QuadrantBadge, fmtDate, fmtMinutes,
+  TaskStatusBadge, QuadrantBadge, fmtDate,
   TASK_STATUS_OPTIONS, QUADRANT_OPTIONS,
 } from '../../domainUtils'
 import { TaskForm } from './TaskForm'

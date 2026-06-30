@@ -46,7 +46,7 @@ export function TimeboxPage() {
     (sig) => commandDayApi.get(date, sig),
     [date, rev],
   )
-  const [backlogState, reloadBacklog] = useApiData(
+  const [backlogState] = useApiData(
     (sig) => tasksApi.list({ module: 'workspace', status: 'todo' }, sig),
     [rev],
   )
