@@ -4,6 +4,43 @@
 
 ---
 
+## [2026-06-30] — M21.3: Branch Consolidation
+
+### 🏗️ Chore
+- Confirmed `feature/web-redesign-prep` is the unified integration branch — all 10 Android feature branches (M1–M11) are linear ancestors; no merge required
+- Created rollback tag `legacy/pre-redesign-main` on `main` (commit `9748117`)
+- Updated `backend/.env` `DATABASE_PATH` and `UPLOAD_DIR` to use worktree-local `backend/data/` paths (removed `source/` path per owner decision)
+- Full regression passed: 176/176 backend tests, TypeScript build clean, backend compiles clean
+
+---
+
+## [2026-06-30] — M21.2: Workspace Screening & Repository Structure Simplification
+
+### 🏗️ Chore
+- Renamed `source/` → `backend/` via `git mv` (93 files, tracked as renames)
+- Updated all internal references: `web/vite.config.ts`, `.gitignore`, `.agents/`, `docs/`, `README.md`
+- Moved `favicon/` → `design/favicon/`; added `design/stitch/web/` to tracking
+- Created `docs/repository/REPOSITORY_STRUCTURE.md` with full directory tree and rename history
+- 133 files changed, 2431 insertions — commit `73a69b2`
+
+---
+
+## [2026-06-30] — M21.1: Fine-Tuning & Release Readiness Cleanup
+
+### 🏗️ Feature / Bugfix
+- Quick Capture AI retry: max 3 attempts, input preserved on error, attempts reset on close
+- Finance sample import CSV: `web/public/finance-import-sample.csv` + download link in ImportPage
+- Ardnotes Note/Blog tabs: Semua/Notes/Blog with different column sets and visibility filter
+- Worknowledge preview shortcut: Eye icon for `previewable` assets
+- Task date filters: Hari Ini/Minggu Ini/Bulan Ini/Custom/Semua scope selector
+- Activity date filters: same pattern as tasks
+- Finance transaction date filters: scope selector + custom date range
+- Fixed pre-existing `item.name` bug in `Dashboard.tsx` (property doesn't exist on `TimeboxItem`)
+- Removed unused `import React` in `domainUtils.tsx`
+- Commit `bfcd026`
+
+---
+
 ## [2026-06-29] — M16: Finance Backend Implementation
 
 ### 💰 Finance Models
