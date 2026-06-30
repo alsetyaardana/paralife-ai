@@ -2,7 +2,7 @@
 
 Last updated: 2026-06-30
 Branch: feature/web-redesign-prep
-Status: **React 18 + Vite 5 + TypeScript — Finance module complete (M17)**
+Status: **React 18 + Vite 5 + TypeScript — Finance module complete (M17) — Legacy import complete (M18)**
 
 ---
 

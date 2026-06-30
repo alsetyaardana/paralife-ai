@@ -1,8 +1,8 @@
 # M18 — Legacy Finance Import Discovery & Mapping
 
-Date: 2026-06-30 (Step 1) / 2026-06-30 (Step 2) / 2026-06-30 (Step 2 Revised)
+Date: 2026-06-30 (Step 1) / 2026-06-30 (Step 2) / 2026-06-30 (Step 2 Revised) / 2026-06-30 (Step 3)
 Branch: feature/web-redesign-prep
-Status: RECONCILIATION VERIFIED — REAL IMPORT NOT YET PERFORMED
+Status: REAL IMPORT VERIFIED — BROWSER VERIFICATION OWNER REQUIRED
 
 ---
 
@@ -399,10 +399,138 @@ Hash before and after Step 2 Revised run: `63dd9ba08a7407a0...` — **unchanged*
 
 ### Pending Owner Decisions
 
-1. **Real target account_id** — Dry run used a disposable `JAGO` placeholder. Real import needs the actual `JAGO` account_id from the primary database.
+None. Completed in Step 3.
 
-### Next Step
+---
 
-Owner provides the real JAGO account_id. Then proceed to M18 Step 3 (real import) using `docs/finance/M18_IMPORT_RUNBOOK.md`.
+## 13. Step 3 — Real Import (2026-06-30)
 
-**Do not perform real import until account_id is confirmed.**
+### Backup
+
+| | |
+|---|---|
+| Primary DB | `C:\Users\Admin\Documents\Paralife AI\source\data\paralife-ai.db` |
+| Backup path | `source/data/backups/paralife-ai-pre-m18-import-20260630-153638.db` |
+| Pre-import hash | `edd4e92054ff73f5734dd1179dbd7d95dd6d405fdf6a1f21c2f3667690d6f4c0` |
+| Backup hash | `edd4e92054ff73f5734dd1179dbd7d95dd6d405fdf6a1f21c2f3667690d6f4c0` |
+| Match | YES ✓ |
+| Post-import hash | `9ad7fbb57816f4f4b3fbdb7b272e143438e996df4ce00d3c3e58ff1caec29c7a` |
+
+### Pre-import State
+
+| | |
+|---|---|
+| Existing accounts | 2 (BCA id=1, SEABANK id=2) |
+| Existing categories | 3 (A, C, V — dev/test categories) |
+| Existing transactions | 14 (9 expense, 5 income across BCA/SEABANK) |
+| Import batches | 0 |
+| JAGO account | Did not exist — created (id=3) |
+
+### Import Result
+
+| | |
+|---|---|
+| Batch ID | 1 |
+| JAGO account ID | 3 (created during import) |
+| Inserted | **586** |
+| Skipped | 0 |
+| Errors | 0 |
+| Total | 586 |
+| Expense total | Rp 42,294,700 |
+| Income imported | 0 |
+| Pending rows | 0 |
+| Reimbursable rows | 0 |
+| Outstanding reimbursement | Rp 0 |
+
+### Categories Created (12 taxonomy IDs, all new)
+
+IDs 4–15: `housing`, `bills_utilities`, `food_dining`, `transport`, `shopping_personal`, `health_wellness`, `education_growth`, `family_gifts_social`, `travel_events`, `work_business`, `financial_fees`, `others`
+
+### First-Run Verification (SQL)
+
+| Check | Result |
+|---|---|
+| Inserted = 586 | ✓ |
+| JAGO expense only, no income | ✓ |
+| Purpose = personal (586/586) | ✓ |
+| Status = settled (586/586) | ✓ |
+| Pending = 0 | ✓ |
+| Reimbursable = 0 | ✓ |
+| Expense total = Rp 42,294,700 | ✓ |
+| Category total = Rp 42,294,700 | ✓ |
+| All categories are taxonomy IDs | ✓ |
+| BCA/SEABANK transactions unchanged (14) | ✓ |
+| Total transactions = 600 | ✓ |
+
+### Category Totals (JAGO import)
+
+| Taxonomy ID | Rows | Amount |
+|---|---|---|
+| food_dining | 369 | Rp 10,999,500 |
+| shopping_personal | 81 | Rp 11,786,700 |
+| family_gifts_social | 21 | Rp 9,794,000 |
+| transport | 67 | Rp 3,335,000 |
+| others | 16 | Rp 3,048,000 |
+| bills_utilities | 28 | Rp 2,900,000 |
+| travel_events | 3 | Rp 356,500 |
+| health_wellness | 1 | Rp 75,000 |
+| **Total** | **586** | **Rp 42,294,700** |
+
+### Duplicate Rerun
+
+| | |
+|---|---|
+| Batch ID | 2 (second run) |
+| Inserted | **0** ✓ |
+| Skipped | **586** ✓ |
+| Total transactions unchanged | 600 ✓ |
+
+### Database Integrity
+
+| Check | Result |
+|---|---|
+| SQLite integrity_check | ok ✓ |
+| Foreign key violations | 0 ✓ |
+| users | 2 (unchanged) ✓ |
+| projects | 5 (unchanged) ✓ |
+| tasks | 30 (unchanged) ✓ |
+| notes | 14 (unchanged) ✓ |
+
+### Tests
+
+| Suite | Result |
+|---|---|
+| Finance tests (Python) | 83/83 ✓ |
+| Full Python suite | 176/176 ✓ |
+| Vitest (frontend) | 27/27 ✓ |
+| TypeScript check | 0 errors ✓ |
+| Vite build | success ✓ |
+
+### Browser Verification
+
+Backend running (PID 28516), Vite dev server running (port 5173).
+Browser login requires owner credentials (admin password not available to executor).
+
+**Owner must validate in browser:**
+1. Login to `http://localhost:5173` or `http://localhost:8000/app`
+2. Navigate to Finance
+3. Confirm JAGO account appears with 586 transactions
+4. Confirm expense total reflects imported legacy amount in current date range
+5. Confirm no income transactions visible in JAGO
+6. Confirm no reimbursement outstanding from JAGO
+7. Open at least 3 imported transaction details
+8. Verify import history shows batch ID 1 with 586 rows
+
+### Rollback
+
+Not required. All verifications passed.
+
+### Final Status
+
+- BACKUP VERIFIED
+- REAL IMPORT VERIFIED (SQL)
+- RECONCILIATION VERIFIED
+- DUPLICATE PROTECTION VERIFIED
+- DATABASE INTEGRITY VERIFIED
+- BROWSER VERIFICATION — OWNER VALIDATION REQUIRED
+- DEPLOYMENT NOT YET VERIFIED

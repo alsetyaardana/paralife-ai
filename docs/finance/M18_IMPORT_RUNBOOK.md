@@ -1,7 +1,7 @@
 # M18 Import Runbook
 
 Branch: feature/web-redesign-prep
-Status: DRAFT — DO NOT EXECUTE UNTIL JAGO ACCOUNT_ID IS CONFIRMED
+Status: COMPLETED — Real import executed 2026-06-30
 
 Owner decisions locked (Step 2 Revised):
 - Import EXPENSE only (586 rows). INCOME excluded.
