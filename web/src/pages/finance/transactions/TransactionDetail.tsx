@@ -9,7 +9,7 @@ import { Drawer } from '../../../components/Drawer/Drawer'
 import { useToast } from '../../../components/Toast/Toast'
 import { TransactionForm } from './TransactionForm'
 import {
-  formatIDR, formatDate, DirectionBadge, StatusBadge, PurposeBadge,
+  formatIDR, formatDate, DirectionBadge, StatusBadge, PurposeBadge, TransferBadge,
 } from '../financeUtils'
 import styles from './TransactionDetail.module.css'
 
@@ -85,8 +85,22 @@ export function TransactionDetail() {
             </div>
 
             <div className={styles.fields}>
-              <Field label="Akun">{tx.account_name}</Field>
-              <Field label="Jenis"><DirectionBadge dir={tx.direction} /></Field>
+              {tx.purpose === 'transfer' ? (
+                <>
+                  <Field label="Jenis"><TransferBadge dir={tx.direction} /></Field>
+                  <Field label="Akun Asal">
+                    {tx.direction === 'expense' ? tx.account_name : (tx.linked_transaction?.account_name ?? '—')}
+                  </Field>
+                  <Field label="Akun Tujuan">
+                    {tx.direction === 'expense' ? (tx.linked_transaction?.account_name ?? '—') : tx.account_name}
+                  </Field>
+                </>
+              ) : (
+                <>
+                  <Field label="Akun">{tx.account_name}</Field>
+                  <Field label="Jenis"><DirectionBadge dir={tx.direction} /></Field>
+                </>
+              )}
               <Field label="Purpose"><PurposeBadge purpose={tx.purpose} /></Field>
               <Field label="Status"><StatusBadge status={tx.status} /></Field>
               {tx.category_name && <Field label="Kategori">{tx.category_name}</Field>}
@@ -98,6 +112,7 @@ export function TransactionDetail() {
                     onClick={() => navigate(`/app/finance/transactions/${tx.linked_transaction_id}`)}
                   >
                     #{tx.linked_transaction_id}
+                    {tx.linked_transaction && ` (${tx.linked_transaction.account_name})`}
                   </button>
                 </Field>
               )}

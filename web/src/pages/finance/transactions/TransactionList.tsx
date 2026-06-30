@@ -13,7 +13,7 @@ import { SkeletonRow } from '../../../components/Skeleton/Skeleton'
 import { Drawer } from '../../../components/Drawer/Drawer'
 import { useToast } from '../../../components/Toast/Toast'
 import {
-  formatIDR, formatDate, DirectionBadge, StatusBadge, PurposeBadge,
+  formatIDR, formatDate, DirectionBadge, StatusBadge, PurposeBadge, TransferAccountRoute,
   DIRECTION_OPTIONS, STATUS_OPTIONS, PURPOSE_OPTIONS,
 } from '../financeUtils'
 import { TransactionForm } from './TransactionForm'
@@ -90,13 +90,17 @@ export function TransactionList() {
       key: 'account',
       header: 'Akun',
       width: '150px',
-      render: (row: typeof displayItems[0]) => <span>{row.account_name}</span>,
+      render: (row: typeof displayItems[0]) => (
+        row.purpose === 'transfer'
+          ? <TransferAccountRoute accountName={row.account_name} linkedTransaction={row.linked_transaction} direction={row.direction} />
+          : <span>{row.account_name}</span>
+      ),
     },
     {
       key: 'direction',
       header: 'Jenis',
       width: '110px',
-      render: (row: typeof displayItems[0]) => <DirectionBadge dir={row.direction} />,
+      render: (row: typeof displayItems[0]) => <DirectionBadge dir={row.direction} purpose={row.purpose} />,
     },
     {
       key: 'purpose',

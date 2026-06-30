@@ -7,7 +7,7 @@ import { SkeletonRow } from '../../../components/Skeleton/Skeleton'
 import { ErrorState } from '../../../components/ErrorState/ErrorState'
 import { EmptyState } from '../../../components/EmptyState/EmptyState'
 import { Button } from '../../../components/Button/Button'
-import { formatIDR, formatDate, currentMonth, StatusBadge, DirectionBadge } from '../financeUtils'
+import { formatIDR, formatDate, currentMonth, StatusBadge, DirectionBadge, TransferAccountRoute } from '../financeUtils'
 import styles from './FinanceOverview.module.css'
 
 export function FinanceOverview() {
@@ -153,11 +153,15 @@ export function FinanceOverview() {
                   <td className={styles.dateCell}>{formatDate(tx.transaction_date)}</td>
                   <td>
                     <div className={styles.descCell}>
-                      <DirectionBadge dir={tx.direction} />
+                      <DirectionBadge dir={tx.direction} purpose={tx.purpose} />
                       <span>{tx.description || '—'}</span>
                     </div>
                   </td>
-                  <td>{tx.account_name}</td>
+                  <td>
+                    {tx.purpose === 'transfer'
+                      ? <TransferAccountRoute accountName={tx.account_name} linkedTransaction={tx.linked_transaction} direction={tx.direction} />
+                      : tx.account_name}
+                  </td>
                   <td><StatusBadge status={tx.status} /></td>
                   <td className={[styles.right, tx.direction === 'income' ? styles.income : styles.expense].join(' ')}>
                     {tx.direction === 'income' ? '+' : '-'}{formatIDR(tx.amount)}

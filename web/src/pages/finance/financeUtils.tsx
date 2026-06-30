@@ -1,5 +1,5 @@
 import { Badge } from '../../components/Badge/Badge'
-import type { Direction, TxStatus, Purpose } from '../../api/finance'
+import type { Direction, TxStatus, Purpose, LinkedTransactionSummary } from '../../api/finance'
 
 export function formatIDR(amount: number) {
   return new Intl.NumberFormat('id-ID', {
@@ -25,9 +25,27 @@ export function mapApiError(err: unknown): string {
   return 'Terjadi kesalahan'
 }
 
-export function DirectionBadge({ dir }: { dir: Direction }) {
+export function TransferBadge({ dir }: { dir: Direction }) {
+  return <Badge color="info">{dir === 'income' ? 'Transfer Masuk' : 'Transfer Keluar'}</Badge>
+}
+
+export function DirectionBadge({ dir, purpose }: { dir: Direction; purpose?: Purpose }) {
+  if (purpose === 'transfer') return <TransferBadge dir={dir} />
   if (dir === 'income') return <Badge color="success">Pemasukan</Badge>
   return <Badge color="danger">Pengeluaran</Badge>
+}
+
+export function TransferAccountRoute({
+  accountName, linkedTransaction, direction,
+}: {
+  accountName: string
+  linkedTransaction: LinkedTransactionSummary | null
+  direction: Direction
+}) {
+  if (!linkedTransaction) return <span>{accountName}</span>
+  const from = direction === 'expense' ? accountName : linkedTransaction.account_name
+  const to   = direction === 'expense' ? linkedTransaction.account_name : accountName
+  return <span>{from} → {to}</span>
 }
 
 export function StatusBadge({ status }: { status: TxStatus }) {
