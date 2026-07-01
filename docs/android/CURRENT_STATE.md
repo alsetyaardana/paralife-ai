@@ -1,93 +1,122 @@
-# Current State - Milestone A: Production Backend Connectivity
+# Current State - Milestone B: Finance Integration
 
-**Milestone:** Milestone A — Point Paralife Android to the production backend
+**Milestone:** Milestone B — Integrate the Paralife Finance module into Android
 **Date:** 2026-07-01
-**Branch:** `feature/android-production-backend`
+**Branch:** `feature/android-finance-integration` (based on `feature/android-production-backend`)
 **Worktree:** `C:\Users\Admin\Documents\Paralife Android Worktree\`
 
 ## Build status
 
 | Check | Result |
 |-------|--------|
-| Unit tests (`testLocalDebugUnitTest`, `testProductionDebugUnitTest`) | PASS |
-| Lint (`lintLocalDebug`, `lintProductionDebug`) | PASS (0 lint errors; 8 pre-existing deprecation warnings, unrelated to this milestone) |
+| Unit tests (`testLocalDebugUnitTest`, `testProductionDebugUnitTest`) | PASS — 36 new Finance tests + all pre-existing tests green |
+| Instrumented Compose tests (`FinanceScreenTest`) | Written, compiles (`compileProductionDebugAndroidTestKotlin` PASS). **Not executed** — no emulator/AVD use permitted this milestone, and no physical device was connected during automated-test execution. |
+| Lint (`lintLocalDebug`, `lintProductionDebug`) | PASS (0 errors; same pre-existing deprecation warnings as Milestone A) |
 | Build `assembleLocalDebug` | PASS |
 | Build `assembleProductionDebug` | PASS |
-| Build `assembleProductionRelease` | PASS (unsigned — no signing config exists in the project) |
-| Physical device | PASS — Xiaomi tablet `2405CRPFDG`, Android 16 (SDK 36), serial `ccf2438e`, Owner-driven login/logout, 2026-07-01 |
+| Build `assembleProductionRelease` | PASS (unsigned — no signing config in the project) |
+| Physical device | **DEVICE VERIFICATION DEFERRED** — not performed in this pass. See "Deferred physical verification" below. |
 
-## Environment inventory
+## Finance API inventory (`/api/ardfinance/*`, backend `app/features/ardfinance/`)
 
-| Environment | BASE_URL | Variant(s) | Notes |
-|---|---|---|---|
-| Local dev | `http://127.0.0.1:8380/` | `localDebug`, `localRelease` | Requires `adb reverse tcp:8380 tcp:8380`. `applicationIdSuffix = ".local"` — installs alongside production build. |
-| Production | `https://hub.alindra.my.id/` | `productionDebug`, `productionRelease` | HTTPS only, no cleartext exception at any build type. |
+| Purpose | Method & path | Auth |
+|---|---|---|
+| List accounts | `GET /api/ardfinance/accounts/` | session cookie |
+| List categories | `GET /api/ardfinance/categories/?direction=` | session cookie |
+| List/paginate transactions | `GET /api/ardfinance/transactions/?date_from=&date_to=&account_id=&page=&page_size=` | session cookie |
+| Create transaction (expense/income/transfer) | `POST /api/ardfinance/transactions/` | session cookie + `X-CSRF-Token` |
+| Monthly summary | `GET /api/ardfinance/summary/?month=YYYY-MM&account_id=` | session cookie |
+| Account/category CRUD, transaction update/delete, import | present in the backend but **not used by Android** — out of scope for this milestone (non-goals) |
 
-Previous state: a single hardcoded `const val BASE_URL = "http://127.0.0.1:8380/"` in `NetworkModule.kt` — no production configuration existed prior to this milestone.
+- **Amount representation:** unsigned whole-rupiah integer (`amount: int`, always `> 0`, backend validates). Sign is conveyed separately by `direction` (`"income"` \| `"expense"`), never encoded in the amount itself. Android models this as `Long` (never `Float`/`Double`) plus a derived `signedAmountRupiah` for display only.
+- **Sign convention:** `direction` field only; `purpose` (`personal`/`reimbursable`/`transfer`) and `status` (`pending`/`settled`/`cancelled`/`reimbursed`) are separate axes Android does not need for Quick Expense (always `purpose="personal"`, `status="settled"`, both left as backend defaults).
+- **Timezone / date grouping:** `transaction_date` is a date-only field (no time-of-day). Backend's "today" (`business_today()`) is Asia/Jakarta. There is no dedicated "today" endpoint — Android derives Asia/Jakarta "today" via `LocalDate.now(ZoneId.of("Asia/Jakarta"))` (same pattern already used in `RoutinesViewModel`/`PlannerViewModel`) and filters `transactions/` with `date_from=date_to=today`.
+- **Pagination:** backend orders `transaction_date DESC, id DESC` (preserved as-is, not re-sorted client-side). Monthly transaction count isn't returned by the summary endpoint, so it's fetched cheaply via a second `page_size=1` call to `transactions/` (reads pagination metadata only — does not fetch full-month history).
+- **Summary source of truth:** `total_income`, `total_expense`, `net` come directly from the backend's `summary/` endpoint — Android never recomputes these from raw transactions.
+- **Account/category state:** `is_active` boolean. Android filters to `isActive` accounts/categories in the Quick Expense selectors (archived items aren't offered for new expenses); Account/Category CRUD itself is a non-goal.
 
-## Milestone A implemented
+## Android architecture used
 
-- Added `environment` flavor dimension (`local` / `production`) to `app/build.gradle.kts`, each supplying `BuildConfig.BASE_URL`.
-- `NetworkModule.kt` now reads `BuildConfig.BASE_URL` / `BuildConfig.DEBUG` — no hardcoded environment URL remains in application code.
-- Split `network_security_config.xml`: main (release/production) permits no cleartext at all; `src/debug/res/xml/network_security_config.xml` overrides with a `127.0.0.1`-only exception for local dev.
-- `HttpLoggingInterceptor` logs `Level.BODY` only in debug builds (`Level.NONE` otherwise) and redacts `Cookie`, `Set-Cookie`, `X-CSRF-Token`, `Authorization` headers unconditionally.
-- Added unit tests: `EnvironmentConfigTest` (real per-flavor `BuildConfig` values), `UnauthorizedInterceptorTest`, `CsrfInterceptorTest` (MockWebServer-based).
-- See [DECISIONS.md](DECISIONS.md) for the rationale.
+Reused the existing pattern from `feature/tasks` (closest precedent — list + create):
+- DTOs in `core/network/ApiModels.kt` (snake_case, nullable fields, no `@SerializedName`), endpoints added to the single `ParalifApiService` interface — no parallel Finance-specific API service.
+- `FinanceRepository` (`open class`, `Result<T>`-returning suspend functions, local `bodyOrThrow()` extension mirroring `TasksRepository`/`PlannerRepository`).
+- `FinanceViewModel` — sealed `FinanceUiState` (`Loading`/`Content`/`Error`), `Content` holds `saving`/`isRefreshing`/`message`/`quickExpenseForm` — same shape as `TasksUiState`.
+- `FinanceScreen` — reuses the `ParalifTopBar`/`ParalifCard`/`ParalifEmptyPlaceholder`/`ParalifLoadingPlaceholder` design-system components and the `PullToRefreshBox` + `AlertDialog` form pattern from `TasksScreen`.
+- Finance tab in `NavGraph.kt` needed no change — `FinanceScreen()`'s default-`hiltViewModel()` signature matches how it was already wired.
 
-## Authentication flow (confirmed unchanged, verified against production)
+## Implemented
 
-- Cookie `paralife_ai_session` (HttpOnly, `Secure` in production) persisted via `PersistentCookieJar` (SharedPreferences).
-- CSRF token obtained from `/api/bootstrap` or `/api/login` → `CsrfStore` → `CsrfInterceptor` adds `X-CSRF-Token` on all non-GET/HEAD requests.
-- `UnauthorizedInterceptor` catches 401 (excluding `/api/login` itself) → `AuthRepository.handleSessionExpired()` clears cookies/CSRF → `NavGraph` routes to `LoginScreen`.
-- Logout (`Keluar` in More screen) calls `POST /api/logout`, clears local cookie jar + CSRF store regardless of server response (best-effort).
-- 422/500/timeout/DNS failure/no-internet: caught generically via `runCatching` in each feature repository, surfaced as a connectivity error message ("Tidak dapat memuat ... Periksa koneksi lalu coba lagi.") — pre-existing pattern, confirmed working against production during offline testing.
-- All backend endpoints used by Android are `/api/*` JSON routes. No `/app` or HTML `/login` routes are used by the Android client.
+- Finance domain models: `FinanceAccount`, `FinanceCategory`, `FinanceTransaction` (+ `TransactionDirection`), `FinanceMonthlySummary`, `FinanceCategorySummary`, `FinanceTodayTransactions`, `CreateExpenseRequest`/`CreateExpenseResult`, `QuickExpenseForm` — all in `feature/finance/FinanceModels.kt`.
+- `FinanceRepository`: `getAccounts()`, `getFinanceCategories()`, `getTodayTransactions(date)`, `getMonthlySummary(year, month)`, `createExpense(request)`, `loadDashboard(date)` (aggregator).
+- `FinanceViewModel`: load/refresh, Quick Expense open/dismiss/update/submit with client + repository-level validation, duplicate-submit guard (`saving` flag checked synchronously before launch), 401/403/422/network error mapping (422 surfaces the backend's actual `detail` message).
+- `FinanceScreen` replaces the placeholder: monthly summary card, "Catat Pengeluaran" quick-expense entry point, Today transactions list with empty state, Quick Expense dialog (amount/account/category/date required, note optional) with field-level validation and a rupiah-formatted amount input.
+- `formatRupiah`/`formatSignedRupiah` — `Long`+`DecimalFormat`-based, no `Float`/`Double` anywhere in the money path.
 
 ## Files changed
 
-- `android/app/build.gradle.kts` — product flavors, test dependencies
-- `android/app/src/main/java/com/paralife/ai/core/network/NetworkModule.kt` — BuildConfig-driven BASE_URL, gated/redacted logging
-- `android/app/src/main/res/xml/network_security_config.xml` — no cleartext exceptions (release/production)
-- `android/app/src/debug/res/xml/network_security_config.xml` — new; debug-only `127.0.0.1` cleartext exception
-- `android/gradle/libs.versions.toml` — added `okhttp-mockwebserver`, `coroutines-test`
-- `android/app/src/test/java/com/paralife/ai/core/network/EnvironmentConfigTest.kt` — new
-- `android/app/src/test/java/com/paralife/ai/core/network/UnauthorizedInterceptorTest.kt` — new
-- `android/app/src/test/java/com/paralife/ai/core/network/CsrfInterceptorTest.kt` — new
+- `android/app/src/main/java/com/paralife/ai/core/network/ApiModels.kt` — Finance DTOs
+- `android/app/src/main/java/com/paralife/ai/core/network/ParalifApiService.kt` — Finance endpoints
+- `android/app/src/main/java/com/paralife/ai/feature/finance/FinanceModels.kt` — new
+- `android/app/src/main/java/com/paralife/ai/feature/finance/FinanceRepository.kt` — new
+- `android/app/src/main/java/com/paralife/ai/feature/finance/FinanceViewModel.kt` — new
+- `android/app/src/main/java/com/paralife/ai/feature/finance/FinanceFormat.kt` — new
+- `android/app/src/main/java/com/paralife/ai/feature/finance/FinanceScreen.kt` — replaces the placeholder
+- `android/app/src/test/java/com/paralife/ai/feature/finance/FinanceModelsTest.kt` — new
+- `android/app/src/test/java/com/paralife/ai/feature/finance/FinanceRepositoryTest.kt` — new (MockWebServer)
+- `android/app/src/test/java/com/paralife/ai/feature/finance/FinanceViewModelTest.kt` — new (Mockito)
+- `android/app/src/androidTest/java/com/paralife/ai/feature/finance/FinanceScreenTest.kt` — new, compiled but not executed this pass
+- `android/gradle/libs.versions.toml`, `android/app/build.gradle.kts` — added Mockito test dependencies
 
-## ADB / device verification (2026-07-01)
+## Automated tests
 
-- Device: Xiaomi `2405CRPFDG` ("dizi_global"), Android 16 (SDK 36), 1600x2560 @ 320dpi, serial `ccf2438e`.
-- Installed variant: `productionDebug`, package `com.paralife.ai`, versionName `1.0.0`.
-- Install required Owner approval on-device (MIUI "Install via USB" confirmation) — not something `adb install -r` alone could push through.
-- Production health reachable from the Android networking stack (bootstrap → 401 → graceful LoginScreen on a fresh install, no crash, no TLS/cleartext errors in logcat).
-- Owner logged in on-device with real production credentials (Claude did not see or type the password). Session (`Halo, Rian`) and real production data confirmed on: Today (command day, workload, routines), Tasks/Workspace (real POC/project names), Routines (Mandarin/English/Health areas), Search (`POC` query returned real production projects with working on-screen keyboard input).
-- Logout (`Keluar`) returned to LoginScreen; force-stop + relaunch after logout stayed on LoginScreen (session correctly cleared, not silently re-authenticated).
-- Re-login, then force-stop + relaunch: session persisted, landed directly on authenticated Today screen (no re-login required).
-- Offline handling: Wi-Fi disabled → login attempt showed "Tidak dapat terhubung ke server." inline, no crash; Wi-Fi re-enabled → connectivity to `hub.alindra.my.id` confirmed via ping, subsequent login succeeded.
-- Portrait and landscape both checked: bottom nav, Today scrolling, Tasks/Workspace list rendering, Search keyboard input — no stretching, clipping, or broken layout observed in either orientation.
-- No accidental writes: only navigation, search (read-only), login, and logout were exercised. No create/edit/delete controls were tapped.
-- `adb logcat` reviewed for the full session: zero `FATAL EXCEPTION` entries, no TLS/cleartext/cookie/CSRF errors from `com.paralife.ai`.
+- 36 new JVM unit tests, all passing on both `testLocalDebugUnitTest` and `testProductionDebugUnitTest`:
+  - `FinanceModelsTest` (15): Gson DTO parsing, DTO→domain mapping with null fallbacks, signed-amount sign handling, `formatRupiah`/`formatSignedRupiah` precision, `QuickExpenseForm` validation, category direction applicability.
+  - `FinanceRepositoryTest` (12, MockWebServer): each repository method against a real Retrofit client — response parsing, exact query params (including zero-padded single-digit months), 401/403/422 mapping, 422 `detail` extraction, client-side amount validation short-circuiting before any network call.
+  - `FinanceViewModelTest` (9, Mockito + `StandardTestDispatcher`): loading/success/empty/network-failure/unauthorized states, quick-expense field validation blocking submit, duplicate-submit prevention, input preservation after a failed submit, refresh-and-close after a successful submit.
+- `FinanceScreenTest` (9 Compose UI tests) — written for loading/summary/today-list/empty-state/form-rendering/field-validation/successful-submit-refresh, using a mocked `FinanceRepository` (no network, no production data). Compiles successfully but was **not run** — per Owner instruction, no emulator/AVD is used for verification, and no physical device was connected while automated checks ran. `FinanceRepository` was changed to `open` (class + methods) solely so Mockito's standard subclass mock maker can create this test double.
+
+## Build verification
+
+`assembleLocalDebug`, `assembleProductionDebug`, `assembleProductionRelease` (unsigned) all succeed. `productionDebug` is the build intended for physical-device installation via `installProductionDebug` / `adb install -r`.
+
+## Production read-only verification
+
+- Backend Finance router/schemas/service read directly from source (`backend/app/features/ardfinance/`) — no backend files modified.
+- No HTTP requests were made to the production Finance API in this pass (no device connected during implementation).
+
+## Production writes performed
+
+None. `PRODUCTION WRITE NOT PERFORMED`.
 
 ## Not verified
 
-- Finance module — out of scope for this milestone (still an unwired placeholder screen, `FinanceScreen.kt`).
-- Phone UI/responsiveness — tablet-only verification per milestone scope. **Do not treat this as phone-verified.**
-- `productionRelease` was build-verified only (unsigned APK — no signing config exists in the project) — not installed or run on-device.
-- 403/CSRF-rejection has no dedicated global handler (unlike 401); it falls through to each feature's generic connectivity-error message. Covered by `CsrfInterceptorTest` at the interceptor level only, not as an end-to-end on-device CSRF-rejection test (would require deliberately corrupting the CSRF token against production, which was not attempted).
+- Finance screen has not been opened against production on any device (physical or emulated) in this pass.
+- Account/category loading, monthly summary, Today transactions, and Quick Expense have only been verified against `MockWebServer` fixtures and mocked repositories — not against the real production Finance data (accounts=3, finance_categories=15, transactions=600 per the Owner's reference numbers, which are not hardcoded anywhere in the app).
+- `FinanceScreenTest` instrumented tests are unexecuted.
+- 403/CSRF rejection and offline/timeout paths for Finance are covered at the repository/ViewModel unit-test level only, not observed live.
 
 ## Known risks
 
-- `productionRelease` has no signing configuration in the repository — a real signing config will be needed before this variant can ever be installed for release testing or distribution.
-- Generic per-feature error messages ("Periksa koneksi lalu coba lagi.") do not distinguish DNS failure / timeout / 500 / 422 from each other in the UI — acceptable for this milestone's read-only connectivity scope, but worth revisiting if more precise user-facing diagnostics become a requirement.
+- The lightweight "transaction count" call in `getMonthlySummary` is a second network round-trip; if it fails, the summary still succeeds but shows no count (verified via `getMonthlySummary_stillSucceedsWhenCountCallFails`).
+- `FinanceRepository` and its methods are `open` purely to support Mockito-based instrumented testing — a minor deviation from the otherwise `final`-by-default codebase convention.
+- Quick Expense only creates `direction="expense"`, `purpose="personal"` transactions — income entry, transfers, and reimbursement flows are not exposed in this milestone (matches non-goals).
+
+## Deferred physical verification
+
+Per Owner instruction, physical-device runtime verification is a separate, explicit next step:
+1. Ask Owner to connect the physical tablet/phone; confirm via `adb devices` (`<serial>  device`).
+2. `./gradlew installProductionDebug` or `adb install -r app-production-debug.apk`.
+3. Manually verify: Finance screen opens, accounts load, categories load, monthly summary loads, Today transactions load, Quick Expense form opens, validation works, offline/error state is usable.
+4. No production transaction will be created without explicit Owner approval; if approved, exactly one disposable transaction will be created, verified, then deleted, with Finance totals confirmed back at baseline.
 
 ## Recommended next milestone
 
-- Finance module implementation (explicitly deferred, per milestone non-goals).
-- Phone UI responsive verification (separate from this tablet-only pass).
-- Signing configuration for `productionRelease` if/when real device distribution is needed.
+- Physical-device Finance verification (above) once a device is connected.
+- Phone UI responsive verification (still outstanding from Milestone A).
+- Signing configuration for `productionRelease`.
 
-## Milestone A status: Complete
+## Milestone B status: Automated implementation complete, pending physical-device verification
 
-DEVICE VERIFIED — TABLET. PHONE UI NOT YET VERIFIED. FINANCE INTEGRATION NOT STARTED.
+BUILD VERIFIED. AUTOMATED TESTED. FINANCE API INTEGRATED. PRODUCTION WRITE NOT PERFORMED. DEVICE VERIFICATION DEFERRED.
 
-Do not merge `feature/android-production-backend` to `main` without explicit owner approval.
+Do not merge `feature/android-finance-integration` to `main` without explicit owner approval.
