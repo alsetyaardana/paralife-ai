@@ -4,6 +4,19 @@
 
 ---
 
+## [2026-07-01] - Workspace Activity Category Selector
+
+### Bugfix
+- Added the required Workspace category selector to the React activity create/edit form
+- Activity create now submits the selected `category_id`; edit preselects and preserves the existing category unless changed
+- Missing category is blocked in-form with a focused field-level validation message
+
+### Testing
+- Added `ActivityForm` tests for selector rendering, missing-category validation, create payload, successful create, and edit category preservation
+- Verified frontend typecheck, lint, Vitest, and backend regression
+
+---
+
 ## [2026-07-01] - Make React SPA Default UI
 
 ### Routing

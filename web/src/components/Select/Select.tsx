@@ -12,11 +12,15 @@ interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   error?: string
 }
 
-export function Select({ label, options, error, id, className, ...rest }: SelectProps) {
+export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(function Select(
+  { label, options, error, id, className, ...rest },
+  ref,
+) {
   return (
     <div className={styles.wrapper}>
       {label && <label className={styles.label} htmlFor={id}>{label}</label>}
       <select
+        ref={ref}
         id={id}
         className={[styles.select, error ? styles.selectError : '', className].filter(Boolean).join(' ')}
         {...rest}
@@ -28,4 +32,4 @@ export function Select({ label, options, error, id, className, ...rest }: Select
       {error && <span className={styles.error}>{error}</span>}
     </div>
   )
-}
+})

@@ -1,10 +1,12 @@
-import { useState } from 'react'
-import { activitiesApi } from '../../../api/workspace'
+import { useRef, useState } from 'react'
+import { activitiesApi, categoriesApi } from '../../../api/workspace'
 import type { Activity } from '../../../api/workspace'
+import { useApiData } from '../../../hooks/useApiData'
 import { Input } from '../../../components/Input/Input'
 import { Select } from '../../../components/Select/Select'
 import { Button } from '../../../components/Button/Button'
 import { TASK_STATUS_OPTIONS, QUADRANT_OPTIONS, ACTIVITY_TYPE_LABELS } from '../../domainUtils'
+import { useModule } from '../ModuleContext'
 import styles from '../workspace.module.css'
 
 interface Props {
@@ -16,6 +18,7 @@ interface Props {
 interface FormState {
   title: string
   activity_type: string
+  category_id: string
   quadrant: string
   status: string
   deadline: string
@@ -33,10 +36,13 @@ const ACTIVITY_TYPE_OPTIONS = Object.entries(ACTIVITY_TYPE_LABELS).map(([value, 
 
 export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
   const isEdit = !!initial
+  const module = useModule()
+  const requiresCategory = module === 'workspace'
 
   const [form, setForm] = useState<FormState>({
     title: initial?.title ?? '',
     activity_type: initial?.activity_type ?? 'general_task',
+    category_id: initial?.category_id != null ? String(initial.category_id) : '',
     quadrant: initial?.quadrant ?? 'Q2',
     status: initial?.status ?? 'todo',
     deadline: initial?.deadline ?? '',
@@ -49,6 +55,14 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
   })
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [categoryError, setCategoryError] = useState('')
+  const categorySelectRef = useRef<HTMLSelectElement>(null)
+
+  const [catsState] = useApiData(
+    (sig) => requiresCategory ? categoriesApi.list('workspace', sig) : Promise.resolve({ categories: [] }),
+    [requiresCategory],
+  )
+  const categories = catsState.status === 'ok' ? catsState.data.categories : []
 
   function set<K extends keyof FormState>(k: K, v: FormState[K]) {
     setForm(prev => ({ ...prev, [k]: v }))
@@ -57,12 +71,19 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.title.trim()) { setError('Judul aktivitas wajib diisi'); return }
+    if (requiresCategory && !form.category_id) {
+      setCategoryError('Kategori wajib dipilih')
+      setError('')
+      categorySelectRef.current?.focus()
+      return
+    }
     setSubmitting(true)
     setError('')
+    setCategoryError('')
     try {
       const payload = {
-        module: 'workspace' as const,
-        category_id: initial?.category_id ?? null,
+        module,
+        category_id: requiresCategory ? Number(form.category_id) : null,
         activity_type: form.activity_type,
         title: form.title.trim(),
         quadrant: form.quadrant,
@@ -91,6 +112,11 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
 
   const statusOptions = TASK_STATUS_OPTIONS.filter(o => o.value !== '')
   const quadrantOptions = QUADRANT_OPTIONS.filter(o => o.value !== '')
+  const categoryOptions = [
+    { value: '', label: catsState.status === 'loading' ? 'Memuat kategori...' : 'Pilih kategori' },
+    ...categories.map(c => ({ value: String(c.id), label: c.name })),
+  ]
+  const categoryDisabled = catsState.status === 'loading' || categories.length === 0
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
@@ -122,13 +148,35 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
         </div>
       </div>
 
-      <div className={styles.formField}>
-        <label className={styles.formLabel}>Kuadran</label>
-        <Select
-          options={quadrantOptions}
-          value={form.quadrant}
-          onChange={e => set('quadrant', e.target.value)}
-        />
+      <div className={styles.formRow}>
+        {requiresCategory && (
+          <div className={styles.formField}>
+            <label className={[styles.formLabel, styles.formLabelRequired].join(' ')}>Kategori</label>
+            <Select
+              ref={categorySelectRef}
+              options={categoryOptions}
+              value={form.category_id}
+              onChange={e => {
+                set('category_id', e.target.value)
+                if (e.target.value) setCategoryError('')
+              }}
+              disabled={categoryDisabled}
+            />
+            {categoryError && <p className={styles.formError}>{categoryError}</p>}
+            {catsState.status === 'error' && <p className={styles.formError}>{catsState.message}</p>}
+            {catsState.status === 'ok' && categories.length === 0 && (
+              <p className={styles.formError}>Belum ada kategori Workspace. Buat kategori terlebih dahulu.</p>
+            )}
+          </div>
+        )}
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>Kuadran</label>
+          <Select
+            options={quadrantOptions}
+            value={form.quadrant}
+            onChange={e => set('quadrant', e.target.value)}
+          />
+        </div>
       </div>
 
       <div className={styles.formRow}>
