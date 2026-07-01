@@ -29,6 +29,22 @@ android {
         }
     }
 
+    flavorDimensions += "environment"
+    productFlavors {
+        // Local dev backend via ADB reverse port forwarding. See NetworkModule.kt.
+        create("local") {
+            dimension = "environment"
+            applicationIdSuffix = ".local"
+            versionNameSuffix = "-local"
+            buildConfigField("String", "BASE_URL", "\"http://127.0.0.1:8380/\"")
+        }
+        // Production backend — hub.alindra.my.id.
+        create("production") {
+            dimension = "environment"
+            buildConfigField("String", "BASE_URL", "\"https://hub.alindra.my.id/\"")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -72,6 +88,8 @@ dependencies {
     implementation(libs.coroutines.android)
 
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.coroutines.test)
     androidTestImplementation(libs.androidx.test.ext)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test)
