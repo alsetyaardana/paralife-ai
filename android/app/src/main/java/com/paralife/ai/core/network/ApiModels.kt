@@ -323,3 +323,92 @@ data class AiSettingsResponse(
     val custom_configured: Boolean?,
     val ai_capture_mode: String?,
 )
+
+// ---------------------------------------------------------------------------
+// Finance (Ardfinance) — /api/ardfinance/*
+// amount is always a positive whole-rupiah Long; sign is conveyed by `direction`.
+// ---------------------------------------------------------------------------
+
+data class FinanceAccountDto(
+    val id: Int?,
+    val name: String?,
+    val account_type: String?,
+    val currency: String?,
+    val initial_balance: Long?,
+    val balance: Long?,
+    val color: String?,
+    val is_active: Boolean?,
+    val sort_order: Int?,
+)
+
+data class FinanceCategoryDto(
+    val id: Int?,
+    val name: String?,
+    val direction: String?,
+    val color: String?,
+    val is_active: Boolean?,
+)
+
+data class FinanceLinkedTransactionDto(
+    val id: Int?,
+    val direction: String?,
+    val account_id: Int?,
+    val account_name: String?,
+    val amount: Long?,
+)
+
+data class FinanceTransactionDto(
+    val id: Int?,
+    val account_id: Int?,
+    val account_name: String?,
+    val category_id: Int?,
+    val category_name: String?,
+    val linked_transaction_id: Int?,
+    val linked_transaction: FinanceLinkedTransactionDto?,
+    val direction: String?,
+    val purpose: String?,
+    val status: String?,
+    val amount: Long?,
+    val description: String?,
+    val transaction_date: String?,
+    val external_id: String?,
+    val is_deleted: Boolean?,
+)
+
+data class FinanceTransactionsPageDto(
+    val items: List<FinanceTransactionDto>?,
+    val total: Int?,
+    val page: Int?,
+    val page_size: Int?,
+    val total_pages: Int?,
+)
+
+data class FinanceCategorySummaryDto(
+    val category_id: Int?,
+    val category_name: String?,
+    val direction: String?,
+    val total: Long?,
+)
+
+data class FinanceSummaryDto(
+    val month: String?,
+    val account_id: Int?,
+    val total_income: Long?,
+    val total_expense: Long?,
+    val net: Long?,
+    val outstanding_receivables: Long?,
+    val by_category: List<FinanceCategorySummaryDto>?,
+)
+
+// Mirrors backend TransactionCreate — only the fields Quick Expense needs are
+// exposed by the domain layer; purpose/status keep the backend's own defaults.
+data class CreateExpenseApiRequest(
+    val account_id: Int,
+    val category_id: Int?,
+    val direction: String = "expense",
+    val purpose: String = "personal",
+    val status: String = "settled",
+    val amount: Long,
+    val description: String = "",
+    val transaction_date: String,
+)
