@@ -23,8 +23,10 @@ const QUADRANTS = [
   { key: 'Q4', label: 'Q4 — Kurangi / Abaikan', color: 'var(--color-text-muted)' },
 ]
 
+// 'all' is intentionally excluded from the visible options — Eisenhower defaults to
+// today's items only. The DateScope type/filter logic still supports 'all' internally
+// (matchesDateScope) in case it's needed again later.
 const DATE_SCOPE_OPTIONS: { value: DateScope; label: string }[] = [
-  { value: 'all', label: 'Semua' },
   { value: 'today', label: 'Hari Ini' },
   { value: 'week', label: 'Minggu Ini' },
   { value: 'month', label: 'Bulan Ini' },
@@ -41,7 +43,7 @@ export function MatrixPage() {
   const navigate = useNavigate()
   const module = useModule()
   const [activeOnly, setActiveOnly] = useState(true)
-  const [dateScope, setDateScope] = useState<DateScope>('all')
+  const [dateScope, setDateScope] = useState<DateScope>('today')
   const [rev] = useState(0)
 
   const [tasksState, reloadTasks] = useApiData(

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useApiData } from '../../../hooks/useApiData'
 import { commandDayApi, timeboxApi } from '../../../api/command'
 import type { TimeboxItem } from '../../../api/command'
@@ -14,8 +15,14 @@ import { SkeletonRow } from '../../../components/Skeleton/Skeleton'
 import { EmptyState } from '../../../components/EmptyState/EmptyState'
 import { Drawer } from '../../../components/Drawer/Drawer'
 import { useToast } from '../../../components/Toast/Toast'
-import { TaskStatusBadge, today } from '../../domainUtils'
+import { TaskStatusBadge, fmtDate, today } from '../../domainUtils'
 import styles from '../workspace.module.css'
+
+function shiftDate(iso: string, days: number): string {
+  const d = new Date(iso + 'T00:00:00')
+  d.setDate(d.getDate() + days)
+  return d.toISOString().slice(0, 10)
+}
 
 interface TimeboxFormState {
   timebox_date: string
@@ -196,7 +203,25 @@ export function TimeboxPage() {
       </div>
 
       <div className={styles.dateBar}>
-        <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 500 }}>Tanggal:</label>
+        <button
+          type="button"
+          aria-label="Hari sebelumnya"
+          className={styles.dateNavButton}
+          onClick={() => setDate(d => shiftDate(d, -1))}
+        >
+          <ChevronLeft size={16} />
+        </button>
+        <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 500, minWidth: 160, textAlign: 'center' }}>
+          {fmtDate(date)}
+        </span>
+        <button
+          type="button"
+          aria-label="Hari berikutnya"
+          className={styles.dateNavButton}
+          onClick={() => setDate(d => shiftDate(d, 1))}
+        >
+          <ChevronRight size={16} />
+        </button>
         <input
           className={styles.dateInput}
           type="date"

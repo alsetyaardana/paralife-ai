@@ -26,6 +26,7 @@ interface FormState {
   timebox_start: string
   timebox_end: string
   estimate_minutes: string
+  actual_minutes: string
   notes: string
   outcome: string
 }
@@ -50,6 +51,7 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
     timebox_start: initial?.timebox_start ?? '',
     timebox_end: initial?.timebox_end ?? '',
     estimate_minutes: initial?.estimate_minutes ? String(initial.estimate_minutes) : '',
+    actual_minutes: initial?.actual_minutes ? String(initial.actual_minutes) : '',
     notes: initial?.notes ?? '',
     outcome: initial?.outcome ?? '',
   })
@@ -93,7 +95,7 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
         timebox_start: form.timebox_start || null,
         timebox_end: form.timebox_end || null,
         estimate_minutes: form.estimate_minutes ? Number(form.estimate_minutes) : 0,
-        actual_minutes: initial?.actual_minutes ?? 0,
+        actual_minutes: form.actual_minutes ? Math.max(0, Number(form.actual_minutes)) : 0,
         notes: form.notes,
         outcome: form.outcome,
       }
@@ -217,15 +219,28 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
         </div>
       </div>
 
-      <div className={styles.formField}>
-        <label className={styles.formLabel}>Estimasi (menit)</label>
-        <Input
-          type="number"
-          min="0"
-          value={form.estimate_minutes}
-          onChange={e => set('estimate_minutes', e.target.value)}
-          placeholder="mis. 60"
-        />
+      <div className={styles.formRow}>
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>Estimasi (menit)</label>
+          <Input
+            type="number"
+            min="0"
+            value={form.estimate_minutes}
+            onChange={e => set('estimate_minutes', e.target.value)}
+            placeholder="mis. 60"
+          />
+        </div>
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>Waktu aktual (menit)</label>
+          <Input
+            type="number"
+            min="0"
+            value={form.actual_minutes}
+            onChange={e => set('actual_minutes', e.target.value)}
+            placeholder="mis. 45"
+          />
+          <p className={styles.formHint}>Isi setelah aktivitas dikerjakan.</p>
+        </div>
       </div>
 
       <div className={styles.formField}>

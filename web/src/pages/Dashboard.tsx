@@ -1,12 +1,21 @@
-import { Calendar, CheckCircle2, AlertTriangle, Clock, Wallet, ExternalLink, RotateCcw } from 'lucide-react'
+import { useState } from 'react'
+import { Calendar, CheckCircle2, AlertTriangle, Clock, Wallet, ExternalLink, RotateCcw, Pencil } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PageTitle } from '../shell/ShellTitleContext'
 import { useApiData } from '../hooks/useApiData'
 import { commandDayApi } from '../api/command'
+import type { TimeboxItem } from '../api/command'
 import { apiGet } from '../api/client'
+import { projectsApi } from '../api/workspace'
+import type { Task, Activity } from '../api/workspace'
 import { Skeleton } from '../components/Skeleton/Skeleton'
 import { ErrorState } from '../components/ErrorState/ErrorState'
 import { Badge } from '../components/Badge/Badge'
+import { Drawer } from '../components/Drawer/Drawer'
+import { useToast } from '../components/Toast/Toast'
+import { ModuleContext } from './workspace/ModuleContext'
+import { TaskForm } from './workspace/tasks/TaskForm'
+import { ActivityForm } from './workspace/activities/ActivityForm'
 import { fmtDate, today } from './domainUtils'
 import styles from './Dashboard.module.css'
 
@@ -37,16 +46,68 @@ function fmtTime(t: string | null | undefined): string {
   return t.slice(0, 5)
 }
 
+// ── Edit drawer (reuses existing TaskForm/ActivityForm) ────────────────────────
+
+interface DashboardEditDrawerProps {
+  item: TimeboxItem | null
+  onClose: () => void
+  onSaved: () => void
+}
+
+function DashboardEditDrawer({ item, onClose, onSaved }: DashboardEditDrawerProps) {
+  const isTask = item?.entity_type === 'task'
+  const module = (item?.module === 'ardspace' ? 'ardspace' : 'workspace') as 'workspace' | 'ardspace'
+
+  const [projectsState] = useApiData(
+    (sig) => (isTask ? projectsApi.list({ module }, sig) : Promise.resolve({ projects: [] })),
+    [isTask, module],
+  )
+  const projects = projectsState.status === 'ok' ? projectsState.data.projects : []
+
+  return (
+    <Drawer open={!!item} title={isTask ? 'Edit Task' : 'Edit Aktivitas'} onClose={onClose}>
+      {item && (
+        <ModuleContext.Provider value={module}>
+          {isTask ? (
+            <TaskForm
+              projects={projects}
+              initial={item as unknown as Task}
+              onSuccess={onSaved}
+              onCancel={onClose}
+            />
+          ) : (
+            <ActivityForm
+              initial={item as unknown as Activity}
+              onSuccess={onSaved}
+              onCancel={onClose}
+            />
+          )}
+        </ModuleContext.Provider>
+      )}
+    </Drawer>
+  )
+}
+
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 
 export function Dashboard() {
   const todayStr = today()
+  const { showToast } = useToast()
   const [cmdState, cmdReload] = useApiData((sig) => commandDayApi.get(undefined, sig), [])
   const month = currentMonth()
   const [finState, finReload] = useApiData(
     (sig) => apiGet<FinanceSummary>(`/api/ardfinance/summary/?month=${month}`, sig),
     [month],
   )
+  const [showAllOverdue, setShowAllOverdue] = useState(false)
+  const [showAllSchedule, setShowAllSchedule] = useState(false)
+  const [editingItem, setEditingItem] = useState<TimeboxItem | null>(null)
+
+  function handleSaved() {
+    setEditingItem(null)
+    cmdReload()
+    showToast('Perubahan berhasil disimpan', 'success')
+  }
 
   return (
     <>
@@ -216,7 +277,8 @@ export function Dashboard() {
             <ErrorState message={cmdState.message} onRetry={cmdReload} />
           )}
           {cmdState.status === 'ok' && (() => {
-            const items = cmdState.data.overdue.slice(0, 5)
+            const all = cmdState.data.overdue
+            const items = showAllOverdue ? all : all.slice(0, 5)
             if (items.length === 0) {
               return <p className={styles.emptyNote}>Tidak ada item overdue. 🎉</p>
             }
@@ -224,20 +286,33 @@ export function Dashboard() {
               <div className={styles.listCard}>
                 {items.map((item, i) => {
                   const isTask = item.entity_type === 'task'
-                  const to = isTask ? '/app/workspace' : '/app/ardspace'
                   return (
                     <div key={i} className={styles.listRow}>
-                      <Link to={to} className={styles.itemTitle}>
+                      <span className={styles.itemTitle}>
                         {item.title ?? '(tanpa judul)'}
-                      </Link>
+                      </span>
                       <Badge color={isTask ? 'workspace' : 'ardspace'}>
                         {isTask ? 'Task' : 'Activity'}
                       </Badge>
+                      <button
+                        type="button"
+                        className={styles.editBtn}
+                        aria-label={`Edit ${item.title ?? ''}`}
+                        onClick={() => setEditingItem(item)}
+                      >
+                        <Pencil size={13} />
+                      </button>
                     </div>
                   )
                 })}
-                {cmdState.data.overdue.length > 5 && (
-                  <p className={styles.moreNote}>+{cmdState.data.overdue.length - 5} lainnya</p>
+                {all.length > 5 && (
+                  <button
+                    type="button"
+                    className={styles.moreBtn}
+                    onClick={() => setShowAllOverdue(v => !v)}
+                  >
+                    {showAllOverdue ? 'Tampilkan lebih sedikit' : `+${all.length - 5} lainnya`}
+                  </button>
                 )}
               </div>
             )
@@ -265,7 +340,8 @@ export function Dashboard() {
             <ErrorState message={cmdState.message} onRetry={cmdReload} />
           )}
           {cmdState.status === 'ok' && (() => {
-            const items = cmdState.data.timeboxes.slice(0, 5)
+            const all = cmdState.data.timeboxes
+            const items = showAllSchedule ? all : all.slice(0, 5)
             if (items.length === 0) {
               return <p className={styles.emptyNote}>Tidak ada jadwal untuk hari ini.</p>
             }
@@ -287,11 +363,25 @@ export function Dashboard() {
                       {timeRange && (
                         <span className={styles.timeRange}>{timeRange}</span>
                       )}
+                      <button
+                        type="button"
+                        className={styles.editBtn}
+                        aria-label={`Edit ${item.title ?? ''}`}
+                        onClick={() => setEditingItem(item)}
+                      >
+                        <Pencil size={13} />
+                      </button>
                     </div>
                   )
                 })}
-                {cmdState.data.timeboxes.length > 5 && (
-                  <p className={styles.moreNote}>+{cmdState.data.timeboxes.length - 5} lainnya</p>
+                {all.length > 5 && (
+                  <button
+                    type="button"
+                    className={styles.moreBtn}
+                    onClick={() => setShowAllSchedule(v => !v)}
+                  >
+                    {showAllSchedule ? 'Tampilkan lebih sedikit' : `+${all.length - 5} lainnya`}
+                  </button>
                 )}
               </div>
             )
@@ -299,6 +389,12 @@ export function Dashboard() {
         </div>
 
       </div>
+
+      <DashboardEditDrawer
+        item={editingItem}
+        onClose={() => setEditingItem(null)}
+        onSaved={handleSaved}
+      />
     </>
   )
 }
