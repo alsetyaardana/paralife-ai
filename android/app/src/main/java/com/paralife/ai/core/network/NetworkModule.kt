@@ -1,5 +1,6 @@
 package com.paralife.ai.core.network
 
+import com.paralife.ai.BuildConfig
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -15,9 +16,8 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    // Local dev: ADB reverse tcp:8380 tcp:8380 maps device localhost:8380 → PC localhost:8380.
-    // Do NOT use 10.10.4.200 — that is the production server.
-    const val BASE_URL = "http://127.0.0.1:8380/"
+    // BASE_URL is supplied per product flavor (local/production) via BuildConfig — see app/build.gradle.kts.
+    // Do NOT hardcode an environment URL here.
 
     @Provides
     @Singleton
@@ -29,7 +29,17 @@ object NetworkModule {
         .cookieJar(cookieJar)
         .addInterceptor(unauthorizedInterceptor)
         .addInterceptor(csrfInterceptor)
-        .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY })
+        .addInterceptor(
+            HttpLoggingInterceptor().apply {
+                // Never log bodies/headers in non-debug builds — request bodies carry
+                // passwords, and headers carry the session cookie and CSRF token.
+                level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
+                redactHeader("Cookie")
+                redactHeader("Set-Cookie")
+                redactHeader("X-CSRF-Token")
+                redactHeader("Authorization")
+            }
+        )
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
@@ -37,7 +47,7 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideRetrofit(client: OkHttpClient): Retrofit = Retrofit.Builder()
-        .baseUrl(BASE_URL)
+        .baseUrl(BuildConfig.BASE_URL)
         .client(client)
         .addConverterFactory(GsonConverterFactory.create())
         .build()

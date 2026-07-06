@@ -40,6 +40,37 @@ Implementation deferred to M2.
 
 ---
 
+## Backend environment selection (Milestone A — Production Backend)
+
+**[Confirmed] Product flavors, not a single BuildConfig constant**
+`app/build.gradle.kts` defines a `local` / `production` flavor dimension (`environment`), each supplying `BuildConfig.BASE_URL` and `BuildConfig.FLAVOR`. Variants: `localDebug`, `localRelease`, `productionDebug`, `productionRelease`. `local` carries an `applicationIdSuffix = ".local"` so a local-pointing build can be installed side-by-side with a production-pointing build without overwriting it.
+
+`NetworkModule.kt` reads `BuildConfig.BASE_URL` — no environment URL is hardcoded in application code. This was chosen over a single mutable constant so the production URL (`https://hub.alindra.my.id/`) and local URL (`http://127.0.0.1:8380/`) are both compiled, real, testable values per variant, rather than a value someone could forget to flip before a release build.
+
+**[Confirmed] Cleartext exception is debug-only**
+`src/main/res/xml/network_security_config.xml` sets `cleartextTrafficPermitted="false"` with no exceptions — this applies to every non-debug build, including `productionRelease` and `productionDebug`. `src/debug/res/xml/network_security_config.xml` overrides it with a `127.0.0.1`-only cleartext exception for local dev via `adb reverse`. Production traffic is HTTPS-only with no cleartext exception at any build type.
+
+**[Confirmed] Request/response logging is gated and header-redacted**
+`HttpLoggingInterceptor` logs `Level.BODY` only when `BuildConfig.DEBUG` is true, else `Level.NONE`. `Cookie`, `Set-Cookie`, `X-CSRF-Token`, and `Authorization` headers are redacted unconditionally (even in debug), since request bodies also carry the login password in plaintext — this keeps logcat clean of session/credential material regardless of build type.
+
+---
+
+## Finance domain (Milestone B — Finance Integration)
+
+**[Confirmed] Amount is unsigned Long; sign lives in `direction`**
+The backend's `Transaction.amount` is always a positive whole-rupiah integer — sign is never encoded in the amount, only in `direction` (`"income"`/`"expense"`). Android mirrors this exactly: `FinanceTransaction.amountRupiah: Long` is always the unsigned magnitude, with a derived `signedAmountRupiah` computed only for display. No `Float`/`Double` appears anywhere in the Finance money path — `formatRupiah`/`formatSignedRupiah` use `DecimalFormat` over `Long`.
+
+**[Confirmed] No dedicated "today" or Android-specific Finance endpoint**
+The backend only exposes generic `transactions/` (with `date_from`/`date_to`/pagination) and `summary/` (month totals, no transaction count). "Today transactions" is implemented as `transactions/?date_from=today&date_to=today` using Asia/Jakarta `LocalDate.now()` (matching `RoutinesViewModel`/`PlannerViewModel`'s existing convention), and the monthly transaction count is a second lightweight `page_size=1` call read for its `total` pagination field — not a full-month fetch. If that second call fails, the summary still succeeds with `transactionCount = null`.
+
+**[Confirmed] `FinanceRepository` is `open` for instrumented-test mocking**
+Every other repository in this codebase is a final class (Kotlin default). `FinanceRepository` and its public suspend functions were marked `open` specifically so Mockito's standard (non-inline) subclass mock maker can create a test double in `FinanceScreenTest` — Mockito's inline mock maker does not reliably initialize on Android (`Could not initialize plugin: interface org.mockito.plugins.MockMaker`), and per Owner instruction no emulator is used to iterate on that further. This is a narrow, intentional deviation from the codebase's final-by-default convention, scoped to one class.
+
+**[Confirmed] Quick Expense only creates `direction="expense"`, `purpose="personal"`**
+Income entry, transfers (`purpose="transfer"`, requires `transfer_to_account_id`), and reimbursement settlement are all supported by the backend but are explicitly out of scope for Milestone B (non-goals: "Transfer workflow unless explicitly supported and required"). `CreateExpenseRequest`/`CreateExpenseApiRequest` hardcode `direction`/`purpose`/`status` to the expense/personal/settled defaults — extending to other transaction types is future work, not a Milestone B gap to silently work around.
+
+---
+
 ## Data storage
 
 **[Confirmed] SQLite retained on backend**

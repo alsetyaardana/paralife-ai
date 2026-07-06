@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Permit cleartext HTTP to local dev backend via ADB reverse port forwarding. -->
-    <!-- Production traffic (Cloudflare Tunnel) is HTTPS and unaffected. -->
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">127.0.0.1</domain>
-    </domain-config>
+    <!-- Release/production builds: no cleartext exceptions. HTTPS only. -->
+    <!-- The debug build type overrides this with a 127.0.0.1-only cleartext exception -->
+    <!-- for local dev via ADB reverse port forwarding — see src/debug/res/xml/. -->
+    <base-config cleartextTrafficPermitted="false" />
 </network-security-config>

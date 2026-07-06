@@ -90,4 +90,28 @@ interface ParalifApiService {
 
     @POST("api/ai/apply")
     suspend fun aiApply(@Body request: AiApplyRequest): Response<AiApplyResponse>
+
+    @GET("api/ardfinance/accounts/")
+    suspend fun financeAccounts(): Response<List<FinanceAccountDto>>
+
+    @GET("api/ardfinance/categories/")
+    suspend fun financeCategories(@Query("direction") direction: String? = null): Response<List<FinanceCategoryDto>>
+
+    @GET("api/ardfinance/transactions/")
+    suspend fun financeTransactions(
+        @Query("date_from") dateFrom: String? = null,
+        @Query("date_to") dateTo: String? = null,
+        @Query("account_id") accountId: Int? = null,
+        @Query("page") page: Int = 1,
+        @Query("page_size") pageSize: Int = 20,
+    ): Response<FinanceTransactionsPageDto>
+
+    @GET("api/ardfinance/summary/")
+    suspend fun financeSummary(
+        @Query("month") month: String,
+        @Query("account_id") accountId: Int? = null,
+    ): Response<FinanceSummaryDto>
+
+    @POST("api/ardfinance/transactions/")
+    suspend fun createFinanceTransaction(@Body request: CreateExpenseApiRequest): Response<FinanceTransactionDto>
 }
