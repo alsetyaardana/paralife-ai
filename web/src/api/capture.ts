@@ -4,7 +4,7 @@ export interface CaptureResult {
   ok: boolean
   items?: unknown[]
   plan?: unknown
-  raw?: string
+  raw?: unknown
 }
 
 export interface CaptureIn {

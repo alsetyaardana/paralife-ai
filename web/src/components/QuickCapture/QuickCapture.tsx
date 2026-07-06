@@ -24,7 +24,7 @@ export function QuickCapture({ open, onClose }: Props) {
   const [phase, setPhase] = useState<Phase>('input')
   const [errorMsg, setErrorMsg] = useState('')
   const [attempts, setAttempts] = useState(0)
-  const [captureResult, setCaptureResult] = useState<{ items?: unknown[]; raw?: string } | null>(null)
+  const [captureResult, setCaptureResult] = useState<{ items?: unknown[]; raw?: unknown } | null>(null)
   const [applyResult, setApplyResult] = useState<{ created: { entity_type: string; title: string }[] } | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -48,7 +48,7 @@ export function QuickCapture({ open, onClose }: Props) {
     setErrorMsg('')
     try {
       const result = await captureApi.capture({ text: currentText, module })
-      setCaptureResult(result as { items?: unknown[]; raw?: string })
+      setCaptureResult(result as { items?: unknown[]; raw?: unknown })
       setPhase('result')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Gagal memproses AI Capture'
@@ -147,10 +147,10 @@ export function QuickCapture({ open, onClose }: Props) {
                 Tidak ada item yang dapat dibuat dari teks ini.
               </p>
             )}
-            {captureResult.raw && (
+            {Boolean(captureResult.raw) && (
               <details className={styles.rawDetail}>
                 <summary>Respons mentah AI</summary>
-                <pre className={styles.rawPre}>{captureResult.raw}</pre>
+                <pre className={styles.rawPre}>{JSON.stringify(captureResult.raw, null, 2)}</pre>
               </details>
             )}
             <div className={styles.actions}>
