@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Edit2, Trash2, Plus } from 'lucide-react'
 import { useApiData } from '../../../hooks/useApiData'
+import { useGoBack } from '../../../hooks/useGoBack'
 import { projectsApi } from '../../../api/workspace'
 import type { Task } from '../../../api/workspace'
 import { Button } from '../../../components/Button/Button'
@@ -23,6 +24,7 @@ export function ProjectDetail() {
   const navigate = useNavigate()
   const module = useModule()
   const base = moduleBasePath(module)
+  const goBack = useGoBack(`${base}/projects`)
   const { showToast } = useToast()
   const [rev, setRev] = useState(0)
   const [editOpen, setEditOpen] = useState(false)
@@ -58,7 +60,7 @@ export function ProjectDetail() {
     <div>
       <div className={styles.topBar}>
         <div className={styles.topBarLeft}>
-          <Button variant="ghost" size="sm" onClick={() => navigate(`${base}/projects`)}>
+          <Button variant="ghost" size="sm" onClick={goBack}>
             <ArrowLeft size={14} /> Proyek
           </Button>
           {project && (

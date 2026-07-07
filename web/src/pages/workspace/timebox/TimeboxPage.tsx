@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useApiData } from '../../../hooks/useApiData'
 import { commandDayApi, timeboxApi } from '../../../api/command'
@@ -16,6 +16,7 @@ import { EmptyState } from '../../../components/EmptyState/EmptyState'
 import { Drawer } from '../../../components/Drawer/Drawer'
 import { useToast } from '../../../components/Toast/Toast'
 import { TaskStatusBadge, fmtDate, today } from '../../domainUtils'
+import { useModule, moduleBasePath } from '../ModuleContext'
 import styles from '../workspace.module.css'
 
 function shiftDate(iso: string, days: number): string {
@@ -39,8 +40,21 @@ interface TimeboxTarget {
 
 export function TimeboxPage() {
   const navigate = useNavigate()
+  const module = useModule()
+  const base = moduleBasePath(module)
   const { showToast } = useToast()
-  const [date, setDate] = useState(today())
+
+  const [searchParams, setSearchParams] = useSearchParams()
+  const date = searchParams.get('date') || today()
+  function setDate(next: string | ((prev: string) => string)) {
+    const value = typeof next === 'function' ? next(date) : next
+    setSearchParams(prev => {
+      const params = new URLSearchParams(prev)
+      params.set('date', value)
+      return params
+    }, { replace: true })
+  }
+
   const [rev, setRev] = useState(0)
   const [timeboxTarget, setTimeboxTarget] = useState<TimeboxTarget | null>(null)
   const [timeboxForm, setTimeboxForm] = useState<TimeboxFormState>({
@@ -251,8 +265,8 @@ export function TimeboxPage() {
               rows={dayData?.timeboxes ?? []}
               rowKey={(r, i) => `${r.entity_type}-${r.id ?? i}`}
               onRowClick={row => {
-                if (row.entity_type === 'task') navigate(`/app/workspace/tasks/${row.id}`)
-                else navigate(`/app/workspace/activities/${row.id}`)
+                if (row.entity_type === 'task') navigate(`${base}/tasks/${row.id}`)
+                else navigate(`${base}/activities/${row.id}`)
               }}
               emptyState={
                 <EmptyState
@@ -273,8 +287,8 @@ export function TimeboxPage() {
                 rows={dayData?.overdue ?? []}
                 rowKey={(r, i) => `overdue-${r.entity_type}-${r.id ?? i}`}
                 onRowClick={row => {
-                  if (row.entity_type === 'task') navigate(`/app/workspace/tasks/${row.id}`)
-                  else navigate(`/app/workspace/activities/${row.id}`)
+                  if (row.entity_type === 'task') navigate(`${base}/tasks/${row.id}`)
+                  else navigate(`${base}/activities/${row.id}`)
                 }}
               />
             </div>
@@ -292,7 +306,7 @@ export function TimeboxPage() {
             columns={backlogColumns}
             rows={backlog}
             rowKey={r => r.id}
-            onRowClick={row => navigate(`/app/workspace/tasks/${row.id}`)}
+            onRowClick={row => navigate(`${base}/tasks/${row.id}`)}
             emptyState={
               <EmptyState
                 title="Tidak ada backlog"

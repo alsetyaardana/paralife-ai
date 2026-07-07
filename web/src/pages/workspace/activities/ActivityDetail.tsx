@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Edit2, Trash2 } from 'lucide-react'
 import { useApiData } from '../../../hooks/useApiData'
+import { useGoBack } from '../../../hooks/useGoBack'
 import { activitiesApi } from '../../../api/workspace'
 import { Button } from '../../../components/Button/Button'
 import { ErrorState } from '../../../components/ErrorState/ErrorState'
@@ -21,6 +22,7 @@ export function ActivityDetail() {
   const navigate = useNavigate()
   const module = useModule()
   const base = moduleBasePath(module)
+  const goBack = useGoBack(`${base}/activities`)
   const { showToast } = useToast()
   const [rev, setRev] = useState(0)
   const [editOpen, setEditOpen] = useState(false)
@@ -55,7 +57,7 @@ export function ActivityDetail() {
     <div>
       <div className={styles.topBar}>
         <div className={styles.topBarLeft}>
-          <Button variant="ghost" size="sm" onClick={() => navigate(`${base}/activities`)}>
+          <Button variant="ghost" size="sm" onClick={goBack}>
             <ArrowLeft size={14} /> Aktivitas
           </Button>
           {activity && (

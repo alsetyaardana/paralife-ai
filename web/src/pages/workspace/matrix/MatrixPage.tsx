@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useApiData } from '../../../hooks/useApiData'
 import { tasksApi, activitiesApi } from '../../../api/workspace'
 import type { Task, Activity } from '../../../api/workspace'
@@ -31,6 +31,11 @@ const DATE_SCOPE_OPTIONS: { value: DateScope; label: string }[] = [
   { value: 'week', label: 'Minggu Ini' },
   { value: 'month', label: 'Bulan Ini' },
 ]
+const VISIBLE_SCOPES = new Set(DATE_SCOPE_OPTIONS.map(o => o.value))
+
+function parseScope(value: string | null): DateScope {
+  return value && VISIBLE_SCOPES.has(value as DateScope) ? (value as DateScope) : 'today'
+}
 
 function matchesDateScope(timebox_date: string | null | undefined, scope: DateScope): boolean {
   if (scope === 'all') return true
@@ -42,8 +47,29 @@ function matchesDateScope(timebox_date: string | null | undefined, scope: DateSc
 export function MatrixPage() {
   const navigate = useNavigate()
   const module = useModule()
-  const [activeOnly, setActiveOnly] = useState(true)
-  const [dateScope, setDateScope] = useState<DateScope>('today')
+  const base = moduleBasePath(module)
+
+  const [searchParams, setSearchParams] = useSearchParams()
+  const dateScope = parseScope(searchParams.get('scope'))
+  const activeOnly = searchParams.get('active') !== 'false'
+
+  function setDateScope(scope: DateScope) {
+    setSearchParams(prev => {
+      const params = new URLSearchParams(prev)
+      params.set('scope', scope)
+      return params
+    }, { replace: true })
+  }
+
+  function setActiveOnly(value: boolean | ((prev: boolean) => boolean)) {
+    const next = typeof value === 'function' ? value(activeOnly) : value
+    setSearchParams(prev => {
+      const params = new URLSearchParams(prev)
+      params.set('active', String(next))
+      return params
+    }, { replace: true })
+  }
+
   const [rev] = useState(0)
 
   const [tasksState, reloadTasks] = useApiData(
@@ -85,7 +111,6 @@ export function MatrixPage() {
   }
 
   function handleItemClick(item: MatrixItem) {
-    const base = moduleBasePath(module)
     if (item.kind === 'task') {
       navigate(`${base}/tasks/${item.data.id}`)
     } else {
