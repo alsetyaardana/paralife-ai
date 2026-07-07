@@ -10,6 +10,7 @@ import { SkeletonRow } from '../../../components/Skeleton/Skeleton'
 import { Drawer } from '../../../components/Drawer/Drawer'
 import { Modal } from '../../../components/Modal/Modal'
 import { useToast } from '../../../components/Toast/Toast'
+import { AttachmentPanel } from '../../../components/AttachmentPanel/AttachmentPanel'
 import {
   TaskStatusBadge, QuadrantBadge, fmtDate, fmtMinutes, ACTIVITY_TYPE_LABELS,
 } from '../../domainUtils'
@@ -155,6 +156,8 @@ export function ActivityDetail() {
               <p className={styles.detailDescription}>{activity.outcome}</p>
             </div>
           )}
+
+          <AttachmentPanel entityType="activity" entityId={activity.id} />
         </div>
       )}
 
