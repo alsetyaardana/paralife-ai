@@ -109,6 +109,7 @@ export function App() {
                     <Route path="activities" element={<ActivityList />} />
                     <Route path="activities/:activityId" element={<ActivityDetail />} />
                     <Route path="matrix" element={<MatrixPage />} />
+                    <Route path="timebox" element={<TimeboxPage />} />
                   </Route>
 
                   {/* Finance — nested under FinanceLayout */}

@@ -9,6 +9,7 @@ const TABS = [
   { key: 'tasks',     label: 'Task',       path: '/app/ardspace/tasks' },
   { key: 'activities',label: 'Aktivitas',  path: '/app/ardspace/activities' },
   { key: 'matrix',   label: 'Matrix',      path: '/app/ardspace/matrix' },
+  { key: 'timebox',  label: 'Timebox',     path: '/app/ardspace/timebox' },
 ]
 
 function activeTab(pathname: string): string {

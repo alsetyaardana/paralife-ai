@@ -69,15 +69,20 @@ export function TimeboxPage() {
     [date, rev],
   )
   const [backlogState] = useApiData(
-    (sig) => tasksApi.list({ module: 'workspace', status: 'todo' }, sig),
-    [rev],
+    (sig) => tasksApi.list({ module, status: 'todo' }, sig),
+    [rev, module],
   )
   const [doingState] = useApiData(
-    (sig) => tasksApi.list({ module: 'workspace', status: 'doing' }, sig),
-    [rev],
+    (sig) => tasksApi.list({ module, status: 'doing' }, sig),
+    [rev, module],
   )
 
+  // command-day is not module-scoped server-side (it powers the cross-module
+  // Dashboard too), so Timebox filters to the current module client-side —
+  // every item already carries a `module` field from the API.
   const dayData = dayState.status === 'ok' ? dayState.data : null
+  const scheduledItems = (dayData?.timeboxes ?? []).filter(item => item.module === module)
+  const overdueItems = (dayData?.overdue ?? []).filter(item => item.module === module)
   const backlogTasks = backlogState.status === 'ok' ? backlogState.data.tasks : []
   const doingTasks = doingState.status === 'ok' ? doingState.data.tasks : []
 
@@ -258,11 +263,11 @@ export function TimeboxPage() {
         <>
           <div className={styles.sectionBlock}>
             <h3 className={styles.sectionTitle}>
-              Terjadwal ({dayData?.timeboxes.length ?? 0})
+              Terjadwal ({scheduledItems.length})
             </h3>
             <Table
               columns={timeboxColumns}
-              rows={dayData?.timeboxes ?? []}
+              rows={scheduledItems}
               rowKey={(r, i) => `${r.entity_type}-${r.id ?? i}`}
               onRowClick={row => {
                 if (row.entity_type === 'task') navigate(`${base}/tasks/${row.id}`)
@@ -277,14 +282,14 @@ export function TimeboxPage() {
             />
           </div>
 
-          {(dayData?.overdue?.length ?? 0) > 0 && (
+          {overdueItems.length > 0 && (
             <div className={styles.sectionBlock}>
               <h3 className={styles.sectionTitle} style={{ color: 'var(--color-danger)' }}>
-                Terlambat ({dayData?.overdue.length})
+                Terlambat ({overdueItems.length})
               </h3>
               <Table
                 columns={timeboxColumns}
-                rows={dayData?.overdue ?? []}
+                rows={overdueItems}
                 rowKey={(r, i) => `overdue-${r.entity_type}-${r.id ?? i}`}
                 onRowClick={row => {
                   if (row.entity_type === 'task') navigate(`${base}/tasks/${row.id}`)
