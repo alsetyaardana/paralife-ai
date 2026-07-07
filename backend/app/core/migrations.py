@@ -41,6 +41,7 @@ def ensure_lightweight_migrations() -> None:
         rebuild_status_constraint(connection, "tasks", "ck_task_status")
         rebuild_status_constraint(connection, "activities", "ck_activity_status")
         merge_workspace_categories(connection)
+        consolidate_production_workspace_categories(connection)
         marker = connection.execute("SELECT notes_blog_migrated_at FROM ai_settings WHERE id=1").fetchone()
         if marker is not None and not marker[0]:
             connection.execute(
@@ -93,6 +94,95 @@ def merge_workspace_categories(connection: sqlite3.Connection) -> None:
         connection.execute("UPDATE projects SET category_id=? WHERE category_id=?", (target_id, legacy_id))
         connection.execute("UPDATE activities SET category_id=? WHERE category_id=?", (target_id, legacy_id))
         connection.execute("DELETE FROM categories WHERE id=?", (legacy_id,))
+
+
+def _find_category_id(connection: sqlite3.Connection, module: str, name: str) -> int | None:
+    row = connection.execute(
+        "SELECT id FROM categories WHERE module=? AND name=?", (module, name)
+    ).fetchone()
+    return row[0] if row else None
+
+
+def _category_reference_counts(connection: sqlite3.Connection, category_id: int) -> tuple[int, int]:
+    project_count = connection.execute(
+        "SELECT COUNT(*) FROM projects WHERE category_id=?", (category_id,)
+    ).fetchone()[0]
+    activity_count = connection.execute(
+        "SELECT COUNT(*) FROM activities WHERE category_id=?", (category_id,)
+    ).fetchone()[0]
+    return project_count, activity_count
+
+
+def _delete_category_if_unused(connection: sqlite3.Connection, category_id: int) -> None:
+    project_count, activity_count = _category_reference_counts(connection, category_id)
+    if project_count == 0 and activity_count == 0:
+        connection.execute("DELETE FROM categories WHERE id=?", (category_id,))
+
+
+def _merge_category(
+    connection: sqlite3.Connection,
+    module: str,
+    old_name: str,
+    target_name: str,
+    create_target_if_missing: bool = False,
+) -> None:
+    old_id = _find_category_id(connection, module, old_name)
+    if old_id is None:
+        return
+
+    target_id = _find_category_id(connection, module, target_name)
+    if target_id is None:
+        if not create_target_if_missing:
+            return
+        connection.execute(
+            "INSERT INTO categories (module, name, color, sort_order, created_at, updated_at) "
+            "VALUES (?, ?, '#6C9CFF', 99, datetime('now'), datetime('now'))",
+            (module, target_name),
+        )
+        target_id = connection.execute("SELECT last_insert_rowid()").fetchone()[0]
+
+    if target_id == old_id:
+        return
+
+    # Reassign references first — never delete before every reference is moved.
+    connection.execute("UPDATE projects SET category_id=? WHERE category_id=?", (target_id, old_id))
+    connection.execute("UPDATE activities SET category_id=? WHERE category_id=?", (target_id, old_id))
+    _delete_category_if_unused(connection, old_id)
+
+
+def consolidate_production_workspace_categories(connection: sqlite3.Connection) -> None:
+    """M5C: consolidate production Workspace categories to the final 7-category set.
+
+    Customer & Opportunity -> Customer
+    Enablement & Training  -> Product
+    Internal Operations    -> Internal
+    Event & Marketing      -> Event
+    Research & Lab         -> Technical (created if it doesn't exist yet)
+    Principal & Product, Test Cat -> deleted only if they have zero references
+
+    Preserved untouched: Customer, Product, Internal, Event, Administration,
+    Notion Archive. Ardspace categories are not touched (this only ever
+    operates on module='workspace').
+
+    Idempotent: every step is a no-op once its source category no longer
+    exists, and deletion only happens after reassignment leaves a category
+    with zero project/activity references.
+    """
+    existing = {row[1] for row in connection.execute("PRAGMA table_info(categories)")}
+    if not existing:
+        return
+
+    module = "workspace"
+    _merge_category(connection, module, "Customer & Opportunity", "Customer")
+    _merge_category(connection, module, "Enablement & Training", "Product")
+    _merge_category(connection, module, "Internal Operations", "Internal")
+    _merge_category(connection, module, "Event & Marketing", "Event")
+    _merge_category(connection, module, "Research & Lab", "Technical", create_target_if_missing=True)
+
+    for empty_name in ("Principal & Product", "Test Cat"):
+        empty_id = _find_category_id(connection, module, empty_name)
+        if empty_id is not None:
+            _delete_category_if_unused(connection, empty_id)
 
 
 def rebuild_status_constraint(connection: sqlite3.Connection, table: str, constraint_name: str) -> None:
