@@ -62,7 +62,7 @@ export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCan
       const payload = {
         project_id: Number(form.project_id),
         module: 'workspace' as const,
-        activity_type: initial?.activity_type ?? 'general_task',
+        activity_type: initial?.activity_type ?? 'task',
         title: form.title.trim(),
         quadrant: form.quadrant,
         status: form.status,

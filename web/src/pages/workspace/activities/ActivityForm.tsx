@@ -5,7 +5,7 @@ import { useApiData } from '../../../hooks/useApiData'
 import { Input } from '../../../components/Input/Input'
 import { Select } from '../../../components/Select/Select'
 import { Button } from '../../../components/Button/Button'
-import { TASK_STATUS_OPTIONS, QUADRANT_OPTIONS, ACTIVITY_TYPE_LABELS } from '../../domainUtils'
+import { TASK_STATUS_OPTIONS, QUADRANT_OPTIONS, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_OPTIONS as CANONICAL_TYPE_OPTIONS } from '../../domainUtils'
 import { useModule } from '../ModuleContext'
 import styles from '../workspace.module.css'
 
@@ -31,10 +31,6 @@ interface FormState {
   outcome: string
 }
 
-const ACTIVITY_TYPE_OPTIONS = Object.entries(ACTIVITY_TYPE_LABELS).map(([value, label]) => ({
-  value, label,
-}))
-
 export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
   const isEdit = !!initial
   const module = useModule()
@@ -42,7 +38,7 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
 
   const [form, setForm] = useState<FormState>({
     title: initial?.title ?? '',
-    activity_type: initial?.activity_type ?? 'general_task',
+    activity_type: initial?.activity_type ?? 'task',
     category_id: initial?.category_id != null ? String(initial.category_id) : '',
     quadrant: initial?.quadrant ?? 'Q2',
     status: initial?.status ?? 'todo',
@@ -114,6 +110,12 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
 
   const statusOptions = TASK_STATUS_OPTIONS.filter(o => o.value !== '')
   const quadrantOptions = QUADRANT_OPTIONS.filter(o => o.value !== '')
+  // Keep editing a legacy (pre-M5A) type value possible without forcing a
+  // silent change — show it alongside the canonical list if it's not one
+  // of the canonical values already.
+  const typeOptions = CANONICAL_TYPE_OPTIONS.some(o => o.value === form.activity_type) || !form.activity_type
+    ? CANONICAL_TYPE_OPTIONS
+    : [{ value: form.activity_type, label: ACTIVITY_TYPE_LABELS[form.activity_type] ?? form.activity_type }, ...CANONICAL_TYPE_OPTIONS]
   const categoryOptions = [
     { value: '', label: catsState.status === 'loading' ? 'Memuat kategori...' : 'Pilih kategori' },
     ...categories.map(c => ({ value: String(c.id), label: c.name })),
@@ -135,7 +137,7 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
         <div className={styles.formField}>
           <label className={styles.formLabel}>Tipe Aktivitas</label>
           <Select
-            options={ACTIVITY_TYPE_OPTIONS}
+            options={typeOptions}
             value={form.activity_type}
             onChange={e => set('activity_type', e.target.value)}
           />

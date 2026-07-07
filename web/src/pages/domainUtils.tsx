@@ -8,11 +8,42 @@ export const PROJECT_STATUS_LABELS: Record<string, string> = {
 export const TASK_STATUS_LABELS: Record<string, string> = {
   todo: 'To Do', doing: 'Sedang', done: 'Selesai', archived: 'Diarsipkan',
 }
+// Canonical Type taxonomy (M5A). Selectable via ACTIVITY_TYPE_OPTIONS below.
+// Legacy/raw stored values (web + Android defaults) are mapped to the same
+// labels here for display only — stored data is not migrated, so old
+// records keep their original activity_type value in the database.
 export const ACTIVITY_TYPE_LABELS: Record<string, string> = {
-  general_task: 'Umum', deep_work: 'Deep Work', meeting: 'Meeting',
-  review: 'Review', admin: 'Admin', creative: 'Kreatif', research: 'Riset',
-  planning: 'Perencanaan', design: 'Desain', unknown_task: 'Lainnya',
+  task: 'Task',
+  project: 'Project',
+  meeting: 'Meeting',
+  research: 'Research',
+  learning: 'Learning',
+  documentation: 'Documentation',
+  review: 'Review',
+  planning: 'Planning',
+  routine: 'Routine',
+  // legacy aliases (display mapping only, not selectable)
+  general_task: 'Task',
+  unknown_task: 'Task',
+  android_task: 'Task',
+  android_activity: 'Task',
+  deep_work: 'Task',
+  admin: 'Task',
+  creative: 'Task',
+  design: 'Documentation',
 }
+
+export const ACTIVITY_TYPE_OPTIONS = [
+  { value: 'task', label: 'Task' },
+  { value: 'project', label: 'Project' },
+  { value: 'meeting', label: 'Meeting' },
+  { value: 'research', label: 'Research' },
+  { value: 'learning', label: 'Learning' },
+  { value: 'documentation', label: 'Documentation' },
+  { value: 'review', label: 'Review' },
+  { value: 'planning', label: 'Planning' },
+  { value: 'routine', label: 'Routine' },
+]
 export const QUADRANT_LABELS: Record<string, string> = {
   Q1: 'Q1 — Kerjakan Sekarang',
   Q2: 'Q2 — Jadwalkan',

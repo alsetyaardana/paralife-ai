@@ -40,6 +40,7 @@ def ensure_lightweight_migrations() -> None:
         )
         rebuild_status_constraint(connection, "tasks", "ck_task_status")
         rebuild_status_constraint(connection, "activities", "ck_activity_status")
+        merge_workspace_categories(connection)
         marker = connection.execute("SELECT notes_blog_migrated_at FROM ai_settings WHERE id=1").fetchone()
         if marker is not None and not marker[0]:
             connection.execute(
@@ -51,6 +52,47 @@ def ensure_lightweight_migrations() -> None:
                 (datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),),
             )
         connection.commit()
+
+
+def merge_workspace_categories(connection: sqlite3.Connection) -> None:
+    """M5B: consolidate the seeded workspace category taxonomy.
+
+    'Product Knowledge' is renamed to 'Product', and 'Principal' / 'Training'
+    are merged into it (their projects/activities are reassigned before the
+    now-redundant rows are removed). 'Customer' keeps its name. 'Internal',
+    'Event', and 'Administration' are left untouched (owner chose to keep
+    them separate rather than force a fit into the canonical set).
+
+    Idempotent: once 'Principal'/'Training'/'Product Knowledge' no longer
+    exist under module='workspace', this is a no-op on every subsequent run.
+    """
+    existing = {row[1] for row in connection.execute("PRAGMA table_info(categories)")}
+    if not existing:
+        return
+
+    def category_id(name: str) -> int | None:
+        row = connection.execute(
+            "SELECT id FROM categories WHERE module='workspace' AND name=?", (name,)
+        ).fetchone()
+        return row[0] if row else None
+
+    target_id = category_id("Product")
+    if target_id is None:
+        product_knowledge_id = category_id("Product Knowledge")
+        if product_knowledge_id is not None:
+            connection.execute("UPDATE categories SET name='Product' WHERE id=?", (product_knowledge_id,))
+            target_id = product_knowledge_id
+
+    if target_id is None:
+        return
+
+    for legacy_name in ("Principal", "Training", "Product Knowledge"):
+        legacy_id = category_id(legacy_name)
+        if legacy_id is None or legacy_id == target_id:
+            continue
+        connection.execute("UPDATE projects SET category_id=? WHERE category_id=?", (target_id, legacy_id))
+        connection.execute("UPDATE activities SET category_id=? WHERE category_id=?", (target_id, legacy_id))
+        connection.execute("DELETE FROM categories WHERE id=?", (legacy_id,))
 
 
 def rebuild_status_constraint(connection: sqlite3.Connection, table: str, constraint_name: str) -> None:
