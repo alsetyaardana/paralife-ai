@@ -24,10 +24,10 @@ const PRIMARY_NAV = [
   { to: '/app',              icon: LayoutDashboard, label: 'Dashboard',      exact: true },
   { to: '/app/workspace',    icon: Briefcase,       label: 'Workspace' },
   { to: '/app/ardspace',     icon: User,            label: 'Ardspace' },
-  { to: '/app/finance',      icon: Wallet,          label: 'Finance' },
+  { to: '/app/finance',      icon: Wallet,          label: 'Ardfinance' },
   { to: '/app/ardnotes',     icon: BookOpen,        label: 'Ardnotes' },
-  { to: '/app/areas-routines', icon: RotateCcw,    label: 'Areas & Routines' },
-  { to: '/app/worknowledge', icon: Library,         label: 'Worknowledge' },
+  { to: '/app/areas-routines', icon: RotateCcw,    label: 'Ardroutine' },
+  { to: '/app/worknowledge', icon: Library,         label: 'Workbook' },
 ]
 
 const UTILITY_NAV = [

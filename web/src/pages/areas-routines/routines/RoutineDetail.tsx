@@ -213,7 +213,7 @@ export function RoutineDetail() {
     <div>
       {/* Breadcrumb */}
       <div className={styles.breadcrumb}>
-        <Link to="/app/areas-routines" className={styles.breadcrumbLink}>Areas &amp; Routines</Link>
+        <Link to="/app/areas-routines" className={styles.breadcrumbLink}>Ardroutine</Link>
         <ChevronRight size={14} className={styles.breadcrumbSep} />
         <Link to="/app/areas-routines/routines" className={styles.breadcrumbLink}>Rutinitas</Link>
         <ChevronRight size={14} className={styles.breadcrumbSep} />

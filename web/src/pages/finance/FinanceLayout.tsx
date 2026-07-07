@@ -32,7 +32,7 @@ export function FinanceLayout() {
 
   return (
     <>
-      <PageTitle title="Finance" />
+      <PageTitle title="Ardfinance" />
       <div className={styles.root}>
         <nav className={styles.tabs} role="tablist">
           {TABS.map((t) => (

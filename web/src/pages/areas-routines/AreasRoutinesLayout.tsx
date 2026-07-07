@@ -23,7 +23,7 @@ export function AreasRoutinesLayout() {
 
   return (
     <>
-      <PageTitle title="Areas & Routines" />
+      <PageTitle title="Ardroutine" />
       <div className={styles.root}>
         <nav className={styles.tabs} role="tablist">
           {TABS.map((t) => (

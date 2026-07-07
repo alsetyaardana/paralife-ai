@@ -204,7 +204,7 @@ export function WorkknowledgePage() {
     <div>
       <div className={styles.pageHeader}>
         <div>
-          <h2 className={styles.pageTitle}>Worknowledge</h2>
+          <h2 className={styles.pageTitle}>Workbook</h2>
           {assetsState.status === 'ok' && (
             <p className={styles.pageSubtitle}>{assets.length} asset</p>
           )}

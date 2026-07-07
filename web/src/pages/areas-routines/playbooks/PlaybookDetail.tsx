@@ -144,7 +144,7 @@ export function PlaybookDetail() {
     <div>
       {/* Breadcrumb */}
       <div className={styles.breadcrumb}>
-        <Link to="/app/areas-routines" className={styles.breadcrumbLink}>Areas &amp; Routines</Link>
+        <Link to="/app/areas-routines" className={styles.breadcrumbLink}>Ardroutine</Link>
         <ChevronRight size={14} className={styles.breadcrumbSep} />
         <Link to="/app/areas-routines/playbooks" className={styles.breadcrumbLink}>Playbook</Link>
         <ChevronRight size={14} className={styles.breadcrumbSep} />
