@@ -3,6 +3,9 @@ Automated tests for Finance backend (M16).
 All tests use in-memory SQLite via conftest.py fixtures.
 """
 import pytest
+from io import BytesIO
+
+from openpyxl import Workbook
 
 
 # ---------------------------------------------------------------------------
@@ -400,6 +403,62 @@ class TestImport:
         assert data["duplicate_count"] == 0
         cashflow_row = next(row for row in data["rows"] if row["is_cashflow"])
         assert cashflow_row["proposed_status"] == "pending"
+
+    def test_preview_import_csv_upload(self, auth_client):
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        content = (
+            "external_id,transaction_date,direction,amount,description,category,flow_type,purpose,status\n"
+            "csv-001,2026-06-01,expense,25000,Makan,food_dining,REAL,personal,settled\n"
+        ).encode("utf-8")
+        r = client.post(
+            "/api/ardfinance/import/preview/",
+            data={"account_id": str(acc_id)},
+            files={"file": ("finance.csv", content, "text/csv")},
+            headers=_csrf_headers(csrf),
+        )
+        assert r.status_code == 200
+        data = r.json()
+        assert len(data["rows"]) == 1
+        assert data["rows"][0]["external_id"] == "csv-001"
+        assert data["rows"][0]["amount"] == 25_000
+
+    def test_preview_import_xlsx_upload_uses_finance_import_sheet(self, auth_client):
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "notes"
+        ws.append(["not", "import"])
+        import_ws = wb.create_sheet("finance_import")
+        import_ws.append([
+            "external_id", "transaction_date", "direction", "amount", "description",
+            "category", "flow_type", "purpose", "status",
+        ])
+        import_ws.append([
+            "xlsx-001", "2026-06-02", "expense", 50_000, "Transport",
+            "transport", "CASHFLOW", "reimbursable", "pending",
+        ])
+        buf = BytesIO()
+        wb.save(buf)
+        r = client.post(
+            "/api/ardfinance/import/preview/",
+            data={"account_id": str(acc_id)},
+            files={
+                "file": (
+                    "finance.xlsx",
+                    buf.getvalue(),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
+            headers=_csrf_headers(csrf),
+        )
+        assert r.status_code == 200
+        data = r.json()
+        assert len(data["rows"]) == 1
+        assert data["rows"][0]["external_id"] == "xlsx-001"
+        assert data["rows"][0]["is_cashflow"] is True
+        assert data["rows"][0]["proposed_status"] == "pending"
 
     def test_commit_import(self, auth_client):
         client, csrf = auth_client

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from sqlalchemy.orm import Session
 
 from ...core.auth import AuthContext, get_auth_context, require_csrf
@@ -16,6 +16,7 @@ from .schemas import (
     TransactionCreate, TransactionOut, TransactionUpdate,
 )
 from . import service
+from .import_file_parser import parse_import_file
 
 router = APIRouter(prefix="/api/ardfinance", tags=["ardfinance"])
 
@@ -189,11 +190,30 @@ def get_summary(
 # ---------------------------------------------------------------------------
 
 @router.post("/import/preview/", response_model=ImportPreviewResponse)
-def preview_import(
-    payload: ImportPreviewRequest,
+async def preview_import(
+    request: Request,
     db: Session = Depends(get_db),
     _auth: AuthContext = Depends(require_csrf),
 ):
+    content_type = request.headers.get("content-type", "")
+    if content_type.startswith("multipart/form-data"):
+        form = await request.form()
+        raw_account_id = form.get("account_id")
+        upload = form.get("file")
+        if raw_account_id is None:
+            raise HTTPException(status_code=400, detail="account_id wajib diisi")
+        if upload is None or not hasattr(upload, "filename") or not hasattr(upload, "read"):
+            raise HTTPException(status_code=400, detail="file wajib diunggah")
+        try:
+            account_id = int(str(raw_account_id))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="account_id tidak valid") from exc
+        content = await upload.read()
+        rows = parse_import_file(upload.filename or "", content)
+        payload = ImportPreviewRequest(account_id=account_id, rows=rows)
+        return service.preview_import(db, payload)
+
+    payload = ImportPreviewRequest.model_validate(await request.json())
     return service.preview_import(db, payload)
 
 

@@ -602,7 +602,7 @@ Parse and preview an import payload. No database writes occur.
 
 **Auth**: `require_csrf`
 
-**Request body** (JSON — not multipart for MVP):
+**Request body option A — JSON rows**:
 
 ```json
 {
@@ -632,6 +632,22 @@ Parse and preview an import payload. No database writes occur.
 | `rows[].category` | string | no | Category name (lookup or create) |
 | `rows[].amount` | number or string | yes | IDR amount — parsed to integer |
 | `rows[].description` | string | no | Free text |
+
+**Request body option B — multipart file upload**:
+
+Use `multipart/form-data` when importing from the web UI.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `account_id` | integer | yes | Target account for all imported transactions |
+| `file` | file | yes | CSV, XLSX, or XLSM file. XLSX import reads sheet `finance_import` when present; otherwise it reads the first sheet. |
+
+Uploaded files must use the same row headers accepted by JSON rows, for example:
+
+```csv
+external_id,transaction_date,direction,amount,description,category,flow_type,purpose,status
+june2026-bca-row001,2026-06-01,expense,10000,BIAYA ADM,financial_fees,REAL,personal,settled
+```
 
 **Response 200**:
 
