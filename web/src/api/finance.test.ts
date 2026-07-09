@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { financeAccounts, financeTransactions, financeCategories, financeSummary } from './finance'
+import { financeAccounts, financeTransactions, financeCategories, financeSummary, financeImport } from './finance'
 
 // Mock client module
 vi.mock('./client', () => ({
   apiGet: vi.fn(),
+  apiFetch: vi.fn(),
   apiPost: vi.fn(),
   apiPut: vi.fn(),
   apiDelete: vi.fn(),
@@ -100,5 +101,27 @@ describe('financeCategories', () => {
       '/api/ardfinance/categories/?direction=expense',
       undefined,
     )
+  })
+})
+
+describe('financeImport', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('previewFile posts FormData through apiFetch so CSRF header is applied', async () => {
+    vi.mocked(client.apiFetch).mockResolvedValue({ rows: [], duplicate_count: 0, cashflow_count: 0, new_category_count: 0 })
+    const file = new File(['x'], 'finance.xlsx')
+
+    await financeImport.previewFile(file, 3)
+
+    expect(client.apiFetch).toHaveBeenCalledWith(
+      '/api/ardfinance/import/preview/',
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.any(FormData),
+      }),
+    )
+    const body = vi.mocked(client.apiFetch).mock.calls[0][1]?.body as FormData
+    expect(body.get('file')).toBe(file)
+    expect(body.get('account_id')).toBe('3')
   })
 })

@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPost, apiPut } from './client'
+import { apiDelete, apiFetch, apiGet, apiPost, apiPut } from './client'
 
 // ---------------------------------------------------------------------------
 // Shared types
@@ -322,16 +322,9 @@ export const financeImport = {
     const fd = new FormData()
     fd.append('file', file)
     fd.append('account_id', String(accountId))
-    return fetch('/api/ardfinance/import/preview/', {
+    return apiFetch<ImportPreviewResponse>('/api/ardfinance/import/preview/', {
       method: 'POST',
-      credentials: 'include',
       body: fd,
-    }).then(async (r) => {
-      if (!r.ok) {
-        const msg = await r.text().catch(() => r.statusText)
-        throw new Error(msg)
-      }
-      return r.json() as Promise<ImportPreviewResponse>
     })
   },
 
