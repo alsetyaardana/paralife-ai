@@ -198,3 +198,14 @@
   - \backend/app/static/app-v1.1.css\ ? \backend/app/static/app-v1.2.css\
   - \backend/app/static/app-v1.1.js\ ? \backend/app/static/app-v1.2.js\
 - **File yang diubah**: \backend/app/templates/dashboard.html\ (Pembaruan tautan rujukan dan pembobol cache \?v=v1.2\).
+## [2026-07-09] — Deploy Finance Import Upload Fix
+
+### 🚀 Deploy
+- Ringkasan perubahan yang di-deploy: backend Finance import preview sekarang menerima upload CSV/XLSX/XLSM dari Web UI; XLSX memakai sheet `finance_import` jika ada; sample CSV dan dokumentasi format import diperbarui.
+- Branch/commit production: `codex/finance-import-upload-fix` @ `7db3cd5`.
+- Backup DB: `/app/data/backup-pre-deploy-2026-07-09.db` ✅
+- Migrasi schema: Tidak ada perubahan schema. Cek migrasi lokal: `ensure_lightweight_migrations()` tersedia; SOP lama `run_migrations()` tidak ada di kode saat ini.
+- Test hasil lokal: 179/179 passed ✅
+- Build production: Docker image `paralife-ai:production` rebuilt dengan dependency `openpyxl==3.1.5` ✅
+- Health check production: `http://127.0.0.1:8380/health` → `{"status":"ok","database":"ok","static":"ok"}` ✅
+- Catatan: perubahan lokal server `backend/compose.yaml` untuk network `proxy-net` dipertahankan dan tidak di-commit ke branch.
