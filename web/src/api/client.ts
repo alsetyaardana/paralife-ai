@@ -15,6 +15,30 @@ export class UnauthorizedError extends ApiError {
   }
 }
 
+function detailToMessage(detail: unknown, fallback: string): string {
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map(item => {
+        if (typeof item === 'string') return item
+        if (item && typeof item === 'object') {
+          const obj = item as Record<string, unknown>
+          const msg = obj.msg ?? obj.message ?? obj.detail
+          if (typeof msg === 'string') return msg
+        }
+        return ''
+      })
+      .filter(Boolean)
+    return messages.length ? messages.join('; ') : fallback
+  }
+  if (detail && typeof detail === 'object') {
+    const obj = detail as Record<string, unknown>
+    const msg = obj.msg ?? obj.message ?? obj.detail
+    if (typeof msg === 'string') return msg
+  }
+  return fallback
+}
+
 let csrfToken: string | null = null
 
 export function setCsrfToken(token: string) {
@@ -69,7 +93,7 @@ export async function apiFetch<T = unknown>(
     let detail = `HTTP ${response.status}`
     try {
       const json = await response.json()
-      detail = json.detail ?? detail
+      detail = detailToMessage(json.detail ?? json, detail)
     } catch {
       // ignore parse error
     }
