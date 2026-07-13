@@ -27,6 +27,10 @@ export interface Task {
   timebox_end: string | null
   estimate_minutes: number
   actual_minutes: number
+  original_scheduled_date: string | null
+  deferred_at: string | null
+  rescheduled_date: string | null
+  completed_at: string | null
   created_at: string
   updated_at: string
 }
@@ -61,13 +65,17 @@ export interface Activity {
   timebox_end: string | null
   estimate_minutes: number
   actual_minutes: number
+  original_scheduled_date: string | null
+  deferred_at: string | null
+  rescheduled_date: string | null
+  completed_at: string | null
   created_at: string
   updated_at: string
 }
 
 export type ProjectStatus = 'active' | 'done' | 'archived'
-export type TaskStatus = 'todo' | 'doing' | 'done' | 'archived'
-export type ActivityStatus = 'todo' | 'doing' | 'done' | 'archived'
+export type TaskStatus = 'todo' | 'doing' | 'pending' | 'deferred' | 'done' | 'archived'
+export type ActivityStatus = 'todo' | 'doing' | 'pending' | 'deferred' | 'done' | 'archived'
 export type Quadrant = 'Q1' | 'Q2' | 'Q3' | 'Q4'
 
 // ── API clients ────────────────────────────────────────────────────────────────
@@ -122,9 +130,9 @@ export const tasksApi = {
   },
   get: (id: number, signal?: AbortSignal) =>
     apiGet<Task>(`/api/tasks/${id}`, signal),
-  create: (data: Omit<Task, 'id' | 'project_name' | 'created_at' | 'updated_at'>) =>
+  create: (data: Omit<Task, 'id' | 'project_name' | 'original_scheduled_date' | 'deferred_at' | 'rescheduled_date' | 'completed_at' | 'created_at' | 'updated_at'>) =>
     apiPost<Task>('/api/tasks', data),
-  update: (id: number, data: Omit<Task, 'id' | 'project_name' | 'created_at' | 'updated_at'>) =>
+  update: (id: number, data: Omit<Task, 'id' | 'project_name' | 'original_scheduled_date' | 'deferred_at' | 'rescheduled_date' | 'completed_at' | 'created_at' | 'updated_at'>) =>
     apiPut<Task>(`/api/tasks/${id}`, data),
   delete: (id: number) =>
     apiDelete<{ ok: boolean }>(`/api/tasks/${id}`),
@@ -157,9 +165,9 @@ export const activitiesApi = {
   },
   get: (id: number, signal?: AbortSignal) =>
     apiGet<Activity>(`/api/activities/${id}`, signal),
-  create: (data: Omit<Activity, 'id' | 'created_at' | 'updated_at'>) =>
+  create: (data: Omit<Activity, 'id' | 'original_scheduled_date' | 'deferred_at' | 'rescheduled_date' | 'completed_at' | 'created_at' | 'updated_at'>) =>
     apiPost<Activity>('/api/activities', data),
-  update: (id: number, data: Omit<Activity, 'id' | 'created_at' | 'updated_at'>) =>
+  update: (id: number, data: Omit<Activity, 'id' | 'original_scheduled_date' | 'deferred_at' | 'rescheduled_date' | 'completed_at' | 'created_at' | 'updated_at'>) =>
     apiPut<Activity>(`/api/activities/${id}`, data),
   delete: (id: number) =>
     apiDelete<{ ok: boolean }>(`/api/activities/${id}`),

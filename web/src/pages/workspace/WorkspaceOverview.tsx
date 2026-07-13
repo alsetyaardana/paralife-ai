@@ -8,14 +8,12 @@ import { Button } from '../../components/Button/Button'
 import { ErrorState } from '../../components/ErrorState/ErrorState'
 import { Drawer } from '../../components/Drawer/Drawer'
 import { useToast } from '../../components/Toast/Toast'
-import { today, fmtMinutes } from '../domainUtils'
+import { today, fmtMinutes, DeferredInfo } from '../domainUtils'
 import { ProjectForm } from './projects/ProjectForm'
 import { TaskForm } from './tasks/TaskForm'
 import { ActivityForm } from './activities/ActivityForm'
 import { useModule, moduleBasePath, moduleLabel } from './ModuleContext'
 import styles from './workspace.module.css'
-
-const PENDING_STATUSES = new Set(['todo', 'doing', 'pending'])
 
 function taskUpdatePayload(t: Task, overrides: Partial<Task> = {}) {
   return {
@@ -117,8 +115,8 @@ export function WorkspaceOverview() {
 
   const completedTasks = tasks.filter(t => t.status === 'done')
   const completedActivities = activities.filter(a => a.status === 'done')
-  const pendingTasks = tasks.filter(t => PENDING_STATUSES.has(t.status))
-  const pendingActivities = activities.filter(a => PENDING_STATUSES.has(a.status))
+  const deferredTasks = tasks.filter(t => t.status === 'deferred')
+  const deferredActivities = activities.filter(a => a.status === 'deferred')
 
   async function archiveTask(t: Task) {
     const key = `task-${t.id}`
@@ -301,16 +299,16 @@ export function WorkspaceOverview() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
               <Clock size={14} style={{ color: 'var(--color-text-muted)' }} />
               <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 600 }}>
-                Tertunda ({pendingTasks.length + pendingActivities.length})
+                Tertunda ({deferredTasks.length + deferredActivities.length})
               </span>
             </div>
-            {pendingTasks.length === 0 && pendingActivities.length === 0 ? (
+            {deferredTasks.length === 0 && deferredActivities.length === 0 ? (
               <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', margin: 0 }}>
                 Tidak ada task atau aktivitas yang tertunda.
               </p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {pendingTasks.map(t => (
+                {deferredTasks.map(t => (
                   <div
                     key={`task-${t.id}`}
                     style={{
@@ -323,13 +321,18 @@ export function WorkspaceOverview() {
                     }}
                     onClick={() => navigate(`${base}/tasks/${t.id}`)}
                   >
-                    <span style={{ flex: 1, fontWeight: 500 }}>{t.title}</span>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 500 }}>{t.title}</div>
+                      <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+                        <DeferredInfo originalScheduledDate={t.original_scheduled_date} rescheduledDate={t.rescheduled_date} />
+                      </div>
+                    </div>
                     <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
                       {t.project_name || 'Task'}
                     </span>
                   </div>
                 ))}
-                {pendingActivities.map(a => (
+                {deferredActivities.map(a => (
                   <div
                     key={`activity-${a.id}`}
                     style={{
@@ -342,7 +345,12 @@ export function WorkspaceOverview() {
                     }}
                     onClick={() => navigate(`${base}/activities/${a.id}`)}
                   >
-                    <span style={{ flex: 1, fontWeight: 500 }}>{a.title}</span>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 500 }}>{a.title}</div>
+                      <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+                        <DeferredInfo originalScheduledDate={a.original_scheduled_date} rescheduledDate={a.rescheduled_date} />
+                      </div>
+                    </div>
                     <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
                       Aktivitas
                     </span>

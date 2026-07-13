@@ -6,7 +6,7 @@ export const PROJECT_STATUS_LABELS: Record<string, string> = {
   active: 'Aktif', done: 'Selesai', archived: 'Diarsipkan',
 }
 export const TASK_STATUS_LABELS: Record<string, string> = {
-  todo: 'To Do', doing: 'Sedang', done: 'Selesai', archived: 'Diarsipkan',
+  todo: 'To Do', doing: 'Sedang', pending: 'Pending', deferred: 'Tertunda', done: 'Selesai', archived: 'Diarsipkan',
 }
 // Canonical Type taxonomy (M5A). Selectable via ACTIVITY_TYPE_OPTIONS below.
 // Legacy/raw stored values (web + Android defaults) are mapped to the same
@@ -78,6 +78,8 @@ export const TASK_STATUS_OPTIONS = [
   { value: '', label: 'Semua status' },
   { value: 'todo', label: 'To Do' },
   { value: 'doing', label: 'Sedang' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'deferred', label: 'Tertunda' },
   { value: 'done', label: 'Selesai' },
   { value: 'archived', label: 'Diarsipkan' },
 ]
@@ -113,8 +115,26 @@ export function today(): string {
 // ── Badge components ──────────────────────────────────────────────────────────
 
 export function TaskStatusBadge({ status }: { status: string }) {
-  const color = status === 'done' ? 'success' : status === 'doing' ? 'info' : status === 'archived' ? 'default' : 'warning'
+  const color = status === 'done' ? 'success'
+    : status === 'doing' ? 'info'
+    : status === 'archived' ? 'default'
+    : status === 'deferred' ? 'danger'
+    : 'warning'
   return <Badge color={color}>{TASK_STATUS_LABELS[status] ?? status}</Badge>
+}
+
+/** Renders the deferred-date context line for an item with status === 'deferred'.
+ * e.g. "Tertunda dari 10 Juli 2026 ke 15 Juli 2026" or
+ * "Tertunda sejak 10 Juli 2026 — belum dijadwalkan ulang". */
+export function DeferredInfo({ originalScheduledDate, rescheduledDate }: {
+  originalScheduledDate?: string | null
+  rescheduledDate?: string | null
+}) {
+  if (!originalScheduledDate) return null
+  if (rescheduledDate) {
+    return <span>Tertunda dari {fmtDate(originalScheduledDate)} ke {fmtDate(rescheduledDate)}</span>
+  }
+  return <span>Tertunda sejak {fmtDate(originalScheduledDate)} — belum dijadwalkan ulang</span>
 }
 
 export function ProjectStatusBadge({ status }: { status: string }) {

@@ -12,7 +12,7 @@ import { Modal } from '../../../components/Modal/Modal'
 import { useToast } from '../../../components/Toast/Toast'
 import { AttachmentPanel } from '../../../components/AttachmentPanel/AttachmentPanel'
 import {
-  TaskStatusBadge, QuadrantBadge, ProgressBar, fmtDate, fmtMinutes,
+  TaskStatusBadge, QuadrantBadge, ProgressBar, fmtDate, fmtMinutes, DeferredInfo,
 } from '../../domainUtils'
 import { TaskForm } from './TaskForm'
 import { useModule, moduleBasePath } from '../ModuleContext'
@@ -116,6 +116,15 @@ export function TaskDetail() {
               <span className={styles.detailMetaLabel}>Status</span>
               <TaskStatusBadge status={task.status} />
             </div>
+
+            {task.status === 'deferred' && (
+              <div className={styles.detailMetaItem}>
+                <span className={styles.detailMetaLabel}>Info Tertunda</span>
+                <span className={styles.detailMetaValue}>
+                  <DeferredInfo originalScheduledDate={task.original_scheduled_date} rescheduledDate={task.rescheduled_date} />
+                </span>
+              </div>
+            )}
 
             {task.quadrant && (
               <div className={styles.detailMetaItem}>

@@ -39,6 +39,10 @@ const initialActivity: Activity = {
   timebox_end: null,
   estimate_minutes: 30,
   actual_minutes: 0,
+  original_scheduled_date: null,
+  deferred_at: null,
+  rescheduled_date: null,
+  completed_at: null,
   created_at: '2026-07-01T00:00:00',
   updated_at: '2026-07-01T00:00:00',
 }

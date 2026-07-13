@@ -12,7 +12,7 @@ import { Modal } from '../../../components/Modal/Modal'
 import { useToast } from '../../../components/Toast/Toast'
 import { AttachmentPanel } from '../../../components/AttachmentPanel/AttachmentPanel'
 import {
-  TaskStatusBadge, QuadrantBadge, fmtDate, fmtMinutes, ACTIVITY_TYPE_LABELS,
+  TaskStatusBadge, QuadrantBadge, fmtDate, fmtMinutes, ACTIVITY_TYPE_LABELS, DeferredInfo,
 } from '../../domainUtils'
 import { ActivityForm } from './ActivityForm'
 import { useModule, moduleBasePath } from '../ModuleContext'
@@ -104,6 +104,15 @@ export function ActivityDetail() {
               <span className={styles.detailMetaLabel}>Status</span>
               <TaskStatusBadge status={activity.status} />
             </div>
+
+            {activity.status === 'deferred' && (
+              <div className={styles.detailMetaItem}>
+                <span className={styles.detailMetaLabel}>Info Tertunda</span>
+                <span className={styles.detailMetaValue}>
+                  <DeferredInfo originalScheduledDate={activity.original_scheduled_date} rescheduledDate={activity.rescheduled_date} />
+                </span>
+              </div>
+            )}
 
             {activity.quadrant && (
               <div className={styles.detailMetaItem}>
