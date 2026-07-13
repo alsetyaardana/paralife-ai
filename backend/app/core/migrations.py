@@ -198,10 +198,14 @@ def consolidate_production_workspace_categories(connection: sqlite3.Connection) 
 def add_deferred_status(connection: sqlite3.Connection, table: str) -> None:
     """M6.1: add 'deferred' (Tertunda) as a distinct status value, separate from 'pending'.
 
-    Idempotent: no-op once the table's CHECK constraint already contains 'deferred'.
+    Idempotent: no-op once the table's CHECK constraint already contains the
+    'deferred' status value. Checked as the quoted enum literal "'deferred'"
+    rather than the bare word "deferred" — this table also has a
+    deferred_at column, whose name would otherwise false-positive the guard
+    and make this migration a permanent no-op.
     """
     create_sql = connection.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
-    if not create_sql or "deferred" in create_sql[0]:
+    if not create_sql or "'deferred'" in create_sql[0]:
         return
     original = create_sql[0]
     replacement = original.replace(
