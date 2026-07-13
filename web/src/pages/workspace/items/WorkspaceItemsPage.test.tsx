@@ -166,6 +166,42 @@ describe('WorkspaceItemsPage', () => {
     expect(screen.getByDisplayValue('Tertunda')).toBeInTheDocument()
   })
 
+  it('shows "Terbuka" selected when arriving with status_group=open (M4)', async () => {
+    renderPage(['/app/workspace/items?item_type=task&status_group=open'])
+    await waitFor(() => {
+      const lastCall = lastCallArgs()
+      expect(lastCall).toMatchObject({ item_type: 'task', status_group: 'open' })
+    })
+    expect(screen.getByDisplayValue('Terbuka')).toBeInTheDocument()
+  })
+
+  it('clears status_group from the URL when an exact status is picked (M4)', async () => {
+    const user = userEvent.setup()
+    renderPage(['/app/workspace/items?item_type=task&status_group=open'])
+    await screen.findByText('Review deck')
+    await user.selectOptions(screen.getByDisplayValue('Terbuka'), 'pending')
+    await waitFor(() => {
+      const lastCall = lastCallArgs()
+      expect(lastCall).toMatchObject({ status: 'pending' })
+      expect(lastCall?.status_group).toBeUndefined()
+    })
+  })
+
+  it('clears exact status from the URL when Terbuka is picked (M4)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Review deck')
+    const statusSelect = screen.getByDisplayValue('Semua status')
+    await user.selectOptions(statusSelect, 'pending')
+    await waitFor(() => expect(lastCallArgs()).toMatchObject({ status: 'pending' }))
+    await user.selectOptions(screen.getByDisplayValue('Menunggu'), 'open')
+    await waitFor(() => {
+      const lastCall = lastCallArgs()
+      expect(lastCall).toMatchObject({ status_group: 'open' })
+      expect(lastCall?.status).toBeUndefined()
+    })
+  })
+
   it('falls back to safe defaults for an invalid URL query instead of a blank screen', async () => {
     renderPage(['/app/workspace/items?item_type=bogus&status=nonsense&page=-5'])
     expect(await screen.findByText('Review deck')).toBeInTheDocument()
