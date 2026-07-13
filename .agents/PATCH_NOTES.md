@@ -4,6 +4,62 @@
 
 ---
 
+## [2026-07-13] - Workspace M3: Actionable Overview
+
+### Metric Semantics
+Four Overview stat cards, each now a real link, each backed by the exact same server-side predicate its destination list uses (no separate frontend filter logic to drift out of sync):
+
+| Metric | Definition | Destination |
+|---|---|---|
+| Proyek Aktif | `Project.status == 'active'` (existing model field, not derived from Task presence) | `/workspace/projects?status=active` |
+| Task Terbuka | `Task.status IN (todo, pending, doing, deferred)` — new `status_group=open` | `/workspace/items?item_type=task&status_group=open` |
+| Task Terlambat | `Task.status IN (todo, pending, doing)` AND `scheduled_date < business_today()` — new `overdue=true` | `/workspace/items?item_type=task&overdue=true` |
+| Aktivitas Minggu Ini | `Activity.timebox_date` within the current Monday–Sunday week (`weekStartISO()`/`weekEndISO()`, the same helper the Task/Activity date-scope filters already use) | `/workspace/items?item_type=activity&date_from=<mon>&date_to=<sun>` |
+
+Deferred is intentionally excluded from "overdue" (it was deliberately taken off the active plan) and included in "open" (it's still nominally active work, just not scheduled right now) — these are two different questions about the same status, not a contradiction.
+
+### Backend — Unified Endpoint Extension
+`GET /api/workspace/items` (introduced in M2) gains two additive, backward-compatible query params:
+- `status_group=open` → `status IN (todo, pending, doing, deferred)`. Mutually exclusive with exact `status` — sending both is a `422` (an ambiguous URL is worse than an explicit rejection).
+- `overdue=true` → forces `item_type=task`, `status IN (todo, pending, doing)`, `scheduled_date < business_today()` (excludes items without a scheduled date, and excludes today itself — only strictly-past dates count). Sending `overdue=true` with any `item_type` other than exactly `task` is a `422`.
+- Uses `core.dates.business_today()` (app-timezone aware, currently `Asia/Jakarta`) for the overdue boundary — not naive UTC or browser-local date math.
+- Existing `status`, `item_type`, `module`, `project_id`, `search`, `date_from/to`, pagination, and sorting are untouched; M2's 22 tests still pass unmodified.
+
+### Frontend
+- `WorkspaceOverview.tsx`: all four stat cards are now `<Link>` elements (real anchors — native keyboard focus, Enter-to-activate, `:focus-visible` outline, `cursor: pointer`, accessible label like "Lihat 7 task terbuka" via `aria-label`). Each metric's count comes from `workspaceItemsApi.list({..., page_size: 1})` reading `.total` — the same call, same predicate, the destination page itself will make (just with a bigger page). "Proyek Aktif" reuses the already-fetched `status=active` project list (previously fetched *unfiltered* just to filter client-side) for both the count and the capped-at-5 preview, with a "Lihat Semua Proyek Aktif" button.
+- `workspaceItemsQuery.ts` / `api/workspace.ts`: typed parsing/serialization for `status_group` and `overdue`, with safe normalization of backend-invalid combinations (ambiguous status+status_group, overdue on non-task item_type) so a hand-edited URL degrades gracefully to a sane view instead of surfacing the backend's 422.
+- `ProjectList.tsx`: `status` filter is now URL-persisted (`?status=active`, defaulting to `active` when the param is absent — matching prior local-state default), so refresh/back/bookmark all preserve it. Search and category filters are unchanged (still local-only) — out of scope for this milestone.
+- Loading: cards show `—` (no layout shift). Error: the failing card alone shows `!` with a retry-hint title, the rest of Overview (and the other three cards) still render normally. Empty (count 0): card stays a fully clickable link to the (correctly empty) destination — never disabled.
+
+### Explicitly Out of Scope (per this milestone's non-goals)
+- The pre-existing "Laporan Workspace" (Selesai/Tertunda) section on Overview is **untouched** — it still fetches the full Task/Activity list for the module to build its completed/deferred previews. That's Workspace Report territory (an explicit non-goal this milestone); touching its data-fetching risked scope creep into Report work. The four *new* metric cards specifically avoid any fetch-all pattern (they use the `page_size=1` unified-endpoint count instead).
+- Workspace Report, bulk archive, and Search default-scope changes are not part of this milestone.
+- Android was not touched or verified.
+
+### Testing
+- Backend: 23 new tests (`tests/test_workspace_overview.py`) covering status_group inclusion/exclusion per status, overdue inclusion/exclusion per status (incl. today/future/no-date boundary cases using `business_today()`), the ambiguous-combination and wrong-item-type validation errors, invalid status_group normalization, and workspace/ardspace module isolation. 239/239 backend tests passing (up from 216).
+- Frontend: 12 new tests (`WorkspaceOverview.test.tsx`) covering each metric's href/query-params, workspace-vs-ardspace routing, zero-count still-clickable, loading placeholder, per-card error state without blanking the page, real active-project count, and the 5-item preview cap with "Lihat Semua" link. 69/69 frontend tests passing (up from 58). Typecheck, lint, and production build all clean.
+
+### Browser Verification (BROWSER VERIFIED)
+All four metrics clicked end-to-end against the local dev server, in both Workspace and Ardspace context:
+- Proyek Aktif (1) → Project list, `status=active` selected, 1 row, refresh preserves the filter.
+- Task Terbuka (7) → unified list, `item_type=task&status_group=open`, exactly 7 rows, "Filter aktif: Task Terbuka" hint shown.
+- Task Terlambat (7) → unified list, `item_type=task&overdue=true`, exactly 7 rows, none of them Done/Deferred/Archived.
+- Aktivitas Minggu Ini (0 → 1 after creating a same-week Activity) → unified list, `item_type=activity&date_from=2026-07-13&date_to=2026-07-19` (correct Monday–Sunday week for that date), count updated live after the new Activity was saved.
+- Ardspace Overview's links all pointed at `/app/ardspace/*` (never `/workspace/*`), with independent counts from Workspace (no cross-context leakage) — verified by clicking through to `/ardspace/items?...overdue=true` and seeing only the Ardspace task.
+- Browser back from a destination list returned to Overview with its own state intact. Console and network were clean (no errors; initial Overview load issued exactly 6 requests — the pre-existing full task/activity/active-project fetches for Laporan Workspace, plus 3 lightweight `page_size=1` unified-endpoint count queries; no N+1, no full-dataset fetch introduced by the new metric cards).
+- Test data (one Activity) was created against a WAL-checkpointed backup of the local dev database and fully restored afterward, including removal of the temporary `smoketest` dev account.
+
+### Known Limitations
+- The unified page's manual Status dropdown only offers exact statuses (todo/pending/.../archived), not "Terbuka" as a selectable option — arriving via the Overview metric shows the correct filtered results plus a small "Filter aktif: ..." text hint, but the dropdown control itself shows "Semua status". Adding a `status_group` option to that dropdown was out of scope (would touch the M2 filter UI, not this milestone's target).
+- Workspace Report is not implemented — the pre-existing "Laporan Workspace" preview section is unchanged.
+- Android was not touched or verified.
+
+### Deployment
+Not deployed. Merged to `main` and pushed to `origin/main` after all verification gates passed; no build/deploy to any server was performed.
+
+---
+
 ## [2026-07-13] - Workspace M2: Unified Task & Activity Page
 
 ### Architecture

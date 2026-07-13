@@ -201,11 +201,22 @@ npm run build           # outputs to ../backend/app/static/web-app/
 3. **No offline/PWA support.**
 4. **FastAPI `asyncio.iscoroutinefunction` deprecation** — Python 3.14 emits DeprecationWarning from FastAPI 0.115.12 internals; no runtime impact; requires FastAPI upgrade before Python 3.16.
 5. **Transfer row merging not implemented** — both sides of a transfer appear as separate rows. Deferred.
-6. **Workspace Milestones 3–9 not yet implemented** — actionable Overview metric clicks, Workspace Report (completed-but-unarchived inbox), bulk archive, paginated relation dropdowns, fullscreen edit modal, compact filter toolbar, and global Search default scope (include completed/archived) are still pending. Milestones 1 (Pending/Deferred status lifecycle) and 2 (unified Task & Activity page) are BROWSER VERIFIED as of 2026-07-13 — see `.agents/PATCH_NOTES.md`.
+6. **Workspace Milestones 4–9 not yet implemented** — Workspace Report (completed-but-unarchived inbox), bulk archive, paginated relation dropdowns, fullscreen edit modal, compact filter toolbar, and global Search default scope (include completed/archived) are still pending. Milestones 1 (Pending/Deferred status lifecycle), 2 (unified Task & Activity page), and 3 (actionable Overview) are BROWSER VERIFIED as of 2026-07-13 — see `.agents/PATCH_NOTES.md`.
 
 ### Unified Task & Activity (M2, 2026-07-13)
 
 `GET /api/workspace/items` (`backend/app/features/workspace/router.py`) returns a paginated, server-side-filtered, server-side-sorted read projection combining Task and Activity via SQL `UNION ALL` — Task and Activity remain separate tables/models; only the read view is unified. Response shape: `{items, page, page_size, total, total_pages}` (same convention as Finance's `PaginatedTransactions`). Identity on the frontend is `item_type:id` (see `workspaceItemKey()`), never bare `id`, since Task/Activity ids can collide. Web page: `WorkspaceItemsPage` at `/workspace/items` (and `/ardspace/items`), replacing the separate Task/Activity sidebar tabs with one "Task & Activity" tab. Old `/workspace/tasks`/`/workspace/activities` list routes now redirect to the unified page with the matching `item_type` filter; detail/edit routes are untouched.
+
+### Actionable Overview (M3, 2026-07-13)
+
+`WorkspaceOverview`'s four stat cards (Proyek Aktif, Task Terbuka, Task Terlambat, Aktivitas Minggu Ini) are real links, each count sourced from the same query its destination list uses — no duplicated frontend filter logic:
+
+- **Proyek Aktif** = `Project.status == 'active'` → `/workspace/projects?status=active` (now URL-persisted on `ProjectList`).
+- **Task Terbuka** = `status IN (todo, pending, doing, deferred)`, via new `GET /api/workspace/items?status_group=open` → `/workspace/items?item_type=task&status_group=open`.
+- **Task Terlambat** = `item_type=task`, `status IN (todo, pending, doing)`, `scheduled_date < business_today()`, via new `overdue=true` → `/workspace/items?item_type=task&overdue=true`. Deferred/done/archived never count as overdue.
+- **Aktivitas Minggu Ini** = `Activity.timebox_date` within the current Monday–Sunday week (`weekStartISO()`/`weekEndISO()`) → `/workspace/items?item_type=activity&date_from=<mon>&date_to=<sun>`.
+
+`status_group` and `overdue` are mutually exclusive with each other's ambiguous combinations (`status`+`status_group` together, or `overdue` with a non-`task` `item_type`) — both return `422`, and the frontend parser normalizes those combinations away before ever sending them. Workspace and Ardspace contexts never cross — every href is built from `moduleBasePath(module)`. "Proyek Aktif" preview is capped at 5 with a "Lihat Semua Proyek Aktif" link. Metric fetches use `page_size=1` (reading only `total`) — no full Task/Activity fetch was added for the new cards; the pre-existing "Laporan Workspace" section's full-list fetch (Selesai/Tertunda preview) is unchanged and out of this milestone's scope (Workspace Report is a separate, later milestone).
 
 ### Task/Activity Status Semantics (as of 2026-07-13)
 
