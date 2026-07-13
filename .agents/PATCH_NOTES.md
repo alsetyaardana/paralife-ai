@@ -4,6 +4,47 @@
 
 ---
 
+## [2026-07-13] - Workspace M1 Verification, Status Semantics, Main Sync & Cleanup
+
+### Status Semantics (clarified)
+Six Task/Activity statuses, each with a distinct label and non-overlapping meaning — a short helper text now renders under the status select in both create/edit forms so the distinction is explicit in the UI, not just in code:
+
+| Internal | Label UI | Meaning |
+|---|---|---|
+| `todo` | Siap Dikerjakan | Actionable, not yet started |
+| `pending` | Menunggu | Blocked on someone/something external (approval, info, dependency) |
+| `doing` | Dikerjakan | Actively being worked |
+| `deferred` | Tertunda | Intentionally postponed from a prior schedule/plan |
+| `done` | Selesai | Finished, awaiting review/reporting |
+| `archived` | Diarsipkan | Lifecycle state, not a work status — out of active workflow, kept as historical record |
+
+### Archive Lifecycle Contract (bug found and fixed)
+Archiving is the historical-record step of Capture → Organize → Execute → Complete → Report → **Archive** — it must never fabricate or wipe data. Found via browser smoke testing that `apply_lifecycle_transition()` (added in the M1 entry below) was clearing `completed_at` and the deferred-* fields on **any** non-`done`/non-`deferred` status, which incorrectly wiped `completed_at` on `done → archived`. Fixed: archiving now preserves whatever `completed_at`/`deferred_at`/`original_scheduled_date`/`rescheduled_date` were true immediately before archiving. Task/Activity lists now also hide `archived` items by default (not deleted, not hidden from filters/search — just out of the default active view), matching "not visible in active workflow by default."
+
+### Migration Bug Found and Fixed
+`add_deferred_status()`'s idempotency guard checked for the bare substring `"deferred"` in the table's CREATE SQL — but the same migration pass had already added a `deferred_at` **column**, so the guard always false-positived on that column name and permanently no-op'd the CHECK constraint rebuild. Net effect: the live dev database's `tasks`/`activities` tables never actually got `'deferred'` added to their CHECK constraint, so any attempt to set `status='deferred'` threw `IntegrityError: CHECK constraint failed`. Caught by actually exercising the status transition in a real browser session against the dev DB (not just automated tests, which used fresh schemas that didn't reproduce the ordering bug). Fixed by checking for the quoted enum literal `"'deferred'"` instead. Regression test added.
+
+### Testing
+- Backend: 194/194 passing (`pytest tests/`) — 7 new tests added for the archive contract and the migration bug.
+- Frontend: typecheck clean, lint clean (0 warnings), Vitest 40/40, production build succeeds.
+- **BROWSER VERIFIED** (not just automated-tested): full Task lifecycle exercised in a real browser session against the local dev server — create with Pending, Pending → Doing → Deferred (info shown: "Tertunda sejak 20 Jul 2026 — belum dijadwalkan ulang"), reschedule while still deferred ("Tertunda dari 20 Jul 2026 ke 25 Jul 2026"), Deferred → Done (`completed_at` stamped), Done → Archived (`completed_at` preserved unchanged, project/title preserved), archived item disappears from the default Task list, reappears under the Diarsipkan filter, and is findable via global Search with "Termasuk diarsipkan & selesai" checked. Console and network were clean (no errors, no failed requests beyond a benign React-double-invoke abort). Test data was created against a backed-up copy of the local dev database and the database was restored to its pre-test state afterward, including removal of the temporary `smoketest` dev account created for the login smoke test (credentials were empty on the existing `localdev` account, per owner's explicit instruction to create a new one for this purpose).
+- **NOT** separately browser-verified: the equivalent Activity lifecycle (same code path via `apply_lifecycle_transition` and the same `TaskStatusBadge`/`TASK_STATUS_LABELS` components used for both entities; covered by automated backend tests instead).
+
+### Main Synchronization
+- `codex/finance-import-upload-fix` fast-forward merged into `main` (linear history, `main` was an unchanged ancestor — no conflicts, no rebase, no squash).
+- `main` pushed to `origin/main`.
+
+### Repository Cleanup
+- Removed root `AGENT_HANDOFF.md`: a single-milestone (M21.4, dated 2026-06-30) scratch handoff snapshot, referenced nowhere else in the repo, fully superseded by the equivalent `PATCH_NOTES.md` entry, with directives ("do not deploy", "do not start M22") that are now stale/incorrect.
+- Tracked root `AGENTS.md` (previously untracked by omission) — a legitimate cross-tool instruction file mirroring `CLAUDE.md`.
+- Added `.claude/` and `/outputs/` to `.gitignore` — local dev-server launch config and scratch/output artifacts (including a `node_modules` tree from an unrelated task), neither of which is project source.
+- Audited and deliberately kept: per-milestone historical docs under `docs/finance/`, `docs/web/`, `docs/migration/`, `docs/android/` (project convention of milestone completion snapshots, still potentially needed for audit); Android source and docs (out of scope this session, no evidence of obsolescence).
+
+### Deployment
+Not deployed. This session's changes are merged to `main` and pushed to `origin/main`, but no build/deploy to any server was performed or requested.
+
+---
+
 ## [2026-07-13] - Workspace M1: Pending & Deferred (Tertunda) Lifecycle
 
 ### Data Model / Migration

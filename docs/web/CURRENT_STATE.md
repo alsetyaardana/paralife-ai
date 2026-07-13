@@ -199,4 +199,19 @@ npm run build           # outputs to ../backend/app/static/web-app/
 3. **No offline/PWA support.**
 4. **FastAPI `asyncio.iscoroutinefunction` deprecation** — Python 3.14 emits DeprecationWarning from FastAPI 0.115.12 internals; no runtime impact; requires FastAPI upgrade before Python 3.16.
 5. **Transfer row merging not implemented** — both sides of a transfer appear as separate rows. Deferred.
-6. **Workspace Milestones 2–9 not yet implemented** — unified Task & Activity list/page, actionable Overview metric clicks, Workspace Report (completed-but-unarchived inbox), bulk archive, paginated relation dropdowns, fullscreen edit modal, compact filter toolbar, and global Search default scope (include completed/archived) are still pending. Only Milestone 1 (Pending/Deferred status lifecycle) is done as of 2026-07-13.
+6. **Workspace Milestones 2–9 not yet implemented** — unified Task & Activity list/page, actionable Overview metric clicks, Workspace Report (completed-but-unarchived inbox), bulk archive, paginated relation dropdowns, fullscreen edit modal, compact filter toolbar, and global Search default scope (include completed/archived) are still pending. Milestone 1 (Pending/Deferred status lifecycle) is BROWSER VERIFIED as of 2026-07-13 — see `.agents/PATCH_NOTES.md`.
+
+### Task/Activity Status Semantics (as of 2026-07-13)
+
+Six statuses, each with a distinct UI label and non-overlapping meaning (helper text renders under the status select in both create/edit forms):
+
+| Internal | Label UI | Meaning |
+|---|---|---|
+| `todo` | Siap Dikerjakan | Actionable, not yet started |
+| `pending` | Menunggu | Blocked on someone/something external |
+| `doing` | Dikerjakan | Actively being worked |
+| `deferred` | Tertunda | Intentionally postponed; shows original/rescheduled date context |
+| `done` | Selesai | Finished, awaiting review/reporting — `completed_at` stamped |
+| `archived` | Diarsipkan | Historical-record lifecycle state, not a work status — hidden from active lists by default, still searchable/filterable, never hard-deleted |
+
+Archiving preserves `completed_at` and any deferred-date fields exactly as they were beforehand (see Archive Lifecycle Contract in `.agents/PATCH_NOTES.md`).
