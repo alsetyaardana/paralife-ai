@@ -44,18 +44,20 @@ Entry: `web/src/App.tsx`
 /app/workspace                 → WorkspaceOverview
 /app/workspace/projects        → ProjectList
 /app/workspace/projects/:id    → ProjectDetail
-/app/workspace/tasks           → TaskList
-/app/workspace/tasks/:id       → TaskDetail
-/app/workspace/activities      → ActivityList
-/app/workspace/activities/:id  → ActivityDetail
+/app/workspace/items           → WorkspaceItemsPage (M2: unified Task & Activity)
+/app/workspace/tasks           → redirects to /app/workspace/items?item_type=task (legacy bookmark compat)
+/app/workspace/tasks/:id       → TaskDetail (unchanged — create/edit stay entity-specific)
+/app/workspace/activities      → redirects to /app/workspace/items?item_type=activity (legacy bookmark compat)
+/app/workspace/activities/:id  → ActivityDetail (unchanged)
 /app/workspace/matrix          → MatrixPage (Eisenhower)
 /app/workspace/timebox         → TimeboxPage
 /app/ardspace                  → WorkspaceOverview (module=ardspace)
 /app/ardspace/projects         → ProjectList (module=ardspace)
 /app/ardspace/projects/:id     → ProjectDetail (module=ardspace)
-/app/ardspace/tasks            → TaskList (module=ardspace)
+/app/ardspace/items            → WorkspaceItemsPage (module=ardspace)
+/app/ardspace/tasks            → redirects to /app/ardspace/items?item_type=task
 /app/ardspace/tasks/:id        → TaskDetail (module=ardspace)
-/app/ardspace/activities       → ActivityList (module=ardspace)
+/app/ardspace/activities       → redirects to /app/ardspace/items?item_type=activity
 /app/ardspace/activities/:id   → ActivityDetail (module=ardspace)
 /app/ardspace/matrix           → MatrixPage (module=ardspace)
 /app/finance                   → FinanceOverview
@@ -199,7 +201,11 @@ npm run build           # outputs to ../backend/app/static/web-app/
 3. **No offline/PWA support.**
 4. **FastAPI `asyncio.iscoroutinefunction` deprecation** — Python 3.14 emits DeprecationWarning from FastAPI 0.115.12 internals; no runtime impact; requires FastAPI upgrade before Python 3.16.
 5. **Transfer row merging not implemented** — both sides of a transfer appear as separate rows. Deferred.
-6. **Workspace Milestones 2–9 not yet implemented** — unified Task & Activity list/page, actionable Overview metric clicks, Workspace Report (completed-but-unarchived inbox), bulk archive, paginated relation dropdowns, fullscreen edit modal, compact filter toolbar, and global Search default scope (include completed/archived) are still pending. Milestone 1 (Pending/Deferred status lifecycle) is BROWSER VERIFIED as of 2026-07-13 — see `.agents/PATCH_NOTES.md`.
+6. **Workspace Milestones 3–9 not yet implemented** — actionable Overview metric clicks, Workspace Report (completed-but-unarchived inbox), bulk archive, paginated relation dropdowns, fullscreen edit modal, compact filter toolbar, and global Search default scope (include completed/archived) are still pending. Milestones 1 (Pending/Deferred status lifecycle) and 2 (unified Task & Activity page) are BROWSER VERIFIED as of 2026-07-13 — see `.agents/PATCH_NOTES.md`.
+
+### Unified Task & Activity (M2, 2026-07-13)
+
+`GET /api/workspace/items` (`backend/app/features/workspace/router.py`) returns a paginated, server-side-filtered, server-side-sorted read projection combining Task and Activity via SQL `UNION ALL` — Task and Activity remain separate tables/models; only the read view is unified. Response shape: `{items, page, page_size, total, total_pages}` (same convention as Finance's `PaginatedTransactions`). Identity on the frontend is `item_type:id` (see `workspaceItemKey()`), never bare `id`, since Task/Activity ids can collide. Web page: `WorkspaceItemsPage` at `/workspace/items` (and `/ardspace/items`), replacing the separate Task/Activity sidebar tabs with one "Task & Activity" tab. Old `/workspace/tasks`/`/workspace/activities` list routes now redirect to the unified page with the matching `item_type` filter; detail/edit routes are untouched.
 
 ### Task/Activity Status Semantics (as of 2026-07-13)
 

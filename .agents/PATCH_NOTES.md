@@ -4,6 +4,43 @@
 
 ---
 
+## [2026-07-13] - Workspace M2: Unified Task & Activity Page
+
+### Architecture
+Task and Activity remain fully separate tables/models/write-endpoints — this milestone adds a **read-only normalized projection** for a combined browsing experience. Identity on the unified list is `item_type + id` (`workspaceItemKey()` in `web/src/api/workspace.ts`), never raw `id` alone, since Task and Activity ids can collide.
+
+### Backend
+- New `GET /api/workspace/items` (`backend/app/features/workspace/router.py`) — builds two per-entity `select()` projections (Task joined to Project for `project_name`/`module`; Activity has its own `module` column, no project) normalized to a shared column set (`item_type, title, status, module, project_id, project_name, scheduled_date, completed_at, original_scheduled_date, deferred_at, rescheduled_date, notes_preview, outcome_preview, created_at, updated_at`), combines them with SQL `UNION ALL`, then does count + `ORDER BY ... LIMIT ... OFFSET` **at the database level** — no fetch-all-then-merge-in-Python.
+- Query params: `page` (≥1), `page_size` (1–100), `search` (title/notes/project-name or title/notes/outcome via `ILIKE`), `item_type` (`all|task|activity`, invalid → `all`), `status` (6 valid values; omitted or invalid → excludes `archived`; explicit `status=archived` shows only archived), `module`, `project_id` (activities never match — they have no project relation, so this correctly returns Task-only results, not an error), `date_from`/`date_to` (on `scheduled_date`), `sort` (`scheduled_date|updated_at|title`) + `order` (`asc|desc`).
+- Deterministic ordering: primary column (nulls-last) → primary order → `item_type` → `id`, so pagination never duplicates or skips rows across pages regardless of tie density.
+- Response shape matches the existing `PaginatedTransactions` convention: `{items, page, page_size, total, total_pages}`.
+- Existing `/api/tasks`, `/api/activities` (GET/POST/PUT/DELETE) are completely untouched — this is additive only.
+
+### Frontend
+- New route `/workspace/items` (and `/ardspace/items`) → `WorkspaceItemsPage` (`web/src/pages/workspace/items/`). Renders mixed Task+Activity rows (Type badge, Title, Status, Module, Project, Jadwal, Selesai), a single **Tambah** dropdown (Tambah Task / Tambah Activity) opening the existing unmodified `TaskForm`/`ActivityForm` in a Drawer, server-side filters (search/type/status/project/date range), Previous/Next pagination (page size 25), and URL-persisted state via a typed `parseWorkspaceItemsQuery`/`serializeWorkspaceItemsQuery` (`workspaceItemsQuery.ts`) that falls back to safe defaults on invalid/garbage query strings instead of blanking the page.
+- `WorkspaceLayout.tsx`/`ArdspaceLayout.tsx` sidebar tabs: the separate "Task"/"Aktivitas" tabs are replaced by one **"Task & Activity"** tab. Matrix and Timebox tabs are untouched (out of scope — the target-nav sketch in the milestone spec only called out the Task/Activity/Report change, not a full nav rebuild). No "Report" tab yet (that's a separate future milestone).
+- Legacy routes `/workspace/tasks` and `/workspace/activities` now `<Navigate replace>` to `/workspace/items?item_type=task` / `?item_type=activity` — old bookmarks/deep links keep working. Detail/edit routes (`tasks/:id`, `activities/:id`) are untouched.
+- **Design decision, flagged for review**: the milestone spec's "Module Filter (Semua/Work/Personal)" section describes an in-page picker, but the existing app architecture already scopes module via the Workspace-vs-Ardspace top-nav split (identical to how the old `TaskList`/`ActivityList` worked) — module `workspace`/`ardspace` maps 1:1 to Work/Personal. Adding a redundant in-page picker would introduce a new interaction paradigm not otherwise present in the app, so this was intentionally *not* added; the backend already accepts an arbitrary `module` param if a future milestone wants a true cross-module view.
+- The old `TaskList.tsx`/`ActivityList.tsx` page components are unrouted (unreachable from the app) but were **not deleted** — no evidence they're needed elsewhere, kept as a reversible safety margin.
+
+### Testing
+- Backend: 22 new tests in `tests/test_workspace_items.py` (mixed task+activity return, id-collision safety, archived default exclusion/inclusion, item_type filtering, all 5 active statuses, module filtering, project filtering incl. activity's structural non-match, search across title/outcome/project-name, date range, pagination boundaries incl. no-overlap across pages, total/total_pages correctness, stable sort reconstruction across pages, invalid page/page_size/item_type/status handling, session auth requirement). 216/216 backend tests passing (up from 194).
+- Frontend: 18 new tests (`WorkspaceItemsPage.test.tsx`: mixed rendering, deferred info, per-entity detail navigation, filter→request-param mapping, page-reset-on-filter-change, pagination, URL query parsing incl. invalid-input fallback, create dropdown, loading/error/empty/filtered-empty states, completed-date rendering; `WorkspaceLayout.test.tsx`: confirms one "Task & Activity" tab, no separate Task/Aktivitas/Report tabs). 58/58 frontend tests passing (up from 40). Typecheck, lint, and production build all clean.
+
+### Browser Verification (BROWSER VERIFIED)
+Exercised end-to-end against the local dev server: Workspace nav shows Overview/Proyek/Task & Activity/Matrix/Timebox (no separate Task/Activity/Report); `/workspace/tasks` and `/workspace/activities` redirect correctly to the filtered unified page; mixed Task+Activity rows render with correct type badges, project references, and status; clicking a Task row opens `TaskDetail`, clicking an Activity row opens `ActivityDetail`; browser back preserves the active filter; a garbage query string (`item_type=bogus&status=whatever&page=-99`) falls back to the unfiltered default instead of erroring or blanking; the Tambah dropdown creates both a Task and an Activity successfully and both appear in the list; archiving a task via its edit form makes it disappear from the default list and reappear under the Diarsipkan filter with its history intact. Console and network were clean throughout (no errors; only a single `/api/workspace/items` request per load plus one `/api/projects` call for the filter dropdown — confirmed no fetch-all pattern and no N+1). Activity-side archive/detail flows were exercised via the create-and-verify-in-list path rather than a separate full edit-cycle click-through (time-boxed); backend test coverage for Activity archive/status transitions is otherwise unchanged from M1.
+Test data was created against a backed-up copy of the local dev database (WAL-checkpointed before copying) and fully restored afterward, including removal of the temporary `smoketest` dev account.
+
+### Known Limitations
+- Milestone 3+ (Workspace Report, bulk archive, actionable Overview cards, paginated relation dropdowns, fullscreen modal, compact one-line filter redesign, global Search default scope, favicon) not started.
+- No page-size selector in the UI (fixed at 25); no numbered page buttons (Previous/Next + "Halaman X dari Y" only, per spec — avoids "puluhan tombol page").
+- Ardspace's unified page reuses the same component/route pattern as Workspace but was not separately browser-verified in this session (backend endpoint and page component are module-agnostic and covered by the same automated tests).
+
+### Deployment
+Not deployed. Merged to `main` and pushed to `origin/main` after all verification gates passed; no build/deploy to any server was performed.
+
+---
+
 ## [2026-07-13] - Workspace M1 Verification, Status Semantics, Main Sync & Cleanup
 
 ### Status Semantics (clarified)
