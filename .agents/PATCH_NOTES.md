@@ -4,6 +4,39 @@
 
 ---
 
+## [2026-07-13] - Phase A2: Workspace Report and Bulk Archive
+
+### Report Semantics
+Reporting inbox = `status == 'done' AND completed_at IS NOT NULL`, archived always excluded. Lifecycle contract: `done` = finished, awaiting weekly review; `archived` = reviewed, stored as historical record. Task and Activity remain separate tables — Report is a read projection plus one bulk-write action, not a new entity.
+
+### Backend
+- `GET /api/workspace/report` (`backend/app/features/workspace/router.py`) — same SQL `UNION ALL` + subquery-pagination pattern as the M2 `/api/workspace/items` endpoint, but with a **fixed** `status='done'` filter and `completed_at` (never `scheduled_date`/`created_at`/`updated_at`) as the date basis for both filtering and default sort (`sort=completed_at&order=desc`). Params: `page`, `page_size`, `item_type`, `module`, `project_id`, `search`, `date_from/to`, `sort`, `order`.
+- `POST /api/workspace/report/archive` — bulk archive. Payload `{"items": [{"item_type": "task"|"activity", "id": N}, ...]}` (identity is always `item_type+id`, never bare `id`, since Task/Activity ids collide). Each entry validated independently (exists, currently `done`, valid `item_type`) and archived via the same `apply_lifecycle_transition()` used everywhere else in the app, so `completed_at`/notes/outcome/project/attachments are preserved exactly per the M1 archive contract — archiving never overwrites `completed_at` with an "archived at" timestamp. One DB commit for the whole batch, but failures are reported per-item (`{archived: [...], failed: [{item_type, id, reason}], archived_count, failed_count}`) rather than aborting everything if one entry is invalid.
+
+### Frontend
+- New `/workspace/report` (and `/ardspace/report`) page. Period presets: Minggu Ini (default), Minggu Lalu, Bulan Ini, Custom — Senin–Minggu boundaries via the same `weekStartISO()`/`weekEndISO()` helper M3's Overview metric uses (plus new `lastWeekStartISO()`/`lastWeekEndISO()` in `dateUtils.ts`). Table: Type badge, Title (opens the real Task/Activity detail page), Selesai (completed date), Project (clickable link, or "Tanpa Proyek" — always for Activity, which has no project relation), Module, Outcome preview, Notes preview, Status. Checkbox selection is current-page-only (Table's built-in `selectedKeys`/`onSelectRow`/`onSelectAll`); bulk-archive confirmation names exact counts ("Arsipkan 1 Task dan 1 Activity yang sudah direview?"); success/partial-failure toasts never claim full success when `failed_count > 0`.
+- Sidebar gains a **Report** tab: `Overview / Proyek / Task & Activity / Matrix / Timebox / Report`. Task and Activity remain one combined tab (not re-split).
+- Status dropdown on Task & Activity (`WorkspaceItemsPage`) now has a **"Terbuka"** option mapped to `status_group=open`, alongside the six exact statuses. Arriving via an Overview "Task Terbuka" link now shows "Terbuka" selected (previously showed "Semua status" despite the filter being correctly applied). Picking "Terbuka" clears exact `status`; picking an exact status clears `status_group` — never sent together (the backend 422s that combination).
+- **Legacy "Laporan Workspace" removed from Overview** — it used to fetch every Task and Activity for the module just to render a Selesai/Tertunda preview. Overview now issues zero Task/Activity list requests; only the `page_size=1` unified-endpoint/report count queries for its four metric cards, plus the existing `status=active` project fetch. A "Buka Workspace Report" quick-action link replaces it.
+
+### Testing
+- Backend: 35 new tests (`tests/test_workspace_report.py`) — done inclusion/archived+active-status exclusion for both entities, completed_at-vs-scheduled/updated-date period correctness, this/last week and this-month/custom range boundaries, workspace/ardspace isolation, project reference (incl. Activity's "no project" case), pagination/sorting/count/search, and the full bulk-archive path (task/activity/mixed, completed_at/notes/outcome/project preservation, invalid-item and non-done rejection with per-item reasons, CSRF/auth requirements, partial-failure response shape). 274/274 backend tests passing (up from 239).
+- Frontend: 20 new tests — `ReportPage.test.tsx` (18: mixed rendering, completed date, project link/"Tanpa Proyek", outcome/notes, period default+switching+custom inputs+URL persistence, pagination, individual/select-all/deselect-all, bulk-archive confirmation wording, success refetch, partial failure, loading/error-retry/empty states) and 2 new `WorkspaceItemsPage.test.tsx` cases for the "Terbuka" status-group UI. 90/90 frontend tests passing (up from 69). Typecheck (`tsc -b`, the authoritative build check — caught two `possibly undefined` errors `vitest run` alone missed), lint, and production build all clean.
+
+### Browser Verification (BROWSER VERIFIED)
+Full reporting workflow exercised against the local dev server: created a Task and an Activity with `status=done` (via the Task & Activity create forms) with notes/outcome filled in; both appeared in Report under "Minggu Ini" with correct completed date, Project ("Proyek Uji Coba" for the task, "Tanpa Proyek" for the activity), notes/outcome preview, and "Selesai" status. Selected both via "Pilih semua", clicked Arsipkan, confirmed the dialog read "Arsipkan 1 Task dan 1 Activity yang sudah direview?", archived via a single `POST /api/workspace/report/archive` request — both disappeared from Report immediately (0 item) and both showed up under the Task & Activity page's `status=archived` filter with `completed_at` unchanged ("13 Jul 2026", identical before/after). Overview's network requests confirmed zero `/api/tasks` or `/api/activities` list calls (only 3 `page_size=1` count queries + 1 active-project fetch) — the legacy fetch-all is gone. The "Terbuka" status option was confirmed present and correctly selected when landing from the Overview "Task Terbuka" link. Ardspace's `/ardspace/report` loads with its own project list and independent (empty) result set — no cross-context leakage. Console and network were clean throughout.
+Test data (one Task, one Activity, both later archived) was created against a WAL-checkpointed backup of the local dev database and fully restored afterward, including removal of the temporary `smoketest` dev account.
+
+### Known Limitations
+- Partial-failure scenario (some items archive, others rejected) was exercised via automated test, not clicked through manually in the browser (both browser-created items were valid `done` items, so both archived successfully) — the toast wording and per-item reason reporting are automated-tested, not browser-verified for the failure path specifically.
+- Relational dropdown pagination, fullscreen edit modal, and compact filter toolbar (next speedrun phase) are not implemented.
+- Android was not touched or verified.
+
+### Deployment
+Not deployed. Merged to `main` and pushed to `origin/main` after all verification gates passed; no build/deploy to any server was performed.
+
+---
+
 ## [2026-07-13] - Workspace M3: Actionable Overview
 
 ### Metric Semantics

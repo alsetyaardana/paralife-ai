@@ -201,7 +201,7 @@ npm run build           # outputs to ../backend/app/static/web-app/
 3. **No offline/PWA support.**
 4. **FastAPI `asyncio.iscoroutinefunction` deprecation** — Python 3.14 emits DeprecationWarning from FastAPI 0.115.12 internals; no runtime impact; requires FastAPI upgrade before Python 3.16.
 5. **Transfer row merging not implemented** — both sides of a transfer appear as separate rows. Deferred.
-6. **Workspace Milestones 4–9 not yet implemented** — Workspace Report (completed-but-unarchived inbox), bulk archive, paginated relation dropdowns, fullscreen edit modal, compact filter toolbar, and global Search default scope (include completed/archived) are still pending. Milestones 1 (Pending/Deferred status lifecycle), 2 (unified Task & Activity page), and 3 (actionable Overview) are BROWSER VERIFIED as of 2026-07-13 — see `.agents/PATCH_NOTES.md`.
+6. **Workspace Milestones 5–9 not yet implemented** — paginated relation dropdowns, fullscreen edit modal, compact filter toolbar, and global Search default scope (include completed/archived) are still pending. Milestones 1 (Pending/Deferred status lifecycle), 2 (unified Task & Activity page), 3 (actionable Overview), and 4 (Workspace Report + bulk archive) are BROWSER VERIFIED as of 2026-07-13 — see `.agents/PATCH_NOTES.md`.
 
 ### Unified Task & Activity (M2, 2026-07-13)
 
@@ -216,7 +216,15 @@ npm run build           # outputs to ../backend/app/static/web-app/
 - **Task Terlambat** = `item_type=task`, `status IN (todo, pending, doing)`, `scheduled_date < business_today()`, via new `overdue=true` → `/workspace/items?item_type=task&overdue=true`. Deferred/done/archived never count as overdue.
 - **Aktivitas Minggu Ini** = `Activity.timebox_date` within the current Monday–Sunday week (`weekStartISO()`/`weekEndISO()`) → `/workspace/items?item_type=activity&date_from=<mon>&date_to=<sun>`.
 
-`status_group` and `overdue` are mutually exclusive with each other's ambiguous combinations (`status`+`status_group` together, or `overdue` with a non-`task` `item_type`) — both return `422`, and the frontend parser normalizes those combinations away before ever sending them. Workspace and Ardspace contexts never cross — every href is built from `moduleBasePath(module)`. "Proyek Aktif" preview is capped at 5 with a "Lihat Semua Proyek Aktif" link. Metric fetches use `page_size=1` (reading only `total`) — no full Task/Activity fetch was added for the new cards; the pre-existing "Laporan Workspace" section's full-list fetch (Selesai/Tertunda preview) is unchanged and out of this milestone's scope (Workspace Report is a separate, later milestone).
+`status_group` and `overdue` are mutually exclusive with each other's ambiguous combinations (`status`+`status_group` together, or `overdue` with a non-`task` `item_type`) — both return `422`, and the frontend parser normalizes those combinations away before ever sending them. Workspace and Ardspace contexts never cross — every href is built from `moduleBasePath(module)`. "Proyek Aktif" preview is capped at 5 with a "Lihat Semua Proyek Aktif" link. Metric fetches use `page_size=1` (reading only `total`). As of M4, Overview issues **zero** Task/Activity list requests at all — the legacy "Laporan Workspace" full-list preview was removed (see M4 below); a "Buka Workspace Report" link replaces it.
+
+### Workspace Report and Bulk Archive (M4, 2026-07-13)
+
+`GET /api/workspace/report` — same `UNION ALL`/pagination pattern as the M2 unified endpoint, fixed to `status='done' AND completed_at IS NOT NULL` (archived always excluded), filtered/sorted by `completed_at` (never scheduled/created/updated date). Params: `item_type`, `module`, `project_id`, `search`, `date_from/to`, `sort`, `order`, pagination. `POST /api/workspace/report/archive` bulk-archives `{item_type, id}` pairs — each validated independently (exists, currently `done`) and archived via the existing `apply_lifecycle_transition()`, preserving `completed_at`/notes/outcome/project exactly; response reports per-item success/failure (`archived_count`/`failed_count`/`failed: [{item_type, id, reason}]`) rather than an all-or-nothing result.
+
+Web page `ReportPage` at `/workspace/report` (and `/ardspace/report`) — sidebar now has a **Report** tab (`Overview / Proyek / Task & Activity / Matrix / Timebox / Report`). Period presets: Minggu Ini (default), Minggu Lalu, Bulan Ini, Custom (Senin–Minggu boundaries, same helper as M3's Overview metric). Table shows Type, Title (opens the real detail page), completed date, Project (link, or "Tanpa Proyek" — always for Activity), Module, Outcome/Notes preview, Status. Checkbox selection is current-page-only; bulk archive requires a confirmation naming exact Task/Activity counts.
+
+The Task & Activity page's Status dropdown now includes **"Terbuka"** (→ `status_group=open`), so arriving from the Overview "Task Terbuka" metric shows the dropdown correctly reflecting the active filter instead of "Semua status".
 
 ### Task/Activity Status Semantics (as of 2026-07-13)
 
