@@ -9,7 +9,7 @@ from ...core.auth import AuthContext, get_auth_context, require_csrf
 from ...core.database import get_db
 from ...core.dates import business_today, utcnow
 from ...core.helpers import apply_lifecycle_transition, d, delete_entity_attachments, dt, ensure_category, validate_module
-from ...core.schemas import ActivityIn, CategoryIn, ProjectIn, TaskIn
+from ...core.schemas import ActivityIn, CategoryIn, ProjectIn, ReportArchiveIn, TaskIn
 from ...core.serializers import (
     serialize_activity, serialize_category, serialize_project, serialize_task
 )
@@ -503,4 +503,183 @@ def preview_activity(item_id: int, _auth: AuthContext = Depends(get_auth_context
         "title": item.title,
         "notes_html": md.render(item.notes or ""),
         "outcome_html": md.render(item.outcome or ""),
+    }
+
+
+# ── Workspace Report (M4) ──────────────────────────────────────────────────
+# Reporting inbox: Task/Activity with status='done' and completed_at set,
+# filtered/sorted by completed_at (not scheduled_date/created_at/updated_at).
+# Archived items never appear here — archiving is the "reviewed" step out of
+# this inbox. Read-only projection over the same Task/Activity tables; no new
+# entity. Bulk archive below is the only write action tied to this page.
+
+REPORT_SORT_COLUMNS = {"completed_at", "title"}
+
+
+def _report_task_query(*, module: str | None, project_id: int | None, search: str | None, date_from: str | None, date_to: str | None):
+    q = (
+        select(
+            Task.id.label("id"),
+            literal("task").label("item_type"),
+            Task.title.label("title"),
+            Task.status.label("status"),
+            Project.module.label("module"),
+            Task.project_id.label("project_id"),
+            Project.name.label("project_name"),
+            Task.timebox_date.label("scheduled_date"),
+            Task.completed_at.label("completed_at"),
+            Task.notes.label("notes_preview"),
+            literal(None).label("outcome_preview"),
+            Task.created_at.label("created_at"),
+            Task.updated_at.label("updated_at"),
+        )
+        .join(Task.project)
+        .where(Task.status == "done", Task.completed_at.is_not(None))
+    )
+    if project_id is not None:
+        q = q.where(Task.project_id == project_id)
+    if module:
+        q = q.where(Project.module == module)
+    if date_from:
+        q = q.where(func.date(Task.completed_at) >= date_from)
+    if date_to:
+        q = q.where(func.date(Task.completed_at) <= date_to)
+    if search:
+        like = f"%{search}%"
+        q = q.where(or_(Task.title.ilike(like), Task.notes.ilike(like), Project.name.ilike(like)))
+    return q
+
+
+def _report_activity_query(*, module: str | None, project_id: int | None, search: str | None, date_from: str | None, date_to: str | None):
+    if project_id is not None:
+        # Activities have no project relation — a project filter can never match one.
+        return None
+    q = select(
+        Activity.id.label("id"),
+        literal("activity").label("item_type"),
+        Activity.title.label("title"),
+        Activity.status.label("status"),
+        Activity.module.label("module"),
+        literal(None).label("project_id"),
+        literal(None).label("project_name"),
+        Activity.timebox_date.label("scheduled_date"),
+        Activity.completed_at.label("completed_at"),
+        Activity.notes.label("notes_preview"),
+        Activity.outcome.label("outcome_preview"),
+        Activity.created_at.label("created_at"),
+        Activity.updated_at.label("updated_at"),
+    ).where(Activity.status == "done", Activity.completed_at.is_not(None))
+    if module:
+        q = q.where(Activity.module == module)
+    if date_from:
+        q = q.where(func.date(Activity.completed_at) >= date_from)
+    if date_to:
+        q = q.where(func.date(Activity.completed_at) <= date_to)
+    if search:
+        like = f"%{search}%"
+        q = q.where(or_(Activity.title.ilike(like), Activity.notes.ilike(like), Activity.outcome.ilike(like)))
+    return q
+
+
+@router.get("/api/workspace/report")
+def get_workspace_report(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=100),
+    search: str | None = Query(default=None),
+    item_type: str = Query(default="all"),
+    module: str | None = Query(default=None),
+    project_id: int | None = Query(default=None),
+    date_from: str | None = Query(default=None),
+    date_to: str | None = Query(default=None),
+    sort: str = Query(default="completed_at"),
+    order: str = Query(default="desc"),
+    _auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    if item_type not in ("all", "task", "activity"):
+        item_type = "all"
+    if sort not in REPORT_SORT_COLUMNS:
+        sort = "completed_at"
+    order = "asc" if order == "asc" else "desc"
+
+    subqueries = []
+    if item_type in ("all", "task"):
+        subqueries.append(_report_task_query(module=module, project_id=project_id, search=search, date_from=date_from, date_to=date_to))
+    if item_type in ("all", "activity"):
+        activity_query = _report_activity_query(module=module, project_id=project_id, search=search, date_from=date_from, date_to=date_to)
+        if activity_query is not None:
+            subqueries.append(activity_query)
+
+    empty = {"items": [], "page": page, "page_size": page_size, "total": 0, "total_pages": 0}
+    if not subqueries:
+        return empty
+
+    unioned = subqueries[0] if len(subqueries) == 1 else union_all(*subqueries)
+    unioned = unioned.subquery()
+
+    total = db.scalar(select(func.count()).select_from(unioned)) or 0
+    if total == 0:
+        return empty
+
+    total_pages = (total + page_size - 1) // page_size
+    effective_page = min(page, total_pages)
+
+    primary_col = getattr(unioned.c, sort)
+    primary_order = primary_col.desc() if order == "desc" else primary_col.asc()
+    stmt = (
+        select(unioned)
+        .order_by(primary_col.is_(None).asc(), primary_order, unioned.c.item_type.asc(), unioned.c.id.asc())
+        .limit(page_size)
+        .offset((effective_page - 1) * page_size)
+    )
+    rows = db.execute(stmt).mappings().all()
+
+    items = []
+    for row in rows:
+        item = dict(row)
+        if isinstance(item.get("scheduled_date"), date):
+            item["scheduled_date"] = d(item["scheduled_date"])
+        for key in ("completed_at", "created_at", "updated_at"):
+            if isinstance(item.get(key), datetime):
+                item[key] = dt(item[key])
+        items.append(item)
+
+    return {"items": items, "page": effective_page, "page_size": page_size, "total": total, "total_pages": total_pages}
+
+
+@router.post("/api/workspace/report/archive")
+def bulk_archive_report_items(payload: ReportArchiveIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    archived: list[dict] = []
+    failed: list[dict] = []
+    now = utcnow()
+
+    for entry in payload.items:
+        if entry.item_type == "task":
+            model = Task
+        elif entry.item_type == "activity":
+            model = Activity
+        else:
+            failed.append({"item_type": entry.item_type, "id": entry.id, "reason": "item_type tidak valid"})
+            continue
+
+        obj = db.get(model, entry.id)
+        if obj is None:
+            failed.append({"item_type": entry.item_type, "id": entry.id, "reason": "Item tidak ditemukan"})
+            continue
+        if obj.status != "done":
+            failed.append({"item_type": entry.item_type, "id": entry.id, "reason": "Item belum berstatus Selesai"})
+            continue
+
+        previous_status = obj.status
+        previous_timebox_date = obj.timebox_date
+        obj.status = "archived"
+        apply_lifecycle_transition(obj, previous_status, previous_timebox_date, now=now)
+        archived.append({"item_type": entry.item_type, "id": entry.id})
+
+    db.commit()
+    return {
+        "archived": archived,
+        "failed": failed,
+        "archived_count": len(archived),
+        "failed_count": len(failed),
     }

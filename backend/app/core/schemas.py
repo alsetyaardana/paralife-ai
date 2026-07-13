@@ -5,6 +5,15 @@ from datetime import date, datetime
 from pydantic import BaseModel, Field, field_validator
 
 
+class ReportArchiveItem(BaseModel):
+    item_type: str
+    id: int
+
+
+class ReportArchiveIn(BaseModel):
+    items: list[ReportArchiveItem] = Field(min_length=1, max_length=200)
+
+
 class CategoryIn(BaseModel):
     module: str = "workspace"
     name: str = Field(min_length=1, max_length=120)
