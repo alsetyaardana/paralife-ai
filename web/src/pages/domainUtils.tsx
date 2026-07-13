@@ -6,7 +6,18 @@ export const PROJECT_STATUS_LABELS: Record<string, string> = {
   active: 'Aktif', done: 'Selesai', archived: 'Diarsipkan',
 }
 export const TASK_STATUS_LABELS: Record<string, string> = {
-  todo: 'To Do', doing: 'Sedang', pending: 'Pending', deferred: 'Tertunda', done: 'Selesai', archived: 'Diarsipkan',
+  todo: 'Siap Dikerjakan', pending: 'Menunggu', doing: 'Dikerjakan', deferred: 'Tertunda', done: 'Selesai', archived: 'Diarsipkan',
+}
+
+/** Short helper text shown under the status select so Todo and Pending
+ * (and every other status) read as distinct, non-overlapping concepts. */
+export const TASK_STATUS_HELPER: Record<string, string> = {
+  todo: 'Dapat mulai dikerjakan kapan saja.',
+  pending: 'Menunggu pihak lain, informasi, approval, atau dependency.',
+  doing: 'Sedang dikerjakan sekarang.',
+  deferred: 'Sengaja ditunda dari jadwal atau rencana sebelumnya.',
+  done: 'Sudah selesai, menunggu direview/dilaporkan.',
+  archived: 'Sudah keluar dari workflow aktif, disimpan sebagai historical record.',
 }
 // Canonical Type taxonomy (M5A). Selectable via ACTIVITY_TYPE_OPTIONS below.
 // Legacy/raw stored values (web + Android defaults) are mapped to the same
@@ -76,9 +87,9 @@ export const PROJECT_STATUS_OPTIONS = [
 ]
 export const TASK_STATUS_OPTIONS = [
   { value: '', label: 'Semua status' },
-  { value: 'todo', label: 'To Do' },
-  { value: 'doing', label: 'Sedang' },
-  { value: 'pending', label: 'Pending' },
+  { value: 'todo', label: 'Siap Dikerjakan' },
+  { value: 'pending', label: 'Menunggu' },
+  { value: 'doing', label: 'Dikerjakan' },
   { value: 'deferred', label: 'Tertunda' },
   { value: 'done', label: 'Selesai' },
   { value: 'archived', label: 'Diarsipkan' },
@@ -119,7 +130,8 @@ export function TaskStatusBadge({ status }: { status: string }) {
     : status === 'doing' ? 'info'
     : status === 'archived' ? 'default'
     : status === 'deferred' ? 'danger'
-    : 'warning'
+    : status === 'pending' ? 'warning'
+    : 'default' // todo
   return <Badge color={color}>{TASK_STATUS_LABELS[status] ?? status}</Badge>
 }
 

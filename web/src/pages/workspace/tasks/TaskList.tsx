@@ -70,7 +70,10 @@ export function TaskList() {
     [rev, module],
   )
 
-  const tasks = tasksState.status === 'ok' ? tasksState.data.tasks : []
+  const allTasks = tasksState.status === 'ok' ? tasksState.data.tasks : []
+  // Archived items are historical record, not active workflow — hidden by default
+  // unless the user explicitly filters for status=archived.
+  const tasks = statusFilter ? allTasks : allTasks.filter(t => t.status !== 'archived')
   const projects: Project[] = projectsState.status === 'ok' ? projectsState.data.projects : []
 
   const hasFilters = !!(statusFilter || quadrantFilter || projectFilter || dateScope)

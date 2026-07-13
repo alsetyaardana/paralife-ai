@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { DeferredInfo, TASK_STATUS_LABELS, TASK_STATUS_OPTIONS } from './domainUtils'
+import { DeferredInfo, TASK_STATUS_LABELS, TASK_STATUS_OPTIONS, TASK_STATUS_HELPER } from './domainUtils'
 
 describe('DeferredInfo', () => {
   it('renders nothing when there is no original scheduled date', () => {
@@ -22,8 +22,14 @@ describe('DeferredInfo', () => {
 })
 
 describe('status taxonomy', () => {
+  it('gives Todo and Pending distinct, non-overlapping labels', () => {
+    expect(TASK_STATUS_LABELS.todo).toBe('Siap Dikerjakan')
+    expect(TASK_STATUS_LABELS.pending).toBe('Menunggu')
+    expect(TASK_STATUS_LABELS.todo).not.toBe(TASK_STATUS_LABELS.pending)
+  })
+
   it('distinguishes Pending from Deferred (Tertunda)', () => {
-    expect(TASK_STATUS_LABELS.pending).toBe('Pending')
+    expect(TASK_STATUS_LABELS.pending).toBe('Menunggu')
     expect(TASK_STATUS_LABELS.deferred).toBe('Tertunda')
     expect(TASK_STATUS_LABELS.pending).not.toBe(TASK_STATUS_LABELS.deferred)
   })
@@ -32,5 +38,12 @@ describe('status taxonomy', () => {
     const values = TASK_STATUS_OPTIONS.map(o => o.value)
     expect(values).toContain('pending')
     expect(values).toContain('deferred')
+  })
+
+  it('gives every status a distinct helper description', () => {
+    const statuses = ['todo', 'pending', 'doing', 'deferred', 'done', 'archived']
+    const texts = statuses.map(s => TASK_STATUS_HELPER[s])
+    expect(texts.every(Boolean)).toBe(true)
+    expect(new Set(texts).size).toBe(statuses.length)
   })
 })

@@ -71,9 +71,11 @@ export function ActivityList() {
   )
 
   const allActivities = activitiesState.status === 'ok' ? activitiesState.data.activities : []
-  const activities = typeFilter
-    ? allActivities.filter(a => a.activity_type === typeFilter)
-    : allActivities
+  // Archived items are historical record, not active workflow — hidden by default
+  // unless the user explicitly filters for status=archived.
+  const activities = allActivities
+    .filter(a => statusFilter || a.status !== 'archived')
+    .filter(a => !typeFilter || a.activity_type === typeFilter)
 
   const hasFilters = !!(statusFilter || quadrantFilter || typeFilter || dateScope)
 

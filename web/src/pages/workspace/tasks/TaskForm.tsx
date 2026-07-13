@@ -4,7 +4,7 @@ import type { Task, Project } from '../../../api/workspace'
 import { Input } from '../../../components/Input/Input'
 import { Select } from '../../../components/Select/Select'
 import { Button } from '../../../components/Button/Button'
-import { TASK_STATUS_OPTIONS, QUADRANT_OPTIONS } from '../../domainUtils'
+import { TASK_STATUS_OPTIONS, TASK_STATUS_HELPER, QUADRANT_OPTIONS } from '../../domainUtils'
 import styles from '../workspace.module.css'
 
 interface Props {
@@ -131,6 +131,9 @@ export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCan
             value={form.status}
             onChange={e => set('status', e.target.value)}
           />
+          {TASK_STATUS_HELPER[form.status] && (
+            <p className={styles.formHint}>{TASK_STATUS_HELPER[form.status]}</p>
+          )}
         </div>
       </div>
 

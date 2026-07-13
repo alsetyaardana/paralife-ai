@@ -5,7 +5,7 @@ import { useApiData } from '../../../hooks/useApiData'
 import { Input } from '../../../components/Input/Input'
 import { Select } from '../../../components/Select/Select'
 import { Button } from '../../../components/Button/Button'
-import { TASK_STATUS_OPTIONS, QUADRANT_OPTIONS, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_OPTIONS as CANONICAL_TYPE_OPTIONS } from '../../domainUtils'
+import { TASK_STATUS_OPTIONS, TASK_STATUS_HELPER, QUADRANT_OPTIONS, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_OPTIONS as CANONICAL_TYPE_OPTIONS } from '../../domainUtils'
 import { useModule } from '../ModuleContext'
 import styles from '../workspace.module.css'
 
@@ -149,6 +149,9 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
             value={form.status}
             onChange={e => set('status', e.target.value)}
           />
+          {TASK_STATUS_HELPER[form.status] && (
+            <p className={styles.formHint}>{TASK_STATUS_HELPER[form.status]}</p>
+          )}
         </div>
       </div>
 
