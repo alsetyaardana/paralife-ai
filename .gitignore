@@ -62,3 +62,7 @@ android/app/build/
 # Python cache
 backend/__pycache__/
 backend/**/__pycache__/
+
+# Local agent/tool config and scratch outputs — not project source
+.claude/
+/outputs/
