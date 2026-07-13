@@ -4,6 +4,34 @@
 
 ---
 
+## [2026-07-13] - Workspace M1: Pending & Deferred (Tertunda) Lifecycle
+
+### Data Model / Migration
+- Added `'deferred'` as a distinct status value for Task and Activity, separate from the pre-existing (previously unused) `'pending'` value — `Pending` = belum dimulai/menunggu, `Deferred/Tertunda` = sengaja ditunda. Both are now selectable and filterable.
+- Added nullable columns `original_scheduled_date`, `deferred_at`, `rescheduled_date`, `completed_at` to `tasks` and `activities` (additive, backward-compatible; existing rows read as NULL).
+- New idempotent migration `add_deferred_status()` in `backend/app/core/migrations.py` rebuilds the CHECK constraint (SQLite requires table rebuild for constraint changes), following the existing `rebuild_status_constraint` pattern; preserves indexes and existing rows.
+
+### Backend
+- `apply_lifecycle_transition()` (`backend/app/core/helpers.py`) centralizes lifecycle bookkeeping on create/update of Task/Activity: entering `deferred` stamps `deferred_at` + records `original_scheduled_date`; a later timebox change while still deferred records `rescheduled_date`; leaving `deferred` clears those three fields; entering/leaving `done` stamps/clears `completed_at` (distinct from `updated_at`).
+- Wired into `create_task`/`update_task`/`create_activity`/`update_activity` in `features/workspace/router.py`.
+- `serialize_task`/`serialize_activity` now include the four new fields in every response.
+
+### Frontend
+- `TASK_STATUS_LABELS`/`TASK_STATUS_OPTIONS` (`web/src/pages/domainUtils.tsx`) now include `pending` ("Pending") and `deferred` ("Tertunda") — automatically available in create/edit forms, filters, and badges since all reuse this shared source.
+- New `DeferredInfo` component renders "Tertunda dari X ke Y" or "Tertunda sejak X — belum dijadwalkan ulang" — used in `WorkspaceOverview.tsx`'s "Tertunda" section (now filtered on `status === 'deferred'` instead of the old ad-hoc `todo|doing|pending` bucket) and in `TaskDetail.tsx`/`ActivityDetail.tsx`.
+- `Task`/`Activity` TypeScript types extended with the four new read-only fields; `tasksApi`/`activitiesApi` create/update payload types explicitly exclude them (server-managed only).
+
+### Testing
+- Backend: 8 new tests in `tests/test_workspace.py` (pending create/filter for Task and Activity, deferred lifecycle incl. reschedule and status-exit clearing, completed_at set/clear, pre-migration record backward compatibility) + `tests/test_migrations.py` (2 tests: constraint rebuild correctness and idempotency on a standalone legacy SQLite file). 187/187 backend tests passing (up from 179).
+- Frontend: new `domainUtils.test.tsx` (5 tests for `DeferredInfo` and status taxonomy); updated `ActivityForm.test.tsx` fixture with the new fields. 38/38 Vitest tests passing (up from 33).
+
+### Verification
+- Backend pytest: 187 passed. Frontend typecheck (`tsc -b`): clean. Frontend lint: 0 warnings. Frontend Vitest: 38 passed. Frontend production build: succeeded.
+- Not yet done: Milestones 2–9 (unified Task & Activity page, actionable Overview clicks, Workspace Report, bulk archive, dropdown pagination, fullscreen modal, compact filter toolbar, global Search default scope, favicon) — scoped as follow-up work per the phased implementation order.
+- Not deployed — this is local/branch-only work pending further milestones before a production push.
+
+---
+
 ## [2026-07-01] - Workspace Activity Category Selector
 
 ### Bugfix

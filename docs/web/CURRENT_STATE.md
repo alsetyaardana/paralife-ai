@@ -192,8 +192,11 @@ npm run build           # outputs to ../backend/app/static/web-app/
 
 ## 10. Known Limitations
 
-1. **Finance only** — other modules (Workspace, Ardspace, Ardnotes, etc.) are Placeholder stubs.
+> **Stale-doc correction (2026-07-13):** item 1 below ("Workspace is a placeholder stub") is out of date — Workspace/Ardspace (Projects, Tasks, Activities, Matrix, Timebox) has been actively built out since this file was last refreshed on 2026-06-30 and is in daily use. See `.agents/PATCH_NOTES.md` for the current Workspace changelog, starting with the 2026-07-13 "Pending & Deferred Lifecycle" entry. This file's Workspace section still needs a full content refresh (tracked as follow-up work) — treat the routes/component inventory above as historical unless verified against source.
+
+1. ~~**Finance only** — other modules (Workspace, Ardspace, Ardnotes, etc.) are Placeholder stubs.~~ Superseded — see correction note above.
 2. **No import XLSX preview** — ImportPage uses file upload with CSV/XLSX but preview is via JSON payload; `previewFile` sends FormData.
 3. **No offline/PWA support.**
 4. **FastAPI `asyncio.iscoroutinefunction` deprecation** — Python 3.14 emits DeprecationWarning from FastAPI 0.115.12 internals; no runtime impact; requires FastAPI upgrade before Python 3.16.
 5. **Transfer row merging not implemented** — both sides of a transfer appear as separate rows. Deferred.
+6. **Workspace Milestones 2–9 not yet implemented** — unified Task & Activity list/page, actionable Overview metric clicks, Workspace Report (completed-but-unarchived inbox), bulk archive, paginated relation dropdowns, fullscreen edit modal, compact filter toolbar, and global Search default scope (include completed/archived) are still pending. Only Milestone 1 (Pending/Deferred status lifecycle) is done as of 2026-07-13.
