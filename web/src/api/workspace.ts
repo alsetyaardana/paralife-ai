@@ -251,6 +251,56 @@ export const workspaceItemsApi = {
   },
 }
 
+// ── Workspace Report (M4) ────────────────────────────────────────────────────
+// Reporting inbox: status='done' AND completed_at set, archived excluded.
+// Same read-projection shape as WorkspaceItem; date filters apply to
+// completed_at (never scheduled_date/created_at/updated_at).
+
+export interface ReportFilters {
+  module?: string
+  item_type?: WorkspaceItemType | 'all'
+  project_id?: number
+  search?: string
+  date_from?: string
+  date_to?: string
+  sort?: 'completed_at' | 'title'
+  order?: 'asc' | 'desc'
+  page?: number
+  page_size?: number
+}
+
+export interface ReportArchiveTarget {
+  item_type: WorkspaceItemType
+  id: number
+}
+
+export interface ReportArchiveResult {
+  archived: ReportArchiveTarget[]
+  failed: (ReportArchiveTarget & { reason: string })[]
+  archived_count: number
+  failed_count: number
+}
+
+export const reportApi = {
+  list: (filters: ReportFilters = {}, signal?: AbortSignal) => {
+    const params = new URLSearchParams()
+    if (filters.module) params.set('module', filters.module)
+    if (filters.item_type) params.set('item_type', filters.item_type)
+    if (filters.project_id != null) params.set('project_id', String(filters.project_id))
+    if (filters.search) params.set('search', filters.search)
+    if (filters.date_from) params.set('date_from', filters.date_from)
+    if (filters.date_to) params.set('date_to', filters.date_to)
+    if (filters.sort) params.set('sort', filters.sort)
+    if (filters.order) params.set('order', filters.order)
+    if (filters.page != null) params.set('page', String(filters.page))
+    if (filters.page_size != null) params.set('page_size', String(filters.page_size))
+    const qs = params.toString()
+    return apiGet<WorkspaceItemsResponse>(`/api/workspace/report${qs ? '?' + qs : ''}`, signal)
+  },
+  bulkArchive: (items: ReportArchiveTarget[]) =>
+    apiPost<ReportArchiveResult>('/api/workspace/report/archive', { items }),
+}
+
 export const categoriesApi = {
   list: (module?: string, signal?: AbortSignal) => {
     const qs = module ? `?module=${module}` : ''

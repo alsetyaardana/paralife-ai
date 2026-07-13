@@ -9,6 +9,7 @@ const TABS = [
   { key: 'items',  label: 'Task & Activity', path: '/app/workspace/items' },
   { key: 'matrix',   label: 'Matrix',        path: '/app/workspace/matrix' },
   { key: 'timebox',  label: 'Timebox',       path: '/app/workspace/timebox' },
+  { key: 'report', label: 'Report',          path: '/app/workspace/report' },
 ]
 
 function activeTab(pathname: string): string {

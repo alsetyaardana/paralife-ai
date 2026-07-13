@@ -42,6 +42,24 @@ export function weekEndISO(): string {
   return toISODate(d)
 }
 
+/** Monday of last week (ISO week, Mon–Sun). */
+export function lastWeekStartISO(): string {
+  const d = new Date()
+  const day = d.getDay()
+  const diff = (day === 0 ? -6 : 1 - day) - 7
+  d.setDate(d.getDate() + diff)
+  return toISODate(d)
+}
+
+/** Sunday of last week (ISO week, Mon–Sun). */
+export function lastWeekEndISO(): string {
+  const d = new Date()
+  const day = d.getDay()
+  const diff = (day === 0 ? 0 : 7 - day) - 7
+  d.setDate(d.getDate() + diff)
+  return toISODate(d)
+}
+
 export function monthStartISO(): string {
   const d = new Date()
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-01`

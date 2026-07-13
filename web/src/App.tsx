@@ -25,6 +25,7 @@ import { ProjectDetail } from './pages/workspace/projects/ProjectDetail'
 import { TaskDetail } from './pages/workspace/tasks/TaskDetail'
 import { ActivityDetail } from './pages/workspace/activities/ActivityDetail'
 import { WorkspaceItemsPage } from './pages/workspace/items/WorkspaceItemsPage'
+import { ReportPage } from './pages/workspace/report/ReportPage'
 import { MatrixPage } from './pages/workspace/matrix/MatrixPage'
 import { TimeboxPage } from './pages/workspace/timebox/TimeboxPage'
 import { AreasRoutinesLayout } from './pages/areas-routines/AreasRoutinesLayout'
@@ -99,6 +100,7 @@ export function App() {
                     <Route path="activities/:activityId" element={<ActivityDetail />} />
                     <Route path="matrix" element={<MatrixPage />} />
                     <Route path="timebox" element={<TimeboxPage />} />
+                    <Route path="report" element={<ReportPage />} />
                   </Route>
                   {/* Ardspace — same pages as Workspace, module=ardspace */}
                   <Route path="ardspace" element={<ArdspaceLayout />}>
@@ -112,6 +114,7 @@ export function App() {
                     <Route path="activities/:activityId" element={<ActivityDetail />} />
                     <Route path="matrix" element={<MatrixPage />} />
                     <Route path="timebox" element={<TimeboxPage />} />
+                    <Route path="report" element={<ReportPage />} />
                   </Route>
 
                   {/* Finance — nested under FinanceLayout */}
