@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Search, Plus, Edit2 } from 'lucide-react'
 import { useApiData } from '../../../hooks/useApiData'
 import { projectsApi, categoriesApi } from '../../../api/workspace'
@@ -17,16 +17,32 @@ import { ProjectForm } from './ProjectForm'
 import { useModule, moduleBasePath } from '../ModuleContext'
 import styles from '../workspace.module.css'
 
+const VALID_PROJECT_STATUSES = new Set(['', 'active', 'done', 'archived'])
+
+function statusFromParams(params: URLSearchParams): string {
+  const raw = params.get('status')
+  if (raw === null) return 'active' // default: active-only, matches Overview's "Proyek Aktif"
+  return VALID_PROJECT_STATUSES.has(raw) ? raw : 'active'
+}
+
 export function ProjectList() {
   const navigate = useNavigate()
   const module = useModule()
   const { showToast } = useToast()
   const [rev, setRev] = useState(0)
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('active')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const statusFilter = statusFromParams(searchParams)
   const [categoryFilter, setCategoryFilter] = useState('')
   const [addOpen, setAddOpen] = useState(false)
   const [editProject, setEditProject] = useState<Project | null>(null)
+
+  function setStatusFilter(value: string) {
+    const next = new URLSearchParams(searchParams)
+    if (value) next.set('status', value)
+    else next.set('status', '') // explicit "Semua status" — distinguish from "no param yet"
+    setSearchParams(next)
+  }
 
   const [projectsState, reload] = useApiData(
     (sig) => projectsApi.list({ module, status: statusFilter || undefined, category_id: categoryFilter ? Number(categoryFilter) : undefined }, sig),

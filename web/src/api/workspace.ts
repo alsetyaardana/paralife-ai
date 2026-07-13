@@ -215,6 +215,11 @@ export interface WorkspaceItemFilters {
   module?: string
   item_type?: WorkspaceItemType | 'all'
   status?: string
+  /** Only 'open' is supported (todo+pending+doing+deferred). Mutually
+   * exclusive with `status` — the backend rejects both being set. */
+  status_group?: 'open'
+  /** Only valid combined with item_type: 'task'. */
+  overdue?: boolean
   project_id?: number
   search?: string
   date_from?: string
@@ -231,6 +236,8 @@ export const workspaceItemsApi = {
     if (filters.module) params.set('module', filters.module)
     if (filters.item_type) params.set('item_type', filters.item_type)
     if (filters.status) params.set('status', filters.status)
+    if (filters.status_group) params.set('status_group', filters.status_group)
+    if (filters.overdue) params.set('overdue', 'true')
     if (filters.project_id != null) params.set('project_id', String(filters.project_id))
     if (filters.search) params.set('search', filters.search)
     if (filters.date_from) params.set('date_from', filters.date_from)

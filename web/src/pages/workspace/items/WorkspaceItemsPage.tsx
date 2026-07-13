@@ -68,13 +68,18 @@ export function WorkspaceItemsPage() {
     setSearchParams(serializeWorkspaceItemsQuery(DEFAULT_WORKSPACE_ITEMS_QUERY))
   }
 
-  const hasFilters = !!(query.search || query.itemType !== 'all' || query.status || query.projectId || query.dateFrom || query.dateTo)
+  const hasFilters = !!(
+    query.search || query.itemType !== 'all' || query.status || query.statusGroup || query.overdue
+    || query.projectId || query.dateFrom || query.dateTo
+  )
 
   const [itemsState, reload] = useApiData(
     (sig) => workspaceItemsApi.list({
       module,
       item_type: query.itemType,
       status: query.status || undefined,
+      status_group: query.statusGroup || undefined,
+      overdue: query.overdue || undefined,
       project_id: query.projectId ? Number(query.projectId) : undefined,
       search: query.search || undefined,
       date_from: query.dateFrom || undefined,
@@ -82,7 +87,7 @@ export function WorkspaceItemsPage() {
       page: query.page,
       page_size: PAGE_SIZE,
     }, sig),
-    [rev, module, query.itemType, query.status, query.projectId, query.search, query.dateFrom, query.dateTo, query.page],
+    [rev, module, query.itemType, query.status, query.statusGroup, query.overdue, query.projectId, query.search, query.dateFrom, query.dateTo, query.page],
   )
   const [projectsState] = useApiData(
     (sig) => projectsApi.list({ module, status: 'active' }, sig),
@@ -245,6 +250,12 @@ export function WorkspaceItemsPage() {
           <Button variant="ghost" size="sm" onClick={clearFilters}>Reset Filter</Button>
         )}
       </div>
+
+      {(query.statusGroup === 'open' || query.overdue) && (
+        <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', marginTop: -8, marginBottom: 12 }}>
+          Filter aktif: {query.overdue ? 'Task Terlambat' : 'Task Terbuka (Siap Dikerjakan, Menunggu, Dikerjakan, Tertunda)'}
+        </p>
+      )}
 
       {itemsState.status === 'loading' && (
         <div>{Array.from({ length: 6 }).map((_, i) => <SkeletonRow key={i} cols={7} />)}</div>
