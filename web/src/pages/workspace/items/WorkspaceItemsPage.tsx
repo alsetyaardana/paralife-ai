@@ -30,6 +30,15 @@ const ITEM_TYPE_OPTIONS = [
   { value: 'activity', label: 'Activity' },
 ]
 
+// "Terbuka" (status_group=open) sits alongside the exact statuses — picking
+// it clears exact `status`, picking an exact status clears `status_group`.
+// They're mutually exclusive by construction, never sent together.
+const STATUS_SELECT_OPTIONS = [
+  { value: '', label: 'Semua status' },
+  { value: 'open', label: 'Terbuka' },
+  ...TASK_STATUS_OPTIONS.filter(o => o.value !== ''),
+]
+
 const MODULE_LABELS: Record<string, string> = { workspace: 'Work', ardspace: 'Personal' }
 
 const PAGE_SIZE = 25
@@ -222,9 +231,13 @@ export function WorkspaceItemsPage() {
           onChange={e => updateQuery({ itemType: e.target.value as WorkspaceItemsQueryState['itemType'] })}
         />
         <Select
-          options={TASK_STATUS_OPTIONS}
-          value={query.status}
-          onChange={e => updateQuery({ status: e.target.value })}
+          options={STATUS_SELECT_OPTIONS}
+          value={query.statusGroup === 'open' ? 'open' : query.status}
+          onChange={e => {
+            const value = e.target.value
+            if (value === 'open') updateQuery({ status: '', statusGroup: 'open' })
+            else updateQuery({ status: value, statusGroup: '' })
+          }}
         />
         <Select
           options={projectOptions}
@@ -251,9 +264,14 @@ export function WorkspaceItemsPage() {
         )}
       </div>
 
-      {(query.statusGroup === 'open' || query.overdue) && (
+      {query.overdue && (
         <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', marginTop: -8, marginBottom: 12 }}>
-          Filter aktif: {query.overdue ? 'Task Terlambat' : 'Task Terbuka (Siap Dikerjakan, Menunggu, Dikerjakan, Tertunda)'}
+          Filter aktif: Task Terlambat
+        </p>
+      )}
+      {query.statusGroup === 'open' && (
+        <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', marginTop: -8, marginBottom: 12 }}>
+          Terbuka = Siap Dikerjakan, Menunggu, Dikerjakan, Tertunda
         </p>
       )}
 
