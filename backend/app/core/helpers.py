@@ -132,6 +132,35 @@ def ai_settings_row(db: Session) -> AISettings:
         db.refresh(row)
     return row
 
+def apply_lifecycle_transition(item, previous_status: str, previous_timebox_date, now: datetime) -> None:
+    """Maintain deferred/completed lifecycle fields on Task/Activity status change.
+
+    - Entering 'deferred': record original_scheduled_date (the date before this
+      change) and deferred_at, unless already deferred (avoid clobbering the
+      original date on a second edit while still deferred).
+    - Staying 'deferred' with a new timebox_date: record it as rescheduled_date.
+    - Leaving 'deferred': clear deferred-only fields (no residual state).
+    - Entering 'done': stamp completed_at once. Leaving 'done': clear it.
+    """
+    if item.status == "deferred":
+        if previous_status != "deferred":
+            item.deferred_at = now
+            item.original_scheduled_date = previous_timebox_date
+            item.rescheduled_date = None
+        elif item.timebox_date and item.timebox_date != previous_timebox_date:
+            item.rescheduled_date = item.timebox_date
+    else:
+        item.deferred_at = None
+        item.original_scheduled_date = None
+        item.rescheduled_date = None
+
+    if item.status == "done":
+        if item.completed_at is None:
+            item.completed_at = now
+    else:
+        item.completed_at = None
+
+
 def validate_webhook_url(url: str) -> None:
     if not url:
         return

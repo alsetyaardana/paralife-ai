@@ -20,9 +20,17 @@ def ensure_lightweight_migrations() -> None:
         "tasks": {
             "activity_type": "VARCHAR(40) NOT NULL DEFAULT 'unknown_task'",
             "deadline": "DATE",
+            "original_scheduled_date": "DATE",
+            "deferred_at": "DATETIME",
+            "rescheduled_date": "DATE",
+            "completed_at": "DATETIME",
         },
         "activities": {
             "deadline": "DATE",
+            "original_scheduled_date": "DATE",
+            "deferred_at": "DATETIME",
+            "rescheduled_date": "DATE",
+            "completed_at": "DATETIME",
         }
     }
     with sqlite3.connect(settings.database_path) as connection:
@@ -40,6 +48,8 @@ def ensure_lightweight_migrations() -> None:
         )
         rebuild_status_constraint(connection, "tasks", "ck_task_status")
         rebuild_status_constraint(connection, "activities", "ck_activity_status")
+        add_deferred_status(connection, "tasks")
+        add_deferred_status(connection, "activities")
         merge_workspace_categories(connection)
         consolidate_production_workspace_categories(connection)
         marker = connection.execute("SELECT notes_blog_migrated_at FROM ai_settings WHERE id=1").fetchone()
@@ -183,6 +193,41 @@ def consolidate_production_workspace_categories(connection: sqlite3.Connection) 
         empty_id = _find_category_id(connection, module, empty_name)
         if empty_id is not None:
             _delete_category_if_unused(connection, empty_id)
+
+
+def add_deferred_status(connection: sqlite3.Connection, table: str) -> None:
+    """M6.1: add 'deferred' (Tertunda) as a distinct status value, separate from 'pending'.
+
+    Idempotent: no-op once the table's CHECK constraint already contains 'deferred'.
+    """
+    create_sql = connection.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
+    if not create_sql or "deferred" in create_sql[0]:
+        return
+    original = create_sql[0]
+    replacement = original.replace(
+        "status IN ('todo','doing','pending','done','archived')",
+        "status IN ('todo','doing','pending','deferred','done','archived')",
+    )
+    if replacement == original:
+        return
+    existing_indexes = connection.execute(
+        "SELECT name, sql FROM sqlite_master WHERE type='index' AND tbl_name=? AND sql IS NOT NULL",
+        (table,),
+    ).fetchall()
+    temp_table = f"{table}_old_deferred_migration"
+    connection.execute("PRAGMA foreign_keys=OFF")
+    connection.execute(f"ALTER TABLE {table} RENAME TO {temp_table}")
+    connection.execute(replacement)
+    columns = [row[1] for row in connection.execute(f"PRAGMA table_info({table})")]
+    column_list = ", ".join(columns)
+    connection.execute(f"INSERT INTO {table} ({column_list}) SELECT {column_list} FROM {temp_table}")
+    connection.execute(f"DROP TABLE {temp_table}")
+    for _index_name, index_sql in existing_indexes:
+        try:
+            connection.execute(index_sql)
+        except Exception:
+            pass
+    connection.execute("PRAGMA foreign_keys=ON")
 
 
 def rebuild_status_constraint(connection: sqlite3.Connection, table: str, constraint_name: str) -> None:

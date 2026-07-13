@@ -29,6 +29,10 @@ def serialize_task(item: Task) -> dict:
         "timebox_end": item.timebox_end,
         "estimate_minutes": item.estimate_minutes,
         "actual_minutes": item.actual_minutes,
+        "original_scheduled_date": d(item.original_scheduled_date),
+        "deferred_at": dt(item.deferred_at),
+        "rescheduled_date": d(item.rescheduled_date),
+        "completed_at": dt(item.completed_at),
         "created_at": dt(item.created_at),
         "updated_at": dt(item.updated_at),
     }
@@ -67,6 +71,10 @@ def serialize_activity(item: Activity) -> dict:
         "timebox_end": item.timebox_end,
         "estimate_minutes": item.estimate_minutes,
         "actual_minutes": item.actual_minutes,
+        "original_scheduled_date": d(item.original_scheduled_date),
+        "deferred_at": dt(item.deferred_at),
+        "rescheduled_date": d(item.rescheduled_date),
+        "completed_at": dt(item.completed_at),
         "created_at": dt(item.created_at),
         "updated_at": dt(item.updated_at),
     }

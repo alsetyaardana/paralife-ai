@@ -82,7 +82,7 @@ class Task(Base):
     __tablename__ = "tasks"
     __table_args__ = (
         CheckConstraint("quadrant IN ('Q1','Q2','Q3','Q4')", name="ck_task_quadrant"),
-        CheckConstraint("status IN ('todo','doing','pending','done','archived')", name="ck_task_status"),
+        CheckConstraint("status IN ('todo','doing','pending','deferred','done','archived')", name="ck_task_status"),
         CheckConstraint("progress >= 0 AND progress <= 100", name="ck_task_progress"),
     )
 
@@ -101,6 +101,10 @@ class Task(Base):
     estimate_minutes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     actual_minutes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    original_scheduled_date: Mapped[date | None] = mapped_column(Date)
+    deferred_at: Mapped[datetime | None] = mapped_column(DateTime)
+    rescheduled_date: Mapped[date | None] = mapped_column(Date)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
@@ -112,7 +116,7 @@ class Activity(Base):
     __table_args__ = (
         CheckConstraint("module IN ('workspace','ardspace')", name="ck_activity_module"),
         CheckConstraint("quadrant IN ('Q1','Q2','Q3','Q4')", name="ck_activity_quadrant"),
-        CheckConstraint("status IN ('todo','doing','pending','done','archived')", name="ck_activity_status"),
+        CheckConstraint("status IN ('todo','doing','pending','deferred','done','archived')", name="ck_activity_status"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -130,6 +134,10 @@ class Activity(Base):
     timebox_end: Mapped[str | None] = mapped_column(String(5))
     estimate_minutes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     actual_minutes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    original_scheduled_date: Mapped[date | None] = mapped_column(Date)
+    deferred_at: Mapped[datetime | None] = mapped_column(DateTime)
+    rescheduled_date: Mapped[date | None] = mapped_column(Date)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 

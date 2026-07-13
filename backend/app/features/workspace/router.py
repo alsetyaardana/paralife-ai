@@ -5,7 +5,8 @@ from sqlalchemy.orm import Session
 
 from ...core.auth import AuthContext, get_auth_context, require_csrf
 from ...core.database import get_db
-from ...core.helpers import delete_entity_attachments, ensure_category, validate_module
+from ...core.dates import utcnow
+from ...core.helpers import apply_lifecycle_transition, delete_entity_attachments, ensure_category, validate_module
 from ...core.schemas import ActivityIn, CategoryIn, ProjectIn, TaskIn
 from ...core.serializers import (
     serialize_activity, serialize_category, serialize_project, serialize_task
@@ -222,6 +223,7 @@ def create_task(payload: TaskIn, _auth: AuthContext = Depends(require_csrf), db:
     if data["status"] == "done":
         data["progress"] = 100
     item = Task(**data)
+    apply_lifecycle_transition(item, previous_status="todo", previous_timebox_date=None, now=utcnow())
     db.add(item)
     db.commit()
     db.refresh(item)
@@ -232,11 +234,13 @@ def update_task(item_id: int, payload: TaskIn, _auth: AuthContext = Depends(requ
     item = db.get(Task, item_id)
     if not item:
         raise HTTPException(404, "Task tidak ditemukan")
+    previous_status, previous_timebox_date = item.status, item.timebox_date
     data = payload.model_dump()
     if data["status"] == "done":
         data["progress"] = 100
     for key, value in data.items():
         setattr(item, key, value)
+    apply_lifecycle_transition(item, previous_status, previous_timebox_date, now=utcnow())
     db.commit()
     return serialize_task(item)
 
@@ -269,6 +273,7 @@ def create_activity(payload: ActivityIn, _auth: AuthContext = Depends(require_cs
     if payload.module == "ardspace":
         data["category_id"] = None
     item = Activity(**data)
+    apply_lifecycle_transition(item, previous_status="todo", previous_timebox_date=None, now=utcnow())
     db.add(item)
     db.commit()
     db.refresh(item)
@@ -279,12 +284,14 @@ def update_activity(item_id: int, payload: ActivityIn, _auth: AuthContext = Depe
     item = db.get(Activity, item_id)
     if not item:
         raise HTTPException(404, "Activity tidak ditemukan")
+    previous_status, previous_timebox_date = item.status, item.timebox_date
     validate_module(payload.module)
     ensure_category(db, payload.module, payload.category_id)
     for key, value in payload.model_dump().items():
         setattr(item, key, value)
     if payload.module == "ardspace":
         item.category_id = None
+    apply_lifecycle_transition(item, previous_status, previous_timebox_date, now=utcnow())
     db.commit()
     return serialize_activity(item)
 
