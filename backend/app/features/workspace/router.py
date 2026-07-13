@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from ...core.auth import AuthContext, get_auth_context, require_csrf
 from ...core.database import get_db
-from ...core.dates import utcnow
+from ...core.dates import business_today, utcnow
 from ...core.helpers import apply_lifecycle_transition, d, delete_entity_attachments, dt, ensure_category, validate_module
 from ...core.schemas import ActivityIn, CategoryIn, ProjectIn, TaskIn
 from ...core.serializers import (
@@ -19,6 +19,8 @@ router = APIRouter(tags=["workspace"])
 
 WORKSPACE_ITEM_STATUSES = {"todo", "pending", "doing", "deferred", "done", "archived"}
 WORKSPACE_ITEM_SORT_COLUMNS = {"scheduled_date", "updated_at", "title"}
+WORKSPACE_ITEM_STATUS_GROUPS = {"open": ("todo", "pending", "doing", "deferred")}
+WORKSPACE_ITEM_OVERDUE_STATUSES = ("todo", "pending", "doing")
 
 
 # ── Read endpoints ────────────────────────────────────────────────────────────
@@ -152,7 +154,7 @@ def get_activity(item_id: int, _auth: AuthContext = Depends(get_auth_context), d
 # the entity-specific endpoints above — this never writes, and Task/Activity
 # remain separate tables/models. See docs/web/CURRENT_STATE.md.
 
-def _task_items_query(*, module: str | None, status: str | None, project_id: int | None, search: str | None, date_from: str | None, date_to: str | None):
+def _task_items_query(*, module: str | None, status: str | None, status_group: str | None, overdue: bool, project_id: int | None, search: str | None, date_from: str | None, date_to: str | None):
     q = (
         select(
             Task.id.label("id"),
@@ -178,8 +180,20 @@ def _task_items_query(*, module: str | None, status: str | None, project_id: int
         q = q.where(Task.project_id == project_id)
     if module:
         q = q.where(Project.module == module)
-    if status:
+    if overdue:
+        # Overdue is its own self-contained semantic (see WORKSPACE_ITEM_OVERDUE_STATUSES):
+        # a scheduled, not-yet-past-due-date active task. Deferred/done/archived are
+        # intentionally excluded — deferred was deliberately taken off the active plan,
+        # done/archived are no longer in the active workflow at all.
+        q = q.where(
+            Task.status.in_(WORKSPACE_ITEM_OVERDUE_STATUSES),
+            Task.timebox_date.is_not(None),
+            Task.timebox_date < business_today(),
+        )
+    elif status:
         q = q.where(Task.status == status)
+    elif status_group:
+        q = q.where(Task.status.in_(WORKSPACE_ITEM_STATUS_GROUPS[status_group]))
     else:
         q = q.where(Task.status != "archived")
     if date_from:
@@ -192,7 +206,7 @@ def _task_items_query(*, module: str | None, status: str | None, project_id: int
     return q
 
 
-def _activity_items_query(*, module: str | None, status: str | None, project_id: int | None, search: str | None, date_from: str | None, date_to: str | None):
+def _activity_items_query(*, module: str | None, status: str | None, status_group: str | None, project_id: int | None, search: str | None, date_from: str | None, date_to: str | None):
     if project_id is not None:
         # Activities have no project relation — a project filter can never match one.
         return None
@@ -218,6 +232,8 @@ def _activity_items_query(*, module: str | None, status: str | None, project_id:
         q = q.where(Activity.module == module)
     if status:
         q = q.where(Activity.status == status)
+    elif status_group:
+        q = q.where(Activity.status.in_(WORKSPACE_ITEM_STATUS_GROUPS[status_group]))
     else:
         q = q.where(Activity.status != "archived")
     if date_from:
@@ -237,6 +253,8 @@ def list_workspace_items(
     search: str | None = Query(default=None),
     item_type: str = Query(default="all"),
     status: str | None = Query(default=None),
+    status_group: str | None = Query(default=None),
+    overdue: bool = Query(default=False),
     module: str | None = Query(default=None),
     project_id: int | None = Query(default=None),
     date_from: str | None = Query(default=None),
@@ -250,6 +268,14 @@ def list_workspace_items(
         item_type = "all"
     if status is not None and status not in WORKSPACE_ITEM_STATUSES:
         status = None
+    if status_group is not None and status_group not in WORKSPACE_ITEM_STATUS_GROUPS:
+        status_group = None
+    if status is not None and status_group is not None:
+        # Ambiguous — reject rather than silently pick a winner (a URL that looks
+        # like it filters on both would otherwise mislead whoever reads it later).
+        raise HTTPException(422, "Kirim salah satu: status atau status_group, tidak keduanya")
+    if overdue and item_type != "task":
+        raise HTTPException(422, "overdue=true hanya berlaku untuk item_type=task")
     if sort not in WORKSPACE_ITEM_SORT_COLUMNS:
         sort = "scheduled_date"
     order = "desc" if order == "desc" else "asc"
@@ -257,10 +283,10 @@ def list_workspace_items(
     subqueries = []
     if item_type in ("all", "task"):
         subqueries.append(
-            _task_items_query(module=module, status=status, project_id=project_id, search=search, date_from=date_from, date_to=date_to)
+            _task_items_query(module=module, status=status, status_group=status_group, overdue=overdue, project_id=project_id, search=search, date_from=date_from, date_to=date_to)
         )
     if item_type in ("all", "activity"):
-        activity_query = _activity_items_query(module=module, status=status, project_id=project_id, search=search, date_from=date_from, date_to=date_to)
+        activity_query = _activity_items_query(module=module, status=status, status_group=status_group, project_id=project_id, search=search, date_from=date_from, date_to=date_to)
         if activity_query is not None:
             subqueries.append(activity_query)
 
