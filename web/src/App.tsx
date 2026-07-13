@@ -22,10 +22,9 @@ import { ArdspaceLayout } from './pages/workspace/ArdspaceLayout'
 import { WorkspaceOverview } from './pages/workspace/WorkspaceOverview'
 import { ProjectList } from './pages/workspace/projects/ProjectList'
 import { ProjectDetail } from './pages/workspace/projects/ProjectDetail'
-import { TaskList } from './pages/workspace/tasks/TaskList'
 import { TaskDetail } from './pages/workspace/tasks/TaskDetail'
-import { ActivityList } from './pages/workspace/activities/ActivityList'
 import { ActivityDetail } from './pages/workspace/activities/ActivityDetail'
+import { WorkspaceItemsPage } from './pages/workspace/items/WorkspaceItemsPage'
 import { MatrixPage } from './pages/workspace/matrix/MatrixPage'
 import { TimeboxPage } from './pages/workspace/timebox/TimeboxPage'
 import { AreasRoutinesLayout } from './pages/areas-routines/AreasRoutinesLayout'
@@ -92,9 +91,11 @@ export function App() {
                     <Route index element={<WorkspaceOverview />} />
                     <Route path="projects" element={<ProjectList />} />
                     <Route path="projects/:projectId" element={<ProjectDetail />} />
-                    <Route path="tasks" element={<TaskList />} />
+                    <Route path="items" element={<WorkspaceItemsPage />} />
+                    {/* Legacy list routes — kept for old bookmarks/deep links, redirect to the unified page */}
+                    <Route path="tasks" element={<Navigate to="/app/workspace/items?item_type=task" replace />} />
                     <Route path="tasks/:taskId" element={<TaskDetail />} />
-                    <Route path="activities" element={<ActivityList />} />
+                    <Route path="activities" element={<Navigate to="/app/workspace/items?item_type=activity" replace />} />
                     <Route path="activities/:activityId" element={<ActivityDetail />} />
                     <Route path="matrix" element={<MatrixPage />} />
                     <Route path="timebox" element={<TimeboxPage />} />
@@ -104,9 +105,10 @@ export function App() {
                     <Route index element={<WorkspaceOverview />} />
                     <Route path="projects" element={<ProjectList />} />
                     <Route path="projects/:projectId" element={<ProjectDetail />} />
-                    <Route path="tasks" element={<TaskList />} />
+                    <Route path="items" element={<WorkspaceItemsPage />} />
+                    <Route path="tasks" element={<Navigate to="/app/ardspace/items?item_type=task" replace />} />
                     <Route path="tasks/:taskId" element={<TaskDetail />} />
-                    <Route path="activities" element={<ActivityList />} />
+                    <Route path="activities" element={<Navigate to="/app/ardspace/items?item_type=activity" replace />} />
                     <Route path="activities/:activityId" element={<ActivityDetail />} />
                     <Route path="matrix" element={<MatrixPage />} />
                     <Route path="timebox" element={<TimeboxPage />} />

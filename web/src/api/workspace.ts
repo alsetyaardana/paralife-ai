@@ -173,6 +173,77 @@ export const activitiesApi = {
     apiDelete<{ ok: boolean }>(`/api/activities/${id}`),
 }
 
+// ── Unified Task & Activity read model (M2) ────────────────────────────────
+// Task and Activity remain separate entities/tables/endpoints — this is a
+// read-only normalized projection for the combined "Task & Activity" list.
+
+export type WorkspaceItemType = 'task' | 'activity'
+
+export interface WorkspaceItem {
+  id: number
+  item_type: WorkspaceItemType
+  title: string
+  status: TaskStatus
+  module: string
+  project_id: number | null
+  project_name: string | null
+  scheduled_date: string | null
+  completed_at: string | null
+  original_scheduled_date: string | null
+  deferred_at: string | null
+  rescheduled_date: string | null
+  notes_preview: string | null
+  outcome_preview: string | null
+  created_at: string
+  updated_at: string
+}
+
+/** Identity for React keys / dedup — raw `id` collides across Task and Activity. */
+export function workspaceItemKey(item: Pick<WorkspaceItem, 'item_type' | 'id'>): string {
+  return `${item.item_type}:${item.id}`
+}
+
+export interface WorkspaceItemsResponse {
+  items: WorkspaceItem[]
+  page: number
+  page_size: number
+  total: number
+  total_pages: number
+}
+
+export interface WorkspaceItemFilters {
+  module?: string
+  item_type?: WorkspaceItemType | 'all'
+  status?: string
+  project_id?: number
+  search?: string
+  date_from?: string
+  date_to?: string
+  sort?: 'scheduled_date' | 'updated_at' | 'title'
+  order?: 'asc' | 'desc'
+  page?: number
+  page_size?: number
+}
+
+export const workspaceItemsApi = {
+  list: (filters: WorkspaceItemFilters = {}, signal?: AbortSignal) => {
+    const params = new URLSearchParams()
+    if (filters.module) params.set('module', filters.module)
+    if (filters.item_type) params.set('item_type', filters.item_type)
+    if (filters.status) params.set('status', filters.status)
+    if (filters.project_id != null) params.set('project_id', String(filters.project_id))
+    if (filters.search) params.set('search', filters.search)
+    if (filters.date_from) params.set('date_from', filters.date_from)
+    if (filters.date_to) params.set('date_to', filters.date_to)
+    if (filters.sort) params.set('sort', filters.sort)
+    if (filters.order) params.set('order', filters.order)
+    if (filters.page != null) params.set('page', String(filters.page))
+    if (filters.page_size != null) params.set('page_size', String(filters.page_size))
+    const qs = params.toString()
+    return apiGet<WorkspaceItemsResponse>(`/api/workspace/items${qs ? '?' + qs : ''}`, signal)
+  },
+}
+
 export const categoriesApi = {
   list: (module?: string, signal?: AbortSignal) => {
     const qs = module ? `?module=${module}` : ''

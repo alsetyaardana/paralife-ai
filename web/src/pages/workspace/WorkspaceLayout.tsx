@@ -4,12 +4,11 @@ import { ModuleContext } from './ModuleContext'
 import styles from './WorkspaceLayout.module.css'
 
 const TABS = [
-  { key: '',           label: 'Overview',   path: '/app/workspace' },
-  { key: 'projects',  label: 'Proyek',      path: '/app/workspace/projects' },
-  { key: 'tasks',     label: 'Task',        path: '/app/workspace/tasks' },
-  { key: 'activities',label: 'Aktivitas',   path: '/app/workspace/activities' },
-  { key: 'matrix',   label: 'Matrix',       path: '/app/workspace/matrix' },
-  { key: 'timebox',  label: 'Timebox',      path: '/app/workspace/timebox' },
+  { key: '',       label: 'Overview',        path: '/app/workspace' },
+  { key: 'projects',  label: 'Proyek',       path: '/app/workspace/projects' },
+  { key: 'items',  label: 'Task & Activity', path: '/app/workspace/items' },
+  { key: 'matrix',   label: 'Matrix',        path: '/app/workspace/matrix' },
+  { key: 'timebox',  label: 'Timebox',       path: '/app/workspace/timebox' },
 ]
 
 function activeTab(pathname: string): string {

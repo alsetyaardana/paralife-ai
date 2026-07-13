@@ -4,12 +4,11 @@ import { ModuleContext } from './ModuleContext'
 import styles from './WorkspaceLayout.module.css'
 
 const TABS = [
-  { key: '',           label: 'Overview',  path: '/app/ardspace' },
-  { key: 'projects',  label: 'Proyek',     path: '/app/ardspace/projects' },
-  { key: 'tasks',     label: 'Task',       path: '/app/ardspace/tasks' },
-  { key: 'activities',label: 'Aktivitas',  path: '/app/ardspace/activities' },
-  { key: 'matrix',   label: 'Matrix',      path: '/app/ardspace/matrix' },
-  { key: 'timebox',  label: 'Timebox',     path: '/app/ardspace/timebox' },
+  { key: '',       label: 'Overview',        path: '/app/ardspace' },
+  { key: 'projects',  label: 'Proyek',       path: '/app/ardspace/projects' },
+  { key: 'items',  label: 'Task & Activity', path: '/app/ardspace/items' },
+  { key: 'matrix',   label: 'Matrix',        path: '/app/ardspace/matrix' },
+  { key: 'timebox',  label: 'Timebox',       path: '/app/ardspace/timebox' },
 ]
 
 function activeTab(pathname: string): string {
