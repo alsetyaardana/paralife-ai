@@ -1,0 +1,222 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { WorkspaceItemsPage } from './WorkspaceItemsPage'
+import { ToastProvider } from '../../../components/Toast/Toast'
+import { workspaceItemsApi, projectsApi, categoriesApi, type WorkspaceItem } from '../../../api/workspace'
+
+vi.mock('../../../api/workspace', async () => {
+  const actual = await vi.importActual<typeof import('../../../api/workspace')>('../../../api/workspace')
+  return {
+    ...actual,
+    workspaceItemsApi: { list: vi.fn() },
+    projectsApi: { list: vi.fn() },
+    categoriesApi: { list: vi.fn() },
+    tasksApi: { create: vi.fn(), update: vi.fn() },
+    activitiesApi: { create: vi.fn(), update: vi.fn() },
+  }
+})
+
+const taskItem: WorkspaceItem = {
+  id: 1, item_type: 'task', title: 'Review deck', status: 'todo', module: 'workspace',
+  project_id: 5, project_name: 'Launch Project', scheduled_date: '2026-08-01', completed_at: null,
+  original_scheduled_date: null, deferred_at: null, rescheduled_date: null,
+  notes_preview: null, outcome_preview: null, created_at: '2026-07-01T00:00:00', updated_at: '2026-07-01T00:00:00',
+}
+
+const activityItem: WorkspaceItem = {
+  id: 1, item_type: 'activity', title: 'Team sync', status: 'deferred', module: 'workspace',
+  project_id: null, project_name: null, scheduled_date: '2026-08-02', completed_at: null,
+  original_scheduled_date: '2026-07-28', deferred_at: '2026-07-27T00:00:00', rescheduled_date: null,
+  notes_preview: null, outcome_preview: null, created_at: '2026-07-01T00:00:00', updated_at: '2026-07-01T00:00:00',
+}
+
+function lastCallArgs() {
+  const calls = vi.mocked(workspaceItemsApi.list).mock.calls
+  return calls[calls.length - 1]?.[0]
+}
+
+function mockResponse(items: WorkspaceItem[], overrides: Partial<{ page: number; total: number; total_pages: number }> = {}) {
+  return {
+    items, page: overrides.page ?? 1, page_size: 25,
+    total: overrides.total ?? items.length, total_pages: overrides.total_pages ?? 1,
+  }
+}
+
+function renderPage(initialEntries = ['/app/workspace/items']) {
+  return render(
+    <ToastProvider>
+      <MemoryRouter initialEntries={initialEntries}>
+        <Routes>
+          <Route path="/app/workspace/items" element={<WorkspaceItemsPage />} />
+          <Route path="/app/workspace/tasks/:taskId" element={<div>TASK DETAIL PAGE</div>} />
+          <Route path="/app/workspace/activities/:activityId" element={<div>ACTIVITY DETAIL PAGE</div>} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>,
+  )
+}
+
+describe('WorkspaceItemsPage', () => {
+  beforeEach(() => {
+    vi.mocked(workspaceItemsApi.list).mockResolvedValue(mockResponse([taskItem, activityItem]))
+    vi.mocked(projectsApi.list).mockResolvedValue({ projects: [{ id: 5, module: 'workspace', category_id: 1, name: 'Launch Project', description: '', deadline: null, status: 'active', sort_order: 0, tasks: [], created_at: '', updated_at: '' }] })
+    vi.mocked(categoriesApi.list).mockResolvedValue({ categories: [{ id: 1, module: 'workspace', name: 'Ops', color: '#000', sort_order: 0 }] })
+  })
+
+  it('renders mixed Task and Activity rows with distinct type badges', async () => {
+    renderPage()
+    expect(await screen.findByText('Review deck')).toBeInTheDocument()
+    expect(screen.getByText('Team sync')).toBeInTheDocument()
+    const table = screen.getByRole('table')
+    expect(within(table).getByText('Task')).toBeInTheDocument()
+    expect(within(table).getByText('Activity')).toBeInTheDocument()
+  })
+
+  it('shows deferred information for a deferred item', async () => {
+    renderPage()
+    await screen.findByText('Team sync')
+    expect(screen.getByText(/Tertunda sejak/)).toBeInTheDocument()
+  })
+
+  it('navigates to the Task detail route when a task row is clicked', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const row = await screen.findByText('Review deck')
+    await user.click(row)
+    expect(await screen.findByText('TASK DETAIL PAGE')).toBeInTheDocument()
+  })
+
+  it('navigates to the Activity detail route when an activity row is clicked', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const row = await screen.findByText('Team sync')
+    await user.click(row)
+    expect(await screen.findByText('ACTIVITY DETAIL PAGE')).toBeInTheDocument()
+  })
+
+  it('requests item_type=task when the Type filter is changed to Task', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Review deck')
+    const typeSelect = screen.getByDisplayValue('Semua Tipe')
+    await user.selectOptions(typeSelect, 'task')
+    await waitFor(() => {
+      const lastCall = lastCallArgs()
+      expect(lastCall).toMatchObject({ item_type: 'task' })
+    })
+  })
+
+  it('requests the selected status filter', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Review deck')
+    const statusSelect = screen.getByDisplayValue('Semua status')
+    await user.selectOptions(statusSelect, 'pending')
+    await waitFor(() => {
+      const lastCall = lastCallArgs()
+      expect(lastCall).toMatchObject({ status: 'pending' })
+    })
+  })
+
+  it('requests the selected project filter', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Review deck')
+    const projectSelect = screen.getByDisplayValue('Semua Proyek')
+    await user.selectOptions(projectSelect, '5')
+    await waitFor(() => {
+      const lastCall = lastCallArgs()
+      expect(lastCall).toMatchObject({ project_id: 5 })
+    })
+  })
+
+  it('resets to page 1 when a filter changes', async () => {
+    const user = userEvent.setup()
+    renderPage(['/app/workspace/items?page=3'])
+    await screen.findByText('Review deck')
+    const statusSelect = screen.getByDisplayValue('Semua status')
+    await user.selectOptions(statusSelect, 'done')
+    await waitFor(() => {
+      const lastCall = lastCallArgs()
+      expect(lastCall).toMatchObject({ page: 1, status: 'done' })
+    })
+  })
+
+  it('paginates to the next page without duplicating filters', async () => {
+    vi.mocked(workspaceItemsApi.list).mockResolvedValue(mockResponse([taskItem], { total: 30, total_pages: 2 }))
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Review deck')
+    await user.click(screen.getByRole('button', { name: /Berikutnya/ }))
+    await waitFor(() => {
+      const lastCall = lastCallArgs()
+      expect(lastCall).toMatchObject({ page: 2 })
+    })
+  })
+
+  it('parses filters from the URL on initial load', async () => {
+    renderPage(['/app/workspace/items?item_type=activity&status=deferred'])
+    await waitFor(() => {
+      const lastCall = lastCallArgs()
+      expect(lastCall).toMatchObject({ item_type: 'activity', status: 'deferred' })
+    })
+    expect(screen.getByDisplayValue('Activity')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Tertunda')).toBeInTheDocument()
+  })
+
+  it('falls back to safe defaults for an invalid URL query instead of a blank screen', async () => {
+    renderPage(['/app/workspace/items?item_type=bogus&status=nonsense&page=-5'])
+    expect(await screen.findByText('Review deck')).toBeInTheDocument()
+    const lastCall = lastCallArgs()
+    expect(lastCall).toMatchObject({ item_type: 'all', status: undefined, page: 1 })
+  })
+
+  it('shows the create dropdown with Tambah Task and Tambah Activity, opening the right form', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Review deck')
+    await user.click(screen.getByRole('button', { name: /Tambah/ }))
+    expect(screen.getByRole('menuitem', { name: 'Tambah Task' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Tambah Activity' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('menuitem', { name: 'Tambah Activity' }))
+    expect(await screen.findByText('Kategori')).toBeInTheDocument() // ActivityForm-specific field
+  })
+
+  it('shows a loading state before data arrives', () => {
+    vi.mocked(workspaceItemsApi.list).mockReturnValue(new Promise(() => {}))
+    renderPage()
+    expect(screen.queryByText('Review deck')).not.toBeInTheDocument()
+  })
+
+  it('shows an error state when the request fails', async () => {
+    vi.mocked(workspaceItemsApi.list).mockRejectedValue(new Error('network down'))
+    renderPage()
+    expect(await screen.findByText('Task dan Activity gagal dimuat.')).toBeInTheDocument()
+  })
+
+  it('shows an empty state with no filters applied', async () => {
+    vi.mocked(workspaceItemsApi.list).mockResolvedValue(mockResponse([], { total: 0, total_pages: 0 }))
+    renderPage()
+    expect(await screen.findByText('Belum ada Task atau Activity')).toBeInTheDocument()
+  })
+
+  it('shows a filtered empty state with a reset action when filters are applied', async () => {
+    vi.mocked(workspaceItemsApi.list).mockResolvedValue(mockResponse([], { total: 0, total_pages: 0 }))
+    renderPage(['/app/workspace/items?status=done'])
+    const emptyTitle = await screen.findByText('Tidak ada item yang cocok dengan filter')
+    expect(emptyTitle).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Reset Filter' }).length).toBeGreaterThan(0)
+  })
+
+  it('shows completed date when available', async () => {
+    vi.mocked(workspaceItemsApi.list).mockResolvedValue(
+      mockResponse([{ ...taskItem, status: 'done', completed_at: '2026-07-20T10:00:00' }]),
+    )
+    renderPage()
+    await screen.findByText('Review deck')
+    expect(screen.getByText('20 Jul 2026')).toBeInTheDocument()
+  })
+})
