@@ -76,6 +76,24 @@
   padding: var(--space-4) var(--space-5);
 }
 
+.statCardLink {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+
+.statCardLink:hover {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 5%, var(--color-surface));
+}
+
+.statCardLink:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .statLabel {
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);

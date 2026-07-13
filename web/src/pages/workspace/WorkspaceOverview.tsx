@@ -1,19 +1,45 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { Plus, Archive, CheckCircle2, Clock } from 'lucide-react'
 import { useApiData } from '../../hooks/useApiData'
-import { projectsApi, tasksApi, activitiesApi } from '../../api/workspace'
+import { projectsApi, tasksApi, activitiesApi, workspaceItemsApi } from '../../api/workspace'
 import type { Task, Activity } from '../../api/workspace'
 import { Button } from '../../components/Button/Button'
 import { ErrorState } from '../../components/ErrorState/ErrorState'
 import { Drawer } from '../../components/Drawer/Drawer'
 import { useToast } from '../../components/Toast/Toast'
-import { today, fmtMinutes, DeferredInfo } from '../domainUtils'
+import { fmtMinutes, DeferredInfo } from '../domainUtils'
+import { weekStartISO, weekEndISO } from '../dateUtils'
 import { ProjectForm } from './projects/ProjectForm'
 import { TaskForm } from './tasks/TaskForm'
 import { ActivityForm } from './activities/ActivityForm'
 import { useModule, moduleBasePath, moduleLabel } from './ModuleContext'
 import styles from './workspace.module.css'
+
+type MetricState = { status: 'loading' } | { status: 'ok'; count: number } | { status: 'error' }
+
+function MetricCard({ label, href, ariaLabel, state, danger }: {
+  label: string
+  href: string
+  ariaLabel: string
+  state: MetricState
+  danger?: boolean
+}) {
+  const display = state.status === 'loading' ? '—' : state.status === 'error' ? '!' : String(state.count)
+  return (
+    <Link
+      to={href}
+      className={[styles.statCard, styles.statCardLink].join(' ')}
+      aria-label={state.status === 'ok' ? ariaLabel : label}
+      title={state.status === 'error' ? 'Gagal memuat — klik untuk buka daftar' : undefined}
+    >
+      <p className={styles.statLabel}>{label}</p>
+      <p className={[styles.statValue, danger && state.status === 'ok' && state.count > 0 ? styles.statValueDanger : ''].join(' ')}>
+        {display}
+      </p>
+    </Link>
+  )
+}
 
 function taskUpdatePayload(t: Task, overrides: Partial<Task> = {}) {
   return {
@@ -66,10 +92,9 @@ export function WorkspaceOverview() {
   const [addActivity, setAddActivity] = useState(false)
   const [archivingKey, setArchivingKey] = useState<string | null>(null)
 
-  const [projectsState] = useApiData(
-    (sig) => projectsApi.list({ module }, sig),
-    [rev, module],
-  )
+  // Laporan Workspace (Selesai/Tertunda) still needs the full Task/Activity
+  // lists for this module — that section is out of scope for this milestone
+  // (Workspace Report is a separate, later milestone; see PATCH_NOTES).
   const [tasksState] = useApiData(
     (sig) => tasksApi.list({ module }, sig),
     [rev, module],
@@ -78,31 +103,57 @@ export function WorkspaceOverview() {
     (sig) => activitiesApi.list({ module }, sig),
     [rev, module],
   )
+  // Active projects: fetched once (status=active, server-side filtered), reused
+  // for both the metric count and the "Proyek Aktif" preview/form dropdown —
+  // no separate fetch-all-projects-then-filter.
   const [projectsForForm] = useApiData(
     (sig) => projectsApi.list({ module, status: 'active' }, sig),
     [rev, module],
   )
 
-  const projects = projectsState.status === 'ok' ? projectsState.data.projects : []
   const tasks = tasksState.status === 'ok' ? tasksState.data.tasks : []
   const activities = activitiesState.status === 'ok' ? activitiesState.data.activities : []
-  const projectsForTaskForm = projectsForForm.status === 'ok' ? projectsForForm.data.projects : []
+  const activeProjectList = projectsForForm.status === 'ok' ? projectsForForm.data.projects : []
+  const projectsForTaskForm = activeProjectList
 
-  const activeProjects = projects.filter(p => p.status === 'active').length
-  const openTasks = tasks.filter(t => t.status === 'todo' || t.status === 'doing').length
-  const overdueTasks = tasks.filter(t =>
-    t.deadline && t.deadline < today() && t.status !== 'done' && t.status !== 'archived'
-  ).length
+  // Metric counts below come from the same unified /api/workspace/items
+  // endpoint (page_size=1, reading `total`) that the destination list itself
+  // queries — count and destination-list total can never drift apart because
+  // they're the same server-side predicate, not a duplicated frontend filter.
+  const weekStart = weekStartISO()
+  const weekEnd = weekEndISO()
 
-  // Use timebox_date (actual scheduled date) — not created_at/import timestamp
-  const todayStr = today()
-  const weekAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
-  const activitiesThisWeek = activities.filter(
-    a => a.timebox_date && a.timebox_date >= weekAgo && a.timebox_date <= todayStr
-  ).length
+  const [openTasksState] = useApiData(
+    (sig) => workspaceItemsApi.list({ module, item_type: 'task', status_group: 'open', page_size: 1 }, sig),
+    [rev, module],
+  )
+  const [overdueTasksState] = useApiData(
+    (sig) => workspaceItemsApi.list({ module, item_type: 'task', overdue: true, page_size: 1 }, sig),
+    [rev, module],
+  )
+  const [weekActivitiesState] = useApiData(
+    (sig) => workspaceItemsApi.list({ module, item_type: 'activity', date_from: weekStart, date_to: weekEnd, page_size: 1 }, sig),
+    [rev, module, weekStart, weekEnd],
+  )
 
-  const anyLoading = projectsState.status === 'loading' || tasksState.status === 'loading'
-  const anyError = projectsState.status === 'error' || tasksState.status === 'error'
+  const toMetric = (s: typeof openTasksState): MetricState =>
+    s.status === 'ok' ? { status: 'ok', count: s.data.total } : s.status === 'error' ? { status: 'error' } : { status: 'loading' }
+
+  const activeProjectsMetric: MetricState = projectsForForm.status === 'ok'
+    ? { status: 'ok', count: activeProjectList.length }
+    : projectsForForm.status === 'error' ? { status: 'error' } : { status: 'loading' }
+  const openTasksMetric = toMetric(openTasksState)
+  const overdueTasksMetric = toMetric(overdueTasksState)
+  const weekActivitiesMetric = toMetric(weekActivitiesState)
+
+  const itemsBase = `${base}/items`
+  const activeProjectsHref = `${base}/projects?status=active`
+  const openTasksHref = `${itemsBase}?item_type=task&status_group=open`
+  const overdueTasksHref = `${itemsBase}?item_type=task&overdue=true`
+  const weekActivitiesHref = `${itemsBase}?item_type=activity&date_from=${weekStart}&date_to=${weekEnd}`
+
+  const anyLoading = tasksState.status === 'loading' || activitiesState.status === 'loading'
+  const anyError = tasksState.status === 'error' || activitiesState.status === 'error'
 
   function reload() {
     setRev(r => r + 1)
@@ -158,24 +209,31 @@ export function WorkspaceOverview() {
       </div>
 
       <div className={styles.statsGrid}>
-        <div className={styles.statCard}>
-          <p className={styles.statLabel}>Proyek Aktif</p>
-          <p className={styles.statValue}>{anyLoading ? '—' : activeProjects}</p>
-        </div>
-        <div className={styles.statCard}>
-          <p className={styles.statLabel}>Task Terbuka</p>
-          <p className={styles.statValue}>{anyLoading ? '—' : openTasks}</p>
-        </div>
-        <div className={styles.statCard}>
-          <p className={styles.statLabel}>Task Terlambat</p>
-          <p className={[styles.statValue, overdueTasks > 0 ? styles.statValueDanger : ''].join(' ')}>
-            {anyLoading ? '—' : overdueTasks}
-          </p>
-        </div>
-        <div className={styles.statCard}>
-          <p className={styles.statLabel}>Aktivitas Minggu Ini</p>
-          <p className={styles.statValue}>{anyLoading ? '—' : activitiesThisWeek}</p>
-        </div>
+        <MetricCard
+          label="Proyek Aktif"
+          href={activeProjectsHref}
+          state={activeProjectsMetric}
+          ariaLabel={activeProjectsMetric.status === 'ok' ? `Lihat ${activeProjectsMetric.count} proyek aktif` : 'Lihat proyek aktif'}
+        />
+        <MetricCard
+          label="Task Terbuka"
+          href={openTasksHref}
+          state={openTasksMetric}
+          ariaLabel={openTasksMetric.status === 'ok' ? `Lihat ${openTasksMetric.count} task terbuka` : 'Lihat task terbuka'}
+        />
+        <MetricCard
+          label="Task Terlambat"
+          href={overdueTasksHref}
+          state={overdueTasksMetric}
+          danger
+          ariaLabel={overdueTasksMetric.status === 'ok' ? `Lihat ${overdueTasksMetric.count} task terlambat` : 'Lihat task terlambat'}
+        />
+        <MetricCard
+          label="Aktivitas Minggu Ini"
+          href={weekActivitiesHref}
+          state={weekActivitiesMetric}
+          ariaLabel={weekActivitiesMetric.status === 'ok' ? `Lihat ${weekActivitiesMetric.count} aktivitas minggu ini` : 'Lihat aktivitas minggu ini'}
+        />
       </div>
 
       <div className={styles.quickActions}>
@@ -190,16 +248,16 @@ export function WorkspaceOverview() {
         </Button>
       </div>
 
-      {!anyLoading && projects.length > 0 && (
+      {projectsForForm.status === 'ok' && activeProjectList.length > 0 && (
         <div className={styles.sectionBlock}>
           <div className={styles.sectionHeader}>
             <h3 className={styles.sectionTitle}>Proyek Aktif</h3>
-            <Button variant="ghost" size="sm" onClick={() => navigate(`${base}/projects`)}>
-              Lihat semua
+            <Button variant="ghost" size="sm" onClick={() => navigate(activeProjectsHref)}>
+              Lihat Semua Proyek Aktif
             </Button>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {projects.filter(p => p.status === 'active').slice(0, 5).map(p => (
+            {activeProjectList.slice(0, 5).map(p => (
               <div
                 key={p.id}
                 style={{
