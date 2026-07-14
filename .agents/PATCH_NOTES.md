@@ -4,6 +4,44 @@
 
 ---
 
+## [2026-07-14] - Isolated Docker Validation and Security Audit Closure
+
+Branch: `codex/repo-cleanup-security-audit`. NOT DEPLOYED - production remains
+on `4fa6144`.
+
+### Build / dependency
+- Root cause: Docker build dependency resolution was affected by very slow/flaky
+  package downloads on the isolated validation host, not by unsupported Python,
+  architecture, or missing Pydantic wheels.
+- Added `pydantic==2.13.4` to `backend/requirements.txt` because the app imports
+  Pydantic directly and that exact version passed the verified stack.
+- Updated `backend/Dockerfile` to run pip with explicit
+  `--retries 10 --timeout 120`.
+
+### Security
+- Removed raw upstream webhook response bodies from successful note publish,
+  unpublish, and publish-content responses.
+- Added test coverage proving successful publish does not expose raw upstream
+  response text.
+
+### Verification
+- Backend: 330/330 passed.
+- Frontend: 168/168 passed, lint/typecheck/build PASS.
+- `pip check`: no broken requirements.
+- `pip-audit -r backend/requirements.txt`: no known vulnerabilities.
+- `npm audit --omit=dev`: 0 vulnerabilities.
+- Isolated Docker image built successfully:
+  `paralife-ai:audit-14abce0`
+  (`sha256:15850978f0692bb8d6afecbb80a1ae324e67985f471ccf16c06ef3822836c88b`).
+- Isolated container `paralife-audit-14abce0-app` reached healthy state on
+  `127.0.0.1:18380`.
+- Mock n8n validation passed for success, HTTP 400, HTTP 500, timeout, and
+  connection failure. Auth and CSRF gates verified.
+- Production non-impact verified: production container ID/image/start time did
+  not change; production health remained OK.
+
+---
+
 ## [2026-07-14] - React-Only Closure: React Login, Public Notes Removal, n8n Publishing, Jinja Teardown
 
 Branch: `codex/repo-cleanup-security-audit` (continues the entry below). NOT DEPLOYED — production remains on `4fa6144`. Full report: `docs/security/WEB_SECURITY_AUDIT.md` §9.

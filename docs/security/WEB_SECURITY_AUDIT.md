@@ -233,3 +233,86 @@ Verify during that run: no Jinja files copied into the image, no request for `ap
 - The dev-only `esbuild`/`vite` npm audit findings (§9.6) remain unresolved — fixing requires a breaking `vite` major-version upgrade, deferred.
 - Full interactive browser verification of the Notes publish flow against a **real** (or realistically mocked) n8n endpoint was not performed — only backend-level httpx mocking (timeout, non-2xx) and the existing React publish UI (`NoteDetail.tsx`, unchanged in this pass) were verified. The publish button's confirmation/loading/success/failure UX was not re-walked in the browser since it was not modified.
 - This pass ran with Python 3.14 / Node's local toolchain on Windows, not the project's Docker image — behavior inside the actual container (different base image, different filesystem paths) is unverified pending §9.9.
+
+---
+
+## 10. Isolated Docker Validation Closure (2026-07-14)
+
+This section supersedes the earlier Docker limitation for branch
+`codex/repo-cleanup-security-audit`. Production was not deployed or restarted.
+
+### 10.1 Root cause and fixes
+
+The isolated Docker build initially failed while resolving transitive
+dependencies for `fastapi==0.139.0` (`pydantic>=2.9.0`). Diagnostics on the
+exact base image (`python:3.13.14-slim`, Python 3.13.14, pip 26.1.2, x86_64)
+showed that the package index could see current FastAPI/Pydantic releases and
+that `pydantic-core` wheels existed for cp313/x86_64. Because the application
+imports Pydantic directly and the passing stack used Pydantic 2.13.4,
+`backend/requirements.txt` now pins `pydantic==2.13.4`.
+
+Subsequent clean builds exposed an infrastructure constraint: package downloads
+from the Docker build environment were extremely slow and occasionally returned
+"versions: none" for packages that were available moments later. The Dockerfile
+now uses `python -m pip install --no-cache-dir --retries 10 --timeout 120 -r requirements.txt`.
+
+Runtime/source review also found that publish success responses still included
+raw upstream webhook response text. `POST /api/notes/{id}/publish`,
+`/unpublish`, and `/publish-content` now return only `{ok, note, payload}`.
+`test_notes_publish_success_does_not_expose_raw_webhook_response` covers this.
+
+### 10.2 Isolated validation result
+
+- Source SHA: `61d62e6dabb2f7a1f9aa27b413cf7e7e53811d27`.
+- Compose project: `paralife-audit-14abce0`.
+- Container: `paralife-audit-14abce0-app`.
+- Port: `127.0.0.1:18380`.
+- Image: `paralife-ai:audit-14abce0`
+  (`sha256:15850978f0692bb8d6afecbb80a1ae324e67985f471ccf16c06ef3822836c88b`).
+- Docker health: healthy.
+- `/health`: `{"status":"ok","database":"ok","static":"ok"}`.
+- `/notes` and `/notes/{slug}`: 410 Gone JSON.
+- `/api/not-found`: 404 JSON, not SPA HTML.
+- Security headers present: CSP, X-Content-Type-Options, X-Frame-Options,
+  Referrer-Policy, Permissions-Policy, and production-mode HSTS.
+- `Jinja2`: not installed in the audit image; legacy template/static filenames
+  were absent under `/app`.
+
+### 10.3 Mock n8n validation
+
+An isolated mock container (`paralife-audit-mock-n8n`) was attached only to the
+audit network. Webhook URLs were configured through the audit database
+`AISettings` row.
+
+- Auth required: unauthenticated publish returned 401.
+- CSRF required: authenticated publish without `X-CSRF-Token` returned 403.
+- Success: exactly one outbound content request, no cookie header, no CSRF
+  header, no database path/secret in payload, note changed to
+  `published/public`, and raw upstream response did not appear in the client
+  response.
+- Failure modes: HTTP 400, HTTP 500, timeout, and connection failure all
+  returned the safe 502 message and left the note `draft/internal`.
+
+### 10.4 Verification totals
+
+- Backend: `330 passed`.
+- Targeted notes security tests: `10 passed`.
+- `pip check`: no broken requirements.
+- `pip-audit -r backend/requirements.txt`: no known vulnerabilities.
+- Frontend: lint PASS, typecheck PASS, Vitest `168 passed`, build PASS.
+- `npm audit --omit=dev`: 0 vulnerabilities.
+
+### 10.5 Production non-impact
+
+Production remained untouched throughout this isolated validation.
+
+- Production commit target remains `4fa6144`.
+- Production container ID before/after:
+  `ce90a9fa21b3c35b34441fac04f5162467e60e85ab61ccd64c0e82dfd00fd4a1`.
+- Production image before/after:
+  `sha256:4e9104dd3bcacb904b6b9bcf31ed6db30f1825b0ff226f6d423b1da61fee2a7b`.
+- Production start time before/after:
+  `2026-07-14T00:41:51.574168829Z`.
+- Production health before/after: healthy.
+- No production deploy, restart, rebuild, database change, `.env.production`
+  change, webhook change, tag, or release was performed.

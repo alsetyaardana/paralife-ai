@@ -288,3 +288,26 @@ BROWSER VERIFIED (local dev, not production): Global Search — both toggles che
 **Save-error verification.** No `TaskForm.test.tsx` existed before this branch. Added coverage for a failed Save keeping the modal open with input intact and the error shown, a successful retry with no duplicate create, and a repeated Simpan after success updating rather than re-creating — automated only; not additionally forced via a live network failure in the browser (deemed unnecessary given the equivalent live-verified behavior in the Editing Speedrun pass and this new automated coverage).
 
 NOT DEPLOYED. Production remains on `4fa6144`. Main development commit includes both the Editing Speedrun and this Final Polish work.
+
+---
+
+## 11. Repository Cleanup & Security Audit Closure (2026-07-14)
+
+Branch `codex/repo-cleanup-security-audit` completed isolated Docker validation
+without deploying production.
+
+- Login is React-rendered at `/login`; JSON auth remains `/api/login`.
+- Public Notes routes `/notes` and `/notes/{slug}` return 410 Gone.
+- Legacy Jinja templates/static assets are removed; `Jinja2` is absent from the
+  audit image.
+- n8n publishing remains database-configured through `AISettings`, per owner
+  decision, but client responses no longer expose raw upstream webhook bodies.
+- Docker build uses `pydantic==2.13.4` and pip `--retries 10 --timeout 120` to
+  keep the Python dependency install reproducible on the slow Docker host.
+- Isolated audit container `paralife-audit-14abce0-app` on
+  `127.0.0.1:18380` reached healthy state from source
+  `61d62e6dabb2f7a1f9aa27b413cf7e7e53811d27`.
+- Mock n8n validation covered success, HTTP 400, HTTP 500, timeout, connection
+  failure, auth, CSRF, payload safety, publish-state behavior, and raw-response
+  non-exposure.
+- Production was not deployed/restarted/rebuilt and remains on commit `4fa6144`.
