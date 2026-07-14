@@ -285,4 +285,56 @@ describe('WorkspaceItemsPage', () => {
     await screen.findByText('Review deck')
     expect(screen.getByText('20 Jul 2026')).toBeInTheDocument()
   })
+
+  it('shows all primary filters and a More Filters control with no active count by default', async () => {
+    renderPage()
+    await screen.findByText('Review deck')
+    expect(screen.getByPlaceholderText('Cari task, activity, atau proyek…')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Semua Tipe')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Semua status')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Semua Proyek')).toBeInTheDocument()
+    expect(screen.getByLabelText('Dari tanggal')).toBeInTheDocument()
+    expect(screen.getByLabelText('Sampai tanggal')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'More Filters' })).toBeInTheDocument()
+  })
+
+  it('opens More Filters to reveal the overdue toggle, disabled unless Type=Task', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Review deck')
+    await user.click(screen.getByRole('button', { name: 'More Filters' }))
+    const overdueToggle = screen.getByRole('checkbox', { name: /Task Terlambat/ })
+    expect(overdueToggle).toBeDisabled()
+  })
+
+  it('enables and toggles the overdue filter once Type=Task, updating the request and page', async () => {
+    const user = userEvent.setup()
+    renderPage(['/app/workspace/items?item_type=task&page=2'])
+    await screen.findByText('Review deck')
+    await user.click(screen.getByRole('button', { name: 'More Filters' }))
+    const overdueToggle = screen.getByRole('checkbox', { name: /Task Terlambat/ })
+    expect(overdueToggle).toBeEnabled()
+    await user.click(overdueToggle)
+    await waitFor(() => {
+      const lastCall = lastCallArgs()
+      expect(lastCall).toMatchObject({ overdue: true, page: 1 })
+    })
+  })
+
+  it('shows an active count on More Filters when overdue is active', async () => {
+    renderPage(['/app/workspace/items?item_type=task&overdue=true'])
+    await screen.findByText('Review deck')
+    expect(screen.getByRole('button', { name: 'More Filters (1)' })).toBeInTheDocument()
+  })
+
+  it('closes More Filters on outside click without losing the current selection', async () => {
+    const user = userEvent.setup()
+    renderPage(['/app/workspace/items?item_type=task&overdue=true'])
+    await screen.findByText('Review deck')
+    await user.click(screen.getByRole('button', { name: 'More Filters (1)' }))
+    expect(screen.getByRole('checkbox', { name: /Task Terlambat/ })).toBeInTheDocument()
+    await user.click(screen.getByText('Task & Activity'))
+    expect(screen.queryByRole('checkbox', { name: /Task Terlambat/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'More Filters (1)' })).toBeInTheDocument()
+  })
 })

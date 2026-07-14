@@ -12,6 +12,7 @@ import { EmptyState } from '../../../components/EmptyState/EmptyState'
 import { ErrorState } from '../../../components/ErrorState/ErrorState'
 import { SkeletonRow } from '../../../components/Skeleton/Skeleton'
 import { EditModal } from '../../../components/EditModal/EditModal'
+import { Popover } from '../../../components/Popover/Popover'
 import { useToast } from '../../../components/Toast/Toast'
 import { TaskStatusBadge, DeferredInfo, TASK_STATUS_OPTIONS, fmtDate } from '../../domainUtils'
 import { TaskForm } from '../tasks/TaskForm'
@@ -53,6 +54,7 @@ export function WorkspaceItemsPage() {
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [addForm, setAddForm] = useState<'task' | 'activity' | null>(null)
   const [searchDraft, setSearchDraft] = useState('')
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false)
   const addMenuRef = useRef<HTMLDivElement>(null)
 
   const [editingItem, setEditingItem] = useState<WorkspaceItem | null>(null)
@@ -88,6 +90,9 @@ export function WorkspaceItemsPage() {
     query.search || query.itemType !== 'all' || query.status || query.statusGroup || query.overdue
     || query.projectId || query.dateFrom || query.dateTo
   )
+  // Only secondary/overflow filters count here — primary filters (Search,
+  // Type, Status, Project, Date) are always visible and don't need a count.
+  const secondaryFilterCount = query.overdue ? 1 : 0
 
   const [itemsState, reload] = useApiData(
     (sig) => workspaceItemsApi.list({
@@ -294,6 +299,25 @@ export function WorkspaceItemsPage() {
           onChange={e => updateQuery({ dateTo: e.target.value })}
           aria-label="Sampai tanggal"
         />
+        <div className={itemStyles.addWrap}>
+          <Button variant="secondary" size="sm" onClick={() => setMoreFiltersOpen(o => !o)}>
+            More Filters{secondaryFilterCount > 0 ? ` (${secondaryFilterCount})` : ''}
+          </Button>
+          <Popover open={moreFiltersOpen} onClose={() => setMoreFiltersOpen(false)} anchorLabel="More Filters">
+            <label className={itemStyles.moreFiltersRow}>
+              <input
+                type="checkbox"
+                checked={query.overdue}
+                disabled={query.itemType !== 'task'}
+                onChange={e => updateQuery({ overdue: e.target.checked })}
+              />
+              Task Terlambat (overdue)
+            </label>
+            {query.itemType !== 'task' && (
+              <p className={styles.formHint}>Pilih Type = Task untuk mengaktifkan filter ini.</p>
+            )}
+          </Popover>
+        </div>
         {hasFilters && (
           <Button variant="ghost" size="sm" onClick={clearFilters}>Reset Filter</Button>
         )}
