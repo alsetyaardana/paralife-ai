@@ -349,6 +349,32 @@
   gap: var(--space-3);
   justify-content: flex-end;
   padding-top: var(--space-2);
+  position: sticky;
+  bottom: -1px;
+  background: var(--color-surface);
+  margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-5));
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.formColumns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.formColLeft,
+.formColRight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+@media (max-width: 860px) {
+  .formColumns {
+    grid-template-columns: 1fr;
+  }
 }
 
 .textArea {

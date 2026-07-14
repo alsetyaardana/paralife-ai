@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { tasksApi } from '../../../api/workspace'
 import type { Task, Project } from '../../../api/workspace'
 import { Input } from '../../../components/Input/Input'
@@ -11,8 +11,20 @@ interface Props {
   projects: Project[]
   initial?: Task
   defaultProjectId?: number
+  /** Called after a successful save that should close the editor (legacy
+   * single-button callers use this as their only save handler). */
   onSuccess: () => void
   onCancel: () => void
+  /** Renders a two-column "Struktur & Jadwal" / "Konteks & Hasil" layout
+   * instead of the legacy single-column stack — used by the large edit modal. */
+  twoColumn?: boolean
+  /** Adds a "Simpan" button that saves without closing, alongside "Simpan &
+   * Tutup". When omitted, a single legacy submit button is shown instead. */
+  saveAndClose?: boolean
+  /** Called after "Simpan" (stay open) succeeds, with the server response. */
+  onSavedStayOpen?: (task: Task) => void
+  /** Reports live dirty state so a wrapping modal can gate unsaved-close. */
+  onDirtyChange?: (dirty: boolean) => void
 }
 
 interface FormState {
@@ -29,10 +41,8 @@ interface FormState {
   notes: string
 }
 
-export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCancel }: Props) {
-  const isEdit = !!initial
-
-  const [form, setForm] = useState<FormState>({
+function toFormState(initial: Task | undefined, defaultProjectId: number | undefined, projects: Project[]): FormState {
+  return {
     project_id: initial?.project_id != null ? String(initial.project_id) : (defaultProjectId != null ? String(defaultProjectId) : (projects[0]?.id != null ? String(projects[0].id) : '')),
     title: initial?.title ?? '',
     quadrant: initial?.quadrant ?? 'Q2',
@@ -44,16 +54,29 @@ export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCan
     estimate_minutes: initial?.estimate_minutes ? String(initial.estimate_minutes) : '',
     actual_minutes: initial?.actual_minutes ? String(initial.actual_minutes) : '',
     notes: initial?.notes ?? '',
-  })
+  }
+}
+
+export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCancel, twoColumn, saveAndClose, onSavedStayOpen, onDirtyChange }: Props) {
+  // Tracks the entity being edited across a "stay open" save — the first
+  // Simpan on a create form must not create a second row on the next click.
+  const [savedId, setSavedId] = useState<number | null>(initial?.id ?? null)
+  const [savedActivityType, setSavedActivityType] = useState(initial?.activity_type ?? 'task')
+  const isEdit = savedId != null
+
+  const [form, setForm] = useState<FormState>(() => toFormState(initial, defaultProjectId, projects))
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const baselineRef = useRef(JSON.stringify(form))
+
+  const dirty = JSON.stringify(form) !== baselineRef.current
+  useEffect(() => { onDirtyChange?.(dirty) }, [dirty, onDirtyChange])
 
   function set<K extends keyof FormState>(k: K, v: FormState[K]) {
     setForm(prev => ({ ...prev, [k]: v }))
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  async function submit(stayOpen: boolean) {
     if (!form.title.trim()) { setError('Judul task wajib diisi'); return }
     if (!form.project_id) { setError('Proyek wajib dipilih'); return }
     setSubmitting(true)
@@ -62,7 +85,7 @@ export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCan
       const payload = {
         project_id: Number(form.project_id),
         module: 'workspace' as const,
-        activity_type: initial?.activity_type ?? 'task',
+        activity_type: savedActivityType,
         title: form.title.trim(),
         quadrant: form.quadrant,
         status: form.status,
@@ -75,17 +98,28 @@ export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCan
         progress: initial?.progress ?? 0,
         notes: form.notes,
       }
-      if (isEdit) {
-        await tasksApi.update(initial!.id, payload)
+      const saved = isEdit ? await tasksApi.update(savedId!, payload) : await tasksApi.create(payload)
+      setSavedId(saved.id)
+      setSavedActivityType(saved.activity_type)
+      baselineRef.current = JSON.stringify(form)
+      if (stayOpen) {
+        onSavedStayOpen?.(saved)
       } else {
-        await tasksApi.create(payload)
+        onSuccess()
       }
-      onSuccess()
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan task')
     } finally {
       setSubmitting(false)
     }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    // Native form submission (Enter key, or the first submit button) maps to
+    // "stay open" in Save & Close mode — "Simpan & Tutup" is a plain button
+    // with its own explicit handler so it never fires from Enter by accident.
+    await submit(saveAndClose ?? false)
   }
 
   const projectOptions = [
@@ -95,8 +129,8 @@ export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCan
   const statusOptions = TASK_STATUS_OPTIONS.filter(o => o.value !== '')
   const quadrantOptions = QUADRANT_OPTIONS.filter(o => o.value !== '')
 
-  return (
-    <form className={styles.form} onSubmit={handleSubmit}>
+  const structureFields = (
+    <>
       <div className={styles.formField}>
         <label className={[styles.formLabel, styles.formLabelRequired].join(' ')}>Proyek</label>
         <Select
@@ -198,25 +232,54 @@ export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCan
           <p className={styles.formHint}>Isi setelah task dikerjakan.</p>
         </div>
       </div>
+    </>
+  )
 
-      <div className={styles.formField}>
-        <label className={styles.formLabel}>Catatan</label>
-        <textarea
-          className={styles.textArea}
-          value={form.notes}
-          onChange={e => set('notes', e.target.value)}
-          placeholder="Catatan (opsional)"
-          rows={3}
-        />
-      </div>
+  const contextFields = (
+    <div className={styles.formField}>
+      <label className={styles.formLabel}>Catatan</label>
+      <textarea
+        className={styles.textArea}
+        value={form.notes}
+        onChange={e => set('notes', e.target.value)}
+        placeholder="Catatan (opsional)"
+        rows={twoColumn ? 12 : 3}
+      />
+    </div>
+  )
+
+  return (
+    <form className={styles.form} onSubmit={handleSubmit}>
+      {twoColumn ? (
+        <div className={styles.formColumns}>
+          <div className={styles.formColLeft}>{structureFields}</div>
+          <div className={styles.formColRight}>{contextFields}</div>
+        </div>
+      ) : (
+        <>
+          {structureFields}
+          {contextFields}
+        </>
+      )}
 
       {error && <p className={styles.formError}>{error}</p>}
 
       <div className={styles.formActions}>
         <Button type="button" variant="secondary" onClick={onCancel} disabled={submitting}>Batal</Button>
-        <Button type="submit" variant="primary" disabled={submitting}>
-          {submitting ? 'Menyimpan…' : isEdit ? 'Simpan' : 'Tambah Task'}
-        </Button>
+        {saveAndClose ? (
+          <>
+            <Button type="submit" variant="secondary" disabled={submitting}>
+              {submitting ? 'Menyimpan…' : 'Simpan'}
+            </Button>
+            <Button type="button" variant="primary" disabled={submitting} onClick={() => submit(false)}>
+              {'Simpan & Tutup'}
+            </Button>
+          </>
+        ) : (
+          <Button type="submit" variant="primary" disabled={submitting}>
+            {submitting ? 'Menyimpan…' : isEdit ? 'Simpan' : 'Tambah Task'}
+          </Button>
+        )}
       </div>
     </form>
   )

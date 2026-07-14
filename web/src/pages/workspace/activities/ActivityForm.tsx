@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { activitiesApi, categoriesApi } from '../../../api/workspace'
 import type { Activity } from '../../../api/workspace'
 import { useApiData } from '../../../hooks/useApiData'
@@ -11,8 +11,20 @@ import styles from '../workspace.module.css'
 
 interface Props {
   initial?: Activity
+  /** Called after a successful save that should close the editor (legacy
+   * single-button callers use this as their only save handler). */
   onSuccess: () => void
   onCancel: () => void
+  /** Renders a two-column "Struktur & Jadwal" / "Konteks & Hasil" layout
+   * instead of the legacy single-column stack — used by the large edit modal. */
+  twoColumn?: boolean
+  /** Adds a "Simpan" button that saves without closing, alongside "Simpan &
+   * Tutup". When omitted, a single legacy submit button is shown instead. */
+  saveAndClose?: boolean
+  /** Called after "Simpan" (stay open) succeeds, with the server response. */
+  onSavedStayOpen?: (activity: Activity) => void
+  /** Reports live dirty state so a wrapping modal can gate unsaved-close. */
+  onDirtyChange?: (dirty: boolean) => void
 }
 
 interface FormState {
@@ -31,12 +43,8 @@ interface FormState {
   outcome: string
 }
 
-export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
-  const isEdit = !!initial
-  const module = useModule()
-  const requiresCategory = module === 'workspace'
-
-  const [form, setForm] = useState<FormState>({
+function toFormState(initial: Activity | undefined): FormState {
+  return {
     title: initial?.title ?? '',
     activity_type: initial?.activity_type ?? 'task',
     category_id: initial?.category_id != null ? String(initial.category_id) : '',
@@ -50,11 +58,27 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
     actual_minutes: initial?.actual_minutes ? String(initial.actual_minutes) : '',
     notes: initial?.notes ?? '',
     outcome: initial?.outcome ?? '',
-  })
+  }
+}
+
+export function ActivityForm({ initial, onSuccess, onCancel, twoColumn, saveAndClose, onSavedStayOpen, onDirtyChange }: Props) {
+  const module = useModule()
+  const requiresCategory = module === 'workspace'
+
+  // Tracks the entity being edited across a "stay open" save — the first
+  // Simpan on a create form must not create a second row on the next click.
+  const [savedId, setSavedId] = useState<number | null>(initial?.id ?? null)
+  const isEdit = savedId != null
+
+  const [form, setForm] = useState<FormState>(() => toFormState(initial))
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [categoryError, setCategoryError] = useState('')
   const categorySelectRef = useRef<HTMLSelectElement>(null)
+  const baselineRef = useRef(JSON.stringify(form))
+
+  const dirty = JSON.stringify(form) !== baselineRef.current
+  useEffect(() => { onDirtyChange?.(dirty) }, [dirty, onDirtyChange])
 
   const [catsState] = useApiData(
     (sig) => requiresCategory ? categoriesApi.list('workspace', sig) : Promise.resolve({ categories: [] }),
@@ -66,8 +90,7 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
     setForm(prev => ({ ...prev, [k]: v }))
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  async function submit(stayOpen: boolean) {
     if (!form.title.trim()) { setError('Judul aktivitas wajib diisi'); return }
     if (requiresCategory && !form.category_id) {
       setCategoryError('Kategori wajib dipilih')
@@ -95,17 +118,27 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
         notes: form.notes,
         outcome: form.outcome,
       }
-      if (isEdit) {
-        await activitiesApi.update(initial!.id, payload)
+      const saved = isEdit ? await activitiesApi.update(savedId!, payload) : await activitiesApi.create(payload)
+      setSavedId(saved.id)
+      baselineRef.current = JSON.stringify(form)
+      if (stayOpen) {
+        onSavedStayOpen?.(saved)
       } else {
-        await activitiesApi.create(payload)
+        onSuccess()
       }
-      onSuccess()
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan aktivitas')
     } finally {
       setSubmitting(false)
     }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    // Native form submission (Enter key, or the first submit button) maps to
+    // "stay open" in Save & Close mode — "Simpan & Tutup" is a plain button
+    // with its own explicit handler so it never fires from Enter by accident.
+    await submit(saveAndClose ?? false)
   }
 
   const statusOptions = TASK_STATUS_OPTIONS.filter(o => o.value !== '')
@@ -122,8 +155,8 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
   ]
   const categoryDisabled = catsState.status === 'loading' || categories.length === 0
 
-  return (
-    <form className={styles.form} onSubmit={handleSubmit}>
+  const structureFields = (
+    <>
       <div className={styles.formField}>
         <label className={[styles.formLabel, styles.formLabelRequired].join(' ')}>Judul</label>
         <Input
@@ -247,7 +280,11 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
           <p className={styles.formHint}>Isi setelah aktivitas dikerjakan.</p>
         </div>
       </div>
+    </>
+  )
 
+  const contextFields = (
+    <>
       <div className={styles.formField}>
         <label className={styles.formLabel}>Catatan</label>
         <textarea
@@ -255,7 +292,7 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
           value={form.notes}
           onChange={e => set('notes', e.target.value)}
           placeholder="Catatan (opsional)"
-          rows={2}
+          rows={twoColumn ? 6 : 2}
         />
       </div>
 
@@ -266,17 +303,44 @@ export function ActivityForm({ initial, onSuccess, onCancel }: Props) {
           value={form.outcome}
           onChange={e => set('outcome', e.target.value)}
           placeholder="Hasil yang dicapai (opsional)"
-          rows={2}
+          rows={twoColumn ? 6 : 2}
         />
       </div>
+    </>
+  )
+
+  return (
+    <form className={styles.form} onSubmit={handleSubmit}>
+      {twoColumn ? (
+        <div className={styles.formColumns}>
+          <div className={styles.formColLeft}>{structureFields}</div>
+          <div className={styles.formColRight}>{contextFields}</div>
+        </div>
+      ) : (
+        <>
+          {structureFields}
+          {contextFields}
+        </>
+      )}
 
       {error && <p className={styles.formError}>{error}</p>}
 
       <div className={styles.formActions}>
         <Button type="button" variant="secondary" onClick={onCancel} disabled={submitting}>Batal</Button>
-        <Button type="submit" variant="primary" disabled={submitting}>
-          {submitting ? 'Menyimpan…' : isEdit ? 'Simpan' : 'Tambah Aktivitas'}
-        </Button>
+        {saveAndClose ? (
+          <>
+            <Button type="submit" variant="secondary" disabled={submitting}>
+              {submitting ? 'Menyimpan…' : 'Simpan'}
+            </Button>
+            <Button type="button" variant="primary" disabled={submitting} onClick={() => submit(false)}>
+              Simpan & Tutup
+            </Button>
+          </>
+        ) : (
+          <Button type="submit" variant="primary" disabled={submitting}>
+            {submitting ? 'Menyimpan…' : isEdit ? 'Simpan' : 'Tambah Aktivitas'}
+          </Button>
+        )}
       </div>
     </form>
   )

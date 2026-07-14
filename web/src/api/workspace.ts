@@ -53,6 +53,7 @@ export interface Activity {
   id: number
   module: string
   category_id: number | null
+  category_name?: string | null
   activity_type: string
   title: string
   notes: string
