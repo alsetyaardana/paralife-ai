@@ -15,7 +15,7 @@ from ...core.helpers import (
 )
 from ...core.schemas import WorkAssetIn
 from ...core.serializers import attachment_json, serialize_work_asset
-from ...models import Attachment, Note, Project, WorkAsset
+from ...models import Attachment, Project, WorkAsset
 
 settings = get_settings()
 router = APIRouter(tags=["files"])
@@ -237,13 +237,3 @@ def download_work_asset(item_id: int, _auth: AuthContext = Depends(get_auth_cont
     return FileResponse(work_asset_path(item), media_type=item.mime_type, filename=item.original_name, content_disposition_type="attachment")
 
 
-@router.get("/media/{attachment_id}")
-def public_media(attachment_id: str, db: Session = Depends(get_db)):
-    item = db.get(Attachment, attachment_id)
-    if not item or item.entity_type != "note":
-        raise HTTPException(404, "Media tidak ditemukan")
-    note = db.get(Note, item.entity_id)
-    if not note or note.status != "published" or note.visibility != "public":
-        raise HTTPException(404, "Media tidak ditemukan")
-    disposition = "inline" if is_previewable(item.mime_type) else "attachment"
-    return FileResponse(attachment_path(item), media_type=item.mime_type, filename=item.original_name, content_disposition_type=disposition)

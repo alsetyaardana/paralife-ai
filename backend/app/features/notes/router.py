@@ -1,13 +1,11 @@
+import logging
 import re
 from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
-from markupsafe import Markup
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -24,9 +22,26 @@ from ...models import Attachment, Note, NoteCategory
 
 settings = get_settings()
 router = APIRouter(tags=["notes"])
+logger = logging.getLogger(__name__)
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-templates = Jinja2Templates(directory=BASE_DIR / "templates")
 md = MarkdownIt("commonmark", {"html": False, "linkify": True, "typographer": True, "breaks": True})
+WEBHOOK_SAFE_ERROR = "Publikasi gagal dikirim. Silakan coba lagi."
+
+
+def raise_webhook_error(note_id: int, action: str, error: httpx.HTTPStatusError | httpx.RequestError) -> None:
+    # Logs the failure category for operators without leaking the upstream n8n
+    # response body (which may contain internal details) back to the client.
+    if isinstance(error, httpx.HTTPStatusError):
+        logger.warning(
+            "n8n webhook failure note_id=%s action=%s category=http_status status=%s",
+            note_id, action, error.response.status_code,
+        )
+    else:
+        logger.warning(
+            "n8n webhook failure note_id=%s action=%s category=request_error error_type=%s",
+            note_id, action, type(error).__name__,
+        )
+    raise HTTPException(502, WEBHOOK_SAFE_ERROR) from error
 
 
 def note_attachment_payloads(db: Session, note_id: int, base_url: str) -> list[dict]:
@@ -40,7 +55,6 @@ def note_attachment_payloads(db: Session, note_id: int, base_url: str) -> list[d
         data = attachment_json(item)
         data["preview_url"] = f"{base_url}{data['preview_url']}"
         data["download_url"] = f"{base_url}{data['download_url']}"
-        data["public_url"] = f"{base_url}{data['public_url']}"
         payloads.append(data)
     return payloads
 
@@ -244,10 +258,8 @@ async def publish_note(
             payload = publish_payload(item, slug, content, image_urls)
             response = await client.post(row.publish_content_webhook_url, json=payload)
         response.raise_for_status()
-    except httpx.HTTPStatusError as error:
-        raise HTTPException(502, f"n8n publish HTTP {error.response.status_code}: {error.response.text[:500]}") from error
-    except httpx.RequestError as error:
-        raise HTTPException(502, f"Tidak dapat terhubung ke n8n publish: {error}") from error
+    except (httpx.HTTPStatusError, httpx.RequestError) as error:
+        raise_webhook_error(item.id, "publish", error)
     item.status = "published"
     item.visibility = "public"
     if not item.published_at:
@@ -280,10 +292,8 @@ async def unpublish_note(
         async with httpx.AsyncClient(timeout=settings.ai_timeout_seconds) as client:
             response = await client.post(row.publish_content_webhook_url, json=payload)
         response.raise_for_status()
-    except httpx.HTTPStatusError as error:
-        raise HTTPException(502, f"n8n unpublish HTTP {error.response.status_code}: {error.response.text[:500]}") from error
-    except httpx.RequestError as error:
-        raise HTTPException(502, f"Tidak dapat terhubung ke n8n unpublish: {error}") from error
+    except (httpx.HTTPStatusError, httpx.RequestError) as error:
+        raise_webhook_error(item.id, "unpublish", error)
     item.status = "ready"
     item.visibility = "internal"
     item.published_at = None
@@ -309,10 +319,8 @@ async def publish_note_images(
     try:
         async with httpx.AsyncClient(timeout=settings.ai_timeout_seconds) as client:
             image_urls, image_filenames = await publish_images_to_n8n(client, row.publish_image_webhook_url, slug, images)
-    except httpx.HTTPStatusError as error:
-        raise HTTPException(502, f"n8n image HTTP {error.response.status_code}: {error.response.text[:500]}") from error
-    except httpx.RequestError as error:
-        raise HTTPException(502, f"Tidak dapat terhubung ke n8n image upload: {error}") from error
+    except (httpx.HTTPStatusError, httpx.RequestError) as error:
+        raise_webhook_error(item.id, "image", error)
     return {"ok": True, "images": image_urls, "image_filenames": image_filenames}
 
 
@@ -339,10 +347,8 @@ async def publish_note_content(
         async with httpx.AsyncClient(timeout=settings.ai_timeout_seconds) as client:
             response = await client.post(row.publish_content_webhook_url, json=payload)
         response.raise_for_status()
-    except httpx.HTTPStatusError as error:
-        raise HTTPException(502, f"n8n publish HTTP {error.response.status_code}: {error.response.text[:500]}") from error
-    except httpx.RequestError as error:
-        raise HTTPException(502, f"Tidak dapat terhubung ke n8n publish: {error}") from error
+    except (httpx.HTTPStatusError, httpx.RequestError) as error:
+        raise_webhook_error(item.id, "publish", error)
     item.status = "published"
     item.visibility = "public"
     if not item.published_at:
@@ -363,26 +369,13 @@ def delete_note(item_id: int, _auth: AuthContext = Depends(require_csrf), db: Se
     return {"ok": True}
 
 
-@router.get("/notes", response_class=HTMLResponse)
-def public_notes(request: Request, db: Session = Depends(get_db)):
-    notes = db.scalars(
-        select(Note)
-        .where(Note.status == "published", Note.visibility == "public")
-        .order_by(Note.published_at.desc(), Note.note_date.desc())
-    ).all()
-    return templates.TemplateResponse(request, "public_notes.html", {"app_name": settings.app_name, "notes": notes})
+@router.get("/notes")
+def public_notes_removed():
+    # Public Notes are no longer rendered by Paralife; publishing now hands off
+    # to n8n, which generates the static site on GitHub Pages.
+    raise HTTPException(410, "Public Notes tidak lagi disajikan oleh Paralife.")
 
 
-@router.get("/notes/{slug}", response_class=HTMLResponse)
-def public_note(request: Request, slug: str, db: Session = Depends(get_db)):
-    note = db.scalar(
-        select(Note).where(Note.slug == slug, Note.status == "published", Note.visibility == "public")
-    )
-    if not note:
-        raise HTTPException(404, "Tulisan tidak ditemukan")
-    rendered = Markup(md.render(note.content))
-    return templates.TemplateResponse(
-        request,
-        "public_note.html",
-        {"app_name": settings.app_name, "note": note, "rendered": rendered},
-    )
+@router.get("/notes/{slug}")
+def public_note_removed(slug: str):
+    raise HTTPException(410, "Public Notes tidak lagi disajikan oleh Paralife.")

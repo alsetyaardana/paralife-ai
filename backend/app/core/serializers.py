@@ -177,7 +177,6 @@ def attachment_json(item: Attachment) -> dict:
         "previewable": is_previewable(item.mime_type),
         "preview_url": f"/api/attachments/{item.id}/preview",
         "download_url": f"/api/attachments/{item.id}/download",
-        "public_url": f"/media/{item.id}",
         "created_at": dt(item.created_at),
     }
 

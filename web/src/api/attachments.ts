@@ -12,7 +12,6 @@ export interface Attachment {
   previewable: boolean
   preview_url: string
   download_url: string
-  public_url: string
   created_at: string
 }
 
