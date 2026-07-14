@@ -1,8 +1,14 @@
 # Web Client — Current State
 
-Last updated: 2026-06-30
+Last updated: 2026-06-30 (see 2026-07-14 addendum below)
 Branch: feature/web-redesign-prep
 Status: **React 18 + Vite 5 + TypeScript — Finance (M17/M18) + Core domain (M19) + Supporting modules (M20) complete**
+
+> **2026-07-14 addendum:** Repository cleanup confirmed the React SPA (served at `/app`) is the
+> sole active Web frontend. The legacy vanilla-JS dashboard (`app-v1.2.js` + `dashboard.html`)
+> was dead code and has been removed. The Jinja `/login` page (referenced in §2 below) and the
+> public `/notes` "Ardnotes" pages remain — they are intentionally outside the SPA, not remnants
+> of it. Full inventory and security findings: `docs/security/WEB_SECURITY_AUDIT.md`.
 
 ---
 

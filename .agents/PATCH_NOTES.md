@@ -4,6 +4,28 @@
 
 ---
 
+## [2026-07-14] - Repository Cleanup & Security Audit
+
+Branch: `codex/repo-cleanup-security-audit` (from `main` @ `0e51d94`). NOT DEPLOYED — production remains on `4fa6144`. Full report: `docs/security/WEB_SECURITY_AUDIT.md`.
+
+### Legacy frontend cleanup
+- Removed `backend/app/templates/dashboard.html` and `backend/app/static/app-v1.2.js` — both were dead code (the pre-React vanilla-JS dashboard shell and its script bundle), unreferenced by any route, test, or build step. `app-v1.2.css` and the Jinja `login.html`/`public_notes.html`/`public_note.html` templates remain, since they're actively used (non-JS `/login` fallback, public "Ardnotes" pages).
+- Corrected `docs/web/WEB_ARCHITECTURE.md` (added a superseded banner — it described the retired vanilla-JS architecture as current) and `docs/repository/REPOSITORY_STRUCTURE.md`'s static/templates inventory.
+
+### Security hardening
+- CSP `script-src` no longer includes `'unsafe-inline'`/`'unsafe-eval'` (the built SPA has no inline scripts; browser-verified with the tightened policy across Dashboard, Search, and an XSS payload test). Added `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`.
+- `Strict-Transport-Security` now sent when `APP_ENV=production` (never in dev).
+- Added `backend/tests/test_files.py` (previously zero coverage on the attachments feature) covering unauthenticated upload/download rejection, disallowed extensions, magic-byte signature mismatches, and 404s.
+- Added CSRF-invalid-token and security-header regression tests to `backend/tests/test_auth.py`.
+
+### Audit findings
+No Critical or High findings. See `docs/security/WEB_SECURITY_AUDIT.md` for the full findings table, dependency audit (npm: 0 runtime vulnerabilities; pip-audit unavailable, manual pin review only), and browser verification log.
+
+### Verification
+Backend 318/318 (309 baseline + 9 new). Frontend 155/155 (unchanged — no frontend code touched). Lint/Typecheck/Build all PASS.
+
+---
+
 ## [2026-07-14] - Final Polish: Global Search Historical Scope, Favicon, Verification Gaps
 
 Branch: `codex/workspace-final-polish` (from `main` @ `3960164`). NOT DEPLOYED — production remains on `4fa6144`. Main development commit now includes both the Editing Speedrun and this Final Polish work.
