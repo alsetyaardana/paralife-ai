@@ -281,6 +281,19 @@
   font-size: var(--font-size-sm);
 }
 
+@media (max-width: 480px) {
+  .filterBar {
+    gap: var(--space-2);
+  }
+  .searchWrap {
+    min-width: 100%;
+    max-width: 100%;
+  }
+  .dateInput {
+    max-width: 42%;
+  }
+}
+
 .dateNavButton {
   display: flex;
   align-items: center;
