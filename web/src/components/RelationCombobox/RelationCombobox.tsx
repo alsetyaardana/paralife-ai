@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useDebounce } from '../../hooks/useDebounce'
 import type { RelationOption, RelationOptionsResponse } from '../../api/workspace'
 import styles from './RelationCombobox.module.css'
@@ -22,10 +22,10 @@ interface RelationComboboxProps {
 
 const FALLBACK_LABEL = 'Item terpilih'
 
-export function RelationCombobox({
+export const RelationCombobox = forwardRef<HTMLInputElement, RelationComboboxProps>(function RelationCombobox({
   value, onChange, selectedLabel, fetchPage, placeholder = 'Cari...', emptyOptionLabel = '(Tidak ada)',
   disabled, pageSize = 20, ...rest
-}: RelationComboboxProps) {
+}, forwardedRef) {
   const [open, setOpen] = useState(false)
   const [searchInput, setSearchInput] = useState('')
   const debouncedSearch = useDebounce(searchInput, 300)
@@ -39,6 +39,7 @@ export function RelationCombobox({
   const requestIdRef = useRef(0)
   const containerRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  useImperativeHandle(forwardedRef, () => inputRef.current as HTMLInputElement)
 
   const selectedItem = items.find(i => String(i.id) === value)
   const displayLabel = value === '' ? '' : (selectedItem?.name ?? selectedLabel ?? FALLBACK_LABEL)
@@ -193,4 +194,4 @@ export function RelationCombobox({
       )}
     </div>
   )
-}
+})

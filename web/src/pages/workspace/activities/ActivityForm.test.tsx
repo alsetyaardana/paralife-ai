@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ActivityForm } from './ActivityForm'
@@ -13,20 +13,21 @@ vi.mock('../../../api/workspace', async () => {
       update: vi.fn(),
     },
     categoriesApi: {
-      list: vi.fn(),
+      options: vi.fn(),
     },
   }
 })
 
-const categories = [
-  { id: 7, module: 'workspace', name: 'Ops', color: '#6C9CFF', sort_order: 0 },
-  { id: 9, module: 'workspace', name: 'Sales', color: '#22C55E', sort_order: 1 },
-]
+const categoryOptionsResponse = {
+  items: [{ id: 7, name: 'Ops' }, { id: 9, name: 'Sales' }],
+  page: 1, page_size: 20, total: 2, total_pages: 1, has_more: false,
+}
 
 const initialActivity: Activity = {
   id: 42,
   module: 'workspace',
   category_id: 9,
+  category_name: 'Sales',
   activity_type: 'meeting',
   title: 'Follow up customer',
   notes: 'Existing notes',
@@ -47,37 +48,37 @@ const initialActivity: Activity = {
   updated_at: '2026-07-01T00:00:00',
 }
 
-function categorySelect() {
-  const field = screen.getByText('Kategori').closest('div')
-  if (!field) throw new Error('Kategori field not found')
-  return within(field).getByRole('combobox') as HTMLSelectElement
+function categoryCombobox() {
+  return screen.getByRole('combobox', { name: 'Kategori' })
 }
 
 describe('ActivityForm', () => {
   beforeEach(() => {
-    vi.mocked(categoriesApi.list).mockResolvedValue({ categories })
-    vi.mocked(activitiesApi.create).mockResolvedValue({ ...initialActivity, id: 99, category_id: 7 })
+    vi.clearAllMocks()
+    vi.mocked(categoriesApi.options).mockResolvedValue(categoryOptionsResponse)
+    vi.mocked(activitiesApi.create).mockResolvedValue({ ...initialActivity, id: 99, category_id: 7, category_name: 'Ops' })
     vi.mocked(activitiesApi.update).mockResolvedValue(initialActivity)
   })
 
-  it('renders a required Workspace category selector', async () => {
+  it('renders a required Workspace category selector that lazily lists options on open', async () => {
+    const user = userEvent.setup()
     render(<ActivityForm onSuccess={vi.fn()} onCancel={vi.fn()} />)
 
-    expect(await screen.findByText('Ops')).toBeInTheDocument()
     expect(screen.getByText('Kategori').className).toContain('formLabelRequired')
-    expect(categorySelect()).toHaveValue('')
+    expect(categoriesApi.options).not.toHaveBeenCalled()
+    await user.click(categoryCombobox())
+    expect(await screen.findByRole('option', { name: 'Ops' })).toBeInTheDocument()
   })
 
   it('blocks submit visibly and focuses category when category is missing', async () => {
     const user = userEvent.setup()
     render(<ActivityForm onSuccess={vi.fn()} onCancel={vi.fn()} />)
-    await screen.findByText('Ops')
 
     await user.type(screen.getByPlaceholderText('Judul aktivitas'), 'Review pipeline')
     await user.click(screen.getByRole('button', { name: 'Tambah Aktivitas' }))
 
     expect(await screen.findByText('Kategori wajib dipilih')).toBeInTheDocument()
-    expect(categorySelect()).toHaveFocus()
+    expect(categoryCombobox()).toHaveFocus()
     expect(activitiesApi.create).not.toHaveBeenCalled()
   })
 
@@ -85,10 +86,10 @@ describe('ActivityForm', () => {
     const user = userEvent.setup()
     const onSuccess = vi.fn()
     render(<ActivityForm onSuccess={onSuccess} onCancel={vi.fn()} />)
-    await screen.findByText('Ops')
 
     await user.type(screen.getByPlaceholderText('Judul aktivitas'), 'Review pipeline')
-    await user.selectOptions(categorySelect(), '7')
+    await user.click(categoryCombobox())
+    await user.click(await screen.findByRole('option', { name: 'Ops' }))
     await user.click(screen.getByRole('button', { name: 'Tambah Aktivitas' }))
 
     await waitFor(() => expect(activitiesApi.create).toHaveBeenCalled())
@@ -100,12 +101,12 @@ describe('ActivityForm', () => {
     expect(onSuccess).toHaveBeenCalled()
   })
 
-  it('preselects and preserves the existing category when editing', async () => {
+  it('preselects and preserves the existing category when editing, without a detail fetch', async () => {
     const user = userEvent.setup()
     render(<ActivityForm initial={initialActivity} onSuccess={vi.fn()} onCancel={vi.fn()} />)
-    await screen.findByText('Sales')
 
-    expect(categorySelect()).toHaveValue('9')
+    expect(categoryCombobox()).toHaveValue('Sales')
+    expect(categoriesApi.options).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Simpan' }))
 
     await waitFor(() => expect(activitiesApi.update).toHaveBeenCalled())

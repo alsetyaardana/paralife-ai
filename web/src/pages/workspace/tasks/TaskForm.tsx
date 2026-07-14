@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { tasksApi } from '../../../api/workspace'
+import { tasksApi, projectsApi } from '../../../api/workspace'
 import type { Task, Project } from '../../../api/workspace'
 import { Input } from '../../../components/Input/Input'
 import { Select } from '../../../components/Select/Select'
 import { Button } from '../../../components/Button/Button'
+import { RelationCombobox } from '../../../components/RelationCombobox/RelationCombobox'
 import { TASK_STATUS_OPTIONS, TASK_STATUS_HELPER, QUADRANT_OPTIONS } from '../../domainUtils'
 import styles from '../workspace.module.css'
 
@@ -65,6 +66,9 @@ export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCan
   const isEdit = savedId != null
 
   const [form, setForm] = useState<FormState>(() => toFormState(initial, defaultProjectId, projects))
+  const [projectLabel, setProjectLabel] = useState(
+    () => initial?.project_name ?? projects.find(p => p.id === (defaultProjectId ?? projects[0]?.id))?.name ?? '',
+  )
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const baselineRef = useRef(JSON.stringify(form))
@@ -122,10 +126,6 @@ export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCan
     await submit(saveAndClose ?? false)
   }
 
-  const projectOptions = [
-    { value: '', label: 'Pilih proyek…' },
-    ...projects.map(p => ({ value: String(p.id), label: p.name })),
-  ]
   const statusOptions = TASK_STATUS_OPTIONS.filter(o => o.value !== '')
   const quadrantOptions = QUADRANT_OPTIONS.filter(o => o.value !== '')
 
@@ -133,10 +133,14 @@ export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCan
     <>
       <div className={styles.formField}>
         <label className={[styles.formLabel, styles.formLabelRequired].join(' ')}>Proyek</label>
-        <Select
-          options={projectOptions}
+        <RelationCombobox
+          aria-label="Proyek"
+          placeholder="Cari proyek..."
           value={form.project_id}
-          onChange={e => set('project_id', e.target.value)}
+          selectedLabel={projectLabel}
+          onChange={(value, label) => { set('project_id', value); setProjectLabel(label) }}
+          emptyOptionLabel="Pilih proyek..."
+          fetchPage={(params, signal) => projectsApi.options({ module: 'workspace', ...params }, signal)}
         />
       </div>
 

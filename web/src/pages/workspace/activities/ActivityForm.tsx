@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { activitiesApi, categoriesApi } from '../../../api/workspace'
 import type { Activity } from '../../../api/workspace'
-import { useApiData } from '../../../hooks/useApiData'
 import { Input } from '../../../components/Input/Input'
 import { Select } from '../../../components/Select/Select'
 import { Button } from '../../../components/Button/Button'
+import { RelationCombobox } from '../../../components/RelationCombobox/RelationCombobox'
 import { TASK_STATUS_OPTIONS, TASK_STATUS_HELPER, QUADRANT_OPTIONS, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_OPTIONS as CANONICAL_TYPE_OPTIONS } from '../../domainUtils'
 import { useModule } from '../ModuleContext'
 import styles from '../workspace.module.css'
@@ -71,20 +71,15 @@ export function ActivityForm({ initial, onSuccess, onCancel, twoColumn, saveAndC
   const isEdit = savedId != null
 
   const [form, setForm] = useState<FormState>(() => toFormState(initial))
+  const [categoryLabel, setCategoryLabel] = useState(initial?.category_name ?? '')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [categoryError, setCategoryError] = useState('')
-  const categorySelectRef = useRef<HTMLSelectElement>(null)
+  const categoryComboboxRef = useRef<HTMLInputElement>(null)
   const baselineRef = useRef(JSON.stringify(form))
 
   const dirty = JSON.stringify(form) !== baselineRef.current
   useEffect(() => { onDirtyChange?.(dirty) }, [dirty, onDirtyChange])
-
-  const [catsState] = useApiData(
-    (sig) => requiresCategory ? categoriesApi.list('workspace', sig) : Promise.resolve({ categories: [] }),
-    [requiresCategory],
-  )
-  const categories = catsState.status === 'ok' ? catsState.data.categories : []
 
   function set<K extends keyof FormState>(k: K, v: FormState[K]) {
     setForm(prev => ({ ...prev, [k]: v }))
@@ -95,7 +90,7 @@ export function ActivityForm({ initial, onSuccess, onCancel, twoColumn, saveAndC
     if (requiresCategory && !form.category_id) {
       setCategoryError('Kategori wajib dipilih')
       setError('')
-      categorySelectRef.current?.focus()
+      categoryComboboxRef.current?.focus()
       return
     }
     setSubmitting(true)
@@ -149,12 +144,6 @@ export function ActivityForm({ initial, onSuccess, onCancel, twoColumn, saveAndC
   const typeOptions = CANONICAL_TYPE_OPTIONS.some(o => o.value === form.activity_type) || !form.activity_type
     ? CANONICAL_TYPE_OPTIONS
     : [{ value: form.activity_type, label: ACTIVITY_TYPE_LABELS[form.activity_type] ?? form.activity_type }, ...CANONICAL_TYPE_OPTIONS]
-  const categoryOptions = [
-    { value: '', label: catsState.status === 'loading' ? 'Memuat kategori...' : 'Pilih kategori' },
-    ...categories.map(c => ({ value: String(c.id), label: c.name })),
-  ]
-  const categoryDisabled = catsState.status === 'loading' || categories.length === 0
-
   const structureFields = (
     <>
       <div className={styles.formField}>
@@ -192,21 +181,21 @@ export function ActivityForm({ initial, onSuccess, onCancel, twoColumn, saveAndC
         {requiresCategory && (
           <div className={styles.formField}>
             <label className={[styles.formLabel, styles.formLabelRequired].join(' ')}>Kategori</label>
-            <Select
-              ref={categorySelectRef}
-              options={categoryOptions}
+            <RelationCombobox
+              ref={categoryComboboxRef}
+              aria-label="Kategori"
+              placeholder="Cari kategori..."
               value={form.category_id}
-              onChange={e => {
-                set('category_id', e.target.value)
-                if (e.target.value) setCategoryError('')
+              selectedLabel={categoryLabel}
+              onChange={(value, label) => {
+                set('category_id', value)
+                setCategoryLabel(label)
+                if (value) setCategoryError('')
               }}
-              disabled={categoryDisabled}
+              emptyOptionLabel="Pilih kategori..."
+              fetchPage={(params, signal) => categoriesApi.options({ module: 'workspace', ...params }, signal)}
             />
             {categoryError && <p className={styles.formError}>{categoryError}</p>}
-            {catsState.status === 'error' && <p className={styles.formError}>{catsState.message}</p>}
-            {catsState.status === 'ok' && categories.length === 0 && (
-              <p className={styles.formError}>Belum ada kategori Workspace. Buat kategori terlebih dahulu.</p>
-            )}
           </div>
         )}
         <div className={styles.formField}>
