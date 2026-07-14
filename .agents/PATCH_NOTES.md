@@ -4,6 +4,46 @@
 
 ---
 
+## [2026-07-14] - Final Polish: Global Search Historical Scope, Favicon, Verification Gaps
+
+Branch: `codex/workspace-final-polish` (from `main` @ `3960164`). NOT DEPLOYED — production remains on `4fa6144`. Main development commit now includes both the Editing Speedrun and this Final Polish work.
+
+### P0 — Global Search default scope
+- `GET /api/search` now defaults `include_completed=true` and `include_archived=true` (previously `include_archived` defaulted `false`; there was no "completed" concept at all) — full historical scope (`todo/pending/doing/deferred/done/archived`) by default.
+- Two fully independent toggles: `include_completed=false` excludes only `status=done` (Project/Task/Activity); `include_archived=false` excludes only `status=archived` (all entity types). Neither affects the other.
+- Task/Activity search now also matches `notes` (and `outcome` for Activity), not just title, with a matched-snippet fallback in the response's new `content` field.
+- Response is now paginated (`page`/`page_size`, replacing the old flat `limit`) and deterministically sorted (`updated_at desc`, entity_type/id tiebreak) — was previously an unpaginated flat dump capped per-entity-type.
+- Task/Activity results carry `completed_at` for the search page's completed-date display.
+
+### P1 — Global Search visual UX
+- `SearchPage` persists `q`/`item_type`/`include_completed`/`include_archived`/`page` in the URL (new `searchQuery.ts`, mirrors `workspaceItemsQuery.ts`) — refresh and browser back/forward restore state exactly.
+- Typing debounces (300ms) instead of requiring a submit click.
+- "Sertakan selesai" / "Sertakan diarsipkan" are two independent, visibly-bordered toggle controls (not one combined checkbox, not just a color change) — both checked by default.
+- Filter-summary line states the active scope in plain language.
+- Results show a dedicated "Diarsipkan" badge (no longer duplicated with the plain status badge when already archived), the matched snippet, and a completed date for done/archived items.
+- Empty state offers one-click "Reset Filter" back to full default scope; error state keeps the typed query intact; clear (X) button in the search input.
+
+### P2 — Favicon
+- New `favicon.svg` (primary) — bold white "P" on a pastel periwinkle rounded square using the existing `--color-primary-container` token. Regenerated `favicon.ico`/`favicon-32x32.png`/`favicon-16x16.png` fallbacks to match. Confirmed legible and undetailed at 16×16.
+- `index.html` references the SVG first, keeping ico/png fallbacks. No manifest/PWA metadata exists in this project to update.
+
+### P3 — Editing Speedrun verification gaps closed
+- **Project combobox**: live-verified — open fires one `GET /api/projects/options?...page=1&page_size=20`; "Muat Lebih Banyak" fires one next-page request with zero duplicate options after two pages; debounced search fires one request and correctly filters; selecting an option adds zero further requests. (Production data alone wasn't enough to trigger Load More, so 26 temporary dev-only projects were seeded and removed within this session — see Test data hygiene below.)
+- **Mobile toolbar**: live measurement at 375×812 surfaced a genuine, *pre-existing and unrelated* bug — the sidebar doesn't actually collapse at narrow widths despite its `.collapsed` CSS class and `--sidebar-collapsed` (64px) variable both resolving correctly; the rendered width stays 240px regardless (a CSS specificity/ordering bug, not something this branch touched or broke). This confounds any real mobile toolbar test, since the sidebar eats most of a 375px viewport. Measuring the toolbar in isolation (sidebar hidden via DOM manipulation for measurement purposes only, no code change) showed ~5 wrapped rows even with adequate width; applied an isolated CSS-only fix (search input takes its own full-width row; date inputs capped at 42% width so both fit one row) that brought it down to ~4 rows with no horizontal overflow. This is a genuine, scoped improvement — not a full mobile redesign, and not a fix for the sidebar bug itself (explicitly out of scope per non-goals: "jangan redesign sidebar").
+- **Save-error verification**: no `TaskForm.test.tsx` existed before this branch. Added automated coverage — a failed Save keeps the modal open with input intact and the error shown, a successful retry has no duplicate create, and a repeated Simpan after success updates rather than re-creates. Not additionally forced via a live network failure in the browser (the equivalent behavior was already live-verified for the modal itself during the Editing Speedrun pass, and this new automated coverage is definitive for the specific failure/retry/duplicate-create logic).
+
+### Verification
+- Backend: **309/309** passed (290 baseline + 19 new in `backend/tests/test_search.py`).
+- Frontend: **155/155** passed (118 baseline + 37 new: `SearchPage.test.tsx`, `searchQuery.test.ts`, `favicon.test.ts`, `TaskForm.test.tsx`).
+- Lint: PASS. Typecheck: PASS. Production build: PASS.
+- BROWSER VERIFIED (local dev, `uvicorn` + `vite`, not production): Global Search — both toggles checked by default (6 statuses × Task/Activity all present); unchecking "Sertakan selesai" hides only Done; unchecking "Sertakan diarsipkan" hides only Archived; unchecking both shows only active statuses; notes search and outcome search both match with correct snippets; hard refresh and browser-back both restore the exact query/toggle state; clicking a Task result and an Activity result each open the correct detail page; no console runtime errors observed. Favicon: `favicon.svg` returns 200, no 404. Project combobox and mobile toolbar: see P3 above.
+- Known limitation carried forward: the pre-existing sidebar-doesn't-collapse-on-mobile bug (see `docs/web/CURRENT_STATE.md` Known Limitations #7) means the *actual* current mobile experience is more cramped than the isolated toolbar fix implies — fixing it is out of scope for this task.
+
+### Test data hygiene
+- Browser verification used a throwaway `verifybot` local-dev user, 25 temporary `Verify Project *` rows (for the combobox Load More test), and 12 temporary `SearchVerify Task/Activity *` rows across all six statuses (for the Global Search scope test) with distinctive notes/outcome content (`SearchVerifySnippet`/`SearchVerifyOutcome`). All were created and deleted within this session — the dev DB (`backend/data/paralife-ai.db`) ends at its original record counts (`categories=7, projects=2, tasks=10, activities=1, users=1`).
+
+---
+
 ## [2026-07-14] - Workspace Editing Speedrun: Large Modal, Paginated Relations, Compact Toolbar
 
 Branch: `codex/workspace-editing-speedrun` (from `main` @ `4fa6144`). NOT DEPLOYED — production remains on `4fa6144`.
