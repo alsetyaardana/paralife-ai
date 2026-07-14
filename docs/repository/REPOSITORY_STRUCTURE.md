@@ -33,9 +33,14 @@ Paralife/
 │   │   ├── core/               ← Auth, config, database, crypto, helpers
 │   │   ├── features/           ← Domain routers (workspace, finance, ardspace, etc.)
 │   │   ├── static/
-│   │   │   ├── web-app/        ← Built React SPA (gitignored, output of npm run build)
-│   │   │   └── app-v1.2.*      ← Legacy Jinja2 frontend assets (still served)
-│   │   └── templates/          ← Legacy Jinja2 templates (login, public notes)
+│   │   │   ├── web-app/        ← Built React SPA (gitignored, output of npm run build), served at /app
+│   │   │   └── app-v1.2.css    ← Stylesheet for the retained Jinja pages below (login, public notes)
+│   │   └── templates/          ← Jinja templates, isolated from the React SPA:
+│   │                              login.html (non-JS /login fallback), public_notes.html /
+│   │                              public_note.html (public "Ardnotes" pages). The old
+│   │                              app-v1.2.js + dashboard.html vanilla-JS dashboard was dead code
+│   │                              (unreferenced by any route) and was removed — see
+│   │                              docs/security/WEB_SECURITY_AUDIT.md.
 │   ├── data/
 │   │   ├── paralife-ai.db      ← Runtime database (gitignored)
 │   │   ├── backups/            ← Pre-deploy DB backups (gitignored via *.db)

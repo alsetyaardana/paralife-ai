@@ -5,6 +5,18 @@ Branch: feature/android-stabilization (base for feature/web-redesign-prep)
 
 ---
 
+> **SUPERSEDED (2026-07-14):** This document describes the pre-migration vanilla-JS
+> architecture (`app-v1.2.js` as the entire frontend, `GET /` rendering `dashboard.html`).
+> That architecture has been fully replaced by the React 18 + Vite SPA — see
+> `docs/web/CURRENT_STATE.md` for the current routing, API layer, and build. `dashboard.html`
+> and `app-v1.2.js` were dead code (no route referenced them) and have been removed as part of
+> the repository cleanup in `docs/security/WEB_SECURITY_AUDIT.md`. `app-v1.2.css` and
+> `login.html`/`public_notes.html`/`public_note.html` remain in use — see that audit's frontend
+> inventory for what's still active. This file is retained only as a historical record of the
+> pre-React implementation; do not treat anything below as current.
+
+---
+
 ## 1. Overview
 
 Paralife Web is a **single-page application served by the FastAPI backend**. There is no separate frontend server, no npm project, and no build pipeline. The entire frontend is two static files: `app-v1.2.css` and `app-v1.2.js`, both hand-authored vanilla JS/CSS, served via FastAPI's `StaticFiles` mount.
