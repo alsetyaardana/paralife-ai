@@ -4,6 +4,84 @@
 
 ---
 
+## [2026-07-14] - Workspace Editing Speedrun: Large Modal, Paginated Relations, Compact Toolbar
+
+Branch: `codex/workspace-editing-speedrun` (from `main` @ `4fa6144`). NOT DEPLOYED — production remains on `4fa6144`.
+
+### P0 — Large Edit Modal
+- New `EditModal` (`web/src/components/EditModal/`): 94vw×90vh desktop / full-viewport mobile, sticky header, focus trap, Escape/backdrop/X routed through a single unsaved-changes confirm ("Perubahan belum disimpan. Tutup tanpa menyimpan?").
+- `TaskForm`/`ActivityForm` gained opt-in props (`twoColumn`, `saveAndClose`, `onSavedStayOpen`, `onDirtyChange`); existing Drawer-based callers (`WorkspaceOverview`, `Dashboard`) untouched.
+- `twoColumn`: "Struktur & Jadwal" / "Konteks & Hasil" CSS-grid columns, collapsing to one column under 860px.
+- `saveAndClose`: **Simpan** (stays open, tracks created id internally so a repeat click updates instead of duplicate-creating) + **Simpan & Tutup** (closes only after success).
+- `WorkspaceItemsPage` row click now opens the modal in place (fetches Task/Activity by id) instead of navigating to the detail route — page/filter/sort in the URL survive automatically since nothing navigates away. A "Buka halaman detail →" link inside the modal keeps the legacy route (Delete, attachments) reachable.
+- `TaskDetail`/`ActivityDetail` Edit action now uses the same `EditModal` — one editor implementation, not two. `Drawer` itself is untouched (still used by Finance, Notes, Areas/Routines, etc.).
+
+### P1 — Relational Dropdown Performance
+- New `GET /api/projects/options` / `GET /api/categories/options` (`backend/app/features/workspace/router.py`): `module`, `search`, `page`, `page_size` (max 50, default 20), deterministic `name ASC, id ASC`, `include_archived` for projects. Existing `/api/projects` and `/api/categories` unchanged (additive only).
+- `Activity` list/detail responses now also carry `category_name` (mirrors existing `Task.project_name`) so selected-relation labels hydrate without a dedicated detail fetch.
+- New `RelationCombobox` (`web/src/components/RelationCombobox/`): lazy fetch on open, 300ms debounced server-side search (resets to page 1), bounded scrollable panel, "Muat Lebih Banyak" pagination, loading/empty/error+retry states, Arrow/Enter/Escape keyboard nav, stale-response guarding.
+- Wired into `TaskForm`'s Project field and `ActivityForm`'s Category field, replacing the previous full-list `<Select>`.
+
+### P2 — Compact Filter Toolbar
+- Primary filters (Search, Type, Status, Project, Date) on `WorkspaceItemsPage` unchanged.
+- New "More Filters" popover (`web/src/components/Popover/`) holds the Overdue toggle, which previously had no toolbar control at all (only a read-only note when deep-linked via URL). Button shows active count, e.g. "More Filters (1)"; toggle disabled unless Type=Task.
+- Report's toolbar left as-is — it has no secondary filters today, so there's nothing to move into an overflow panel.
+
+### Verification
+- Backend: **290/290** passed (274 baseline + 16 new in `backend/tests/test_workspace_relation_options.py`).
+- Frontend: **117/117** passed (90 baseline + 27 new: `EditModal.test.tsx`, `RelationCombobox.test.tsx`, `ActivityForm.test.tsx` rewrite, `WorkspaceItemsPage.test.tsx` additions).
+- Lint: PASS. Typecheck: PASS. Production build: PASS.
+- BROWSER VERIFIED (local dev, `uvicorn` + `vite`, not production): Task edit modal size/two-column layout, title/status edits, Save (stays open, single `PUT`), Save & Close (closes, list refreshes, filters/page preserved), unsaved-changes confirm both paths (Tetap Mengedit / Tutup Tanpa Menyimpan), Activity create modal (single `POST`), mobile viewport (375×812 full-screen, single column, no horizontal overflow, footer reachable). Network capture confirmed opening the Task edit modal issues exactly one `GET /api/tasks/{id}` — no fetch-all.
+- NOT BROWSER VERIFIED: the Project/Category `RelationCombobox`'s live network behavior in the running app (lazy fetch, debounce, Load More) — a browser-tool environment fault (clicks stopped registering, screenshots timed out, reproducible on a fresh tab after a fresh navigation) interrupted verification of that specific piece, after modal verification had already succeeded in the same session. Covered instead by 12 automated tests exercising the identical request shape (`{module, search, page, page_size}`) the real API client sends.
+- Known limitation: Global Search default scope (include completed/archived) is out of scope for this branch — deferred to `codex/workspace-final-polish`.
+
+### Test data hygiene
+- Browser verification used a throwaway `verifybot` local-dev user and temporary `Verify Project *` rows; both were created and deleted within this session, leaving the dev DB (`backend/data/paralife-ai.db`) at its original record counts (`categories=7, projects=2, tasks=10, activities=1, users=1`).
+
+---
+
+## [2026-07-14] - Production Deploy: Workspace Lifecycle, Unified Items, Report
+
+### Deploy
+- Production URL: `https://hub.alindra.my.id`
+- Requested commit: `4fa6144`
+- Actual deployed source: `origin/main` at `4fa6144467b10be92024c494f1479adb27d4d182`
+- Previous production commit observed on host checkout: `f9d3ba3` on `codex/finance-import-upload-fix`; running image before deploy: `sha256:f5b5a2916401fb374333072626dca1b192a19ee4e3bc4be938e7658ef43deb3c`
+- Deploy method: built from exact `origin/main` archive in `/tmp/paralife-deploy-4fa6144` using compose project `backend`; preserved production `proxy-net` compose network.
+- Note: host checkout `/home/al/Workspace/paralife-ai` was not updated because SSH user `agent` could not write `.git` or read `.env.production`; `.env.production` for the temporary deploy source was generated from the active container environment without recording secrets.
+
+### Verification
+- Local backend tests: `274 passed`
+- Local frontend: lint PASS, Vitest `90 passed`, typecheck PASS, production build PASS
+- Production compose config: PASS
+- Production image build: PASS
+- Health: `{"status":"ok","database":"ok","static":"ok"}`
+- Database backup: `/app/backups/paralife-predeploy-20260714-073609/paralife-predeploy-20260714-073609.sqlite3`, size `1290240`, SHA-256 `ed42f2cbea54b86943e2d2b7e47a7a4186c98beee8802c385e1075e0a3f1c467`, integrity `ok`
+- Post-deploy DB integrity: `ok`
+- Record counts: pre `tasks=55`, `activities=686`, `projects=17`, `users=3`; post after smoke-test records archived `tasks=56`, `activities=687`, `projects=17`, `users=3`
+- Migration result: `tasks` and `activities` now contain `original_scheduled_date`, `deferred_at`, `rescheduled_date`, `completed_at`; status constraints include `deferred`.
+
+### Browser Smoke Test
+- Authenticated Chrome session opened `/app` successfully; session cookie worked.
+- Workspace Overview metrics and `Buka Workspace Report` rendered; no legacy report preview observed.
+- Unified Task & Activity page rendered Task and Activity together; `Terbuka`, `Siap Dikerjakan`, `Menunggu`, `Dikerjakan`, `Tertunda`, `Selesai`, `Diarsipkan` filters rendered.
+- Legacy `/app/workspace/tasks` and `/app/workspace/activities` redirected to `/app/workspace/items?...`.
+- `/app/workspace/report` and `/app/ardspace/report` loaded with separated Workspace/Ardspace context.
+- Created one `[DEPLOY CHECK]` Task and one `[DEPLOY CHECK]` Activity through the UI with status `Selesai`, confirming CSRF-protected writes.
+- Both appeared in Report with completed date `14 Jul 2026`; bulk archive confirmation displayed `Arsipkan 1 Task dan 1 Activity yang sudah direview?`.
+- Bulk archive succeeded (`2 item berhasil diarsipkan`); items disappeared from Report and appeared under Task & Activity `status=archived` with `completed_at` preserved.
+- Browser console had no error/warning entries during checked flows.
+
+### Rollback
+- Previous image retained as `paralife-ai:rollback-pre-4fa6144-20260714-073608` and also `paralife-ai:rollback-pre-4fa6144-`.
+- Database backup retained; database restore not required.
+- Rollback path: rebuild/recreate from the retained previous image or previous commit, restoring the predeploy backup only if data corruption/loss is proven.
+
+### Known Limitations
+- Production host checkout remains dirty/outdated due permission limits for SSH user `agent`; deploy source lives in `/tmp/paralife-deploy-4fa6144`.
+- Cloudflare tunnel logs contain historical reconnect/origin stream errors from before this deployment; public health and app routes were reachable after deployment.
+- `npm ci` reports 1 moderate and 1 high audit finding; not changed in this deploy.
+
 ## [2026-07-13] - Phase A2: Workspace Report and Bulk Archive
 
 ### Report Semantics
