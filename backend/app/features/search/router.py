@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from ...core.auth import AuthContext, get_auth_context
 from ...core.database import get_db
+from ...core.helpers import dt
 from ...models import Activity, Area, Note, Playbook, Project, Routine, Task, WorkAsset
 
 router = APIRouter(tags=["search"])
@@ -12,32 +13,33 @@ router = APIRouter(tags=["search"])
 @router.get("/api/search")
 def search(
     q: str = Query(default=""),
-    limit: int = Query(default=30, ge=1, le=100),
-    include_archived: bool = Query(default=False),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    include_completed: bool = Query(default=True),
+    include_archived: bool = Query(default=True),
     entity_type: str | None = Query(default=None),
     _auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ):
     q = q.strip()
     if len(q) < 2:
-        return {"query": q, "total": 0, "results": []}
+        return {"query": q, "page": page, "page_size": page_size, "total": 0, "total_pages": 0, "results": []}
 
     pattern = f"%{q.lower()}%"
-    per_type = max(5, limit // 7)
+    # Internal per-entity fetch budget — generous enough that the global
+    # sort/paginate below sees a representative set, not a hard result cap.
+    per_type = 50
     results: list[dict] = []
 
     def _want(t: str) -> bool:
         return entity_type is None or entity_type == t
 
-    def _active_filter(col, include_archived: bool):
-        if include_archived:
-            return True
-        return col != "archived"
-
     if _want("project"):
         q_proj = select(Project).where(func.lower(Project.name).like(pattern))
         if not include_archived:
             q_proj = q_proj.where(Project.status != "archived")
+        if not include_completed:
+            q_proj = q_proj.where(Project.status != "done")
         for p in db.scalars(q_proj.order_by(Project.updated_at.desc()).limit(per_type)).all():
             results.append({
                 "entity_type": "project",
@@ -47,37 +49,68 @@ def search(
                 "module": p.module,
                 "status": p.status,
                 "route": f"/app/{p.module}/projects/{p.id}",
+                "updated_at": p.updated_at,
             })
 
     if _want("task"):
-        q_task = select(Task).join(Task.project).where(func.lower(Task.title).like(pattern))
+        q_task = select(Task).join(Task.project).where(
+            or_(
+                func.lower(Task.title).like(pattern),
+                func.lower(Task.notes).like(pattern),
+            )
+        )
         if not include_archived:
             q_task = q_task.where(Task.status != "archived")
+        if not include_completed:
+            q_task = q_task.where(Task.status != "done")
         for t in db.scalars(q_task.order_by(Task.updated_at.desc()).limit(per_type)).all():
+            snippet = t.title
+            if q.lower() not in t.title.lower() and t.notes:
+                snippet = t.notes[:120]
             results.append({
                 "entity_type": "task",
                 "id": t.id,
                 "title": t.title,
                 "subtitle": t.project.name if t.project else "",
+                "content": snippet,
                 "module": t.project.module if t.project else "workspace",
                 "status": t.status,
                 "project_id": t.project_id,
                 "route": f"/app/{t.project.module if t.project else 'workspace'}/tasks/{t.id}",
+                "completed_at": dt(t.completed_at),
+                "updated_at": t.updated_at,
             })
 
     if _want("activity"):
-        q_act = select(Activity).where(func.lower(Activity.title).like(pattern))
+        q_act = select(Activity).where(
+            or_(
+                func.lower(Activity.title).like(pattern),
+                func.lower(Activity.notes).like(pattern),
+                func.lower(Activity.outcome).like(pattern),
+            )
+        )
         if not include_archived:
             q_act = q_act.where(Activity.status != "archived")
+        if not include_completed:
+            q_act = q_act.where(Activity.status != "done")
         for a in db.scalars(q_act.order_by(Activity.updated_at.desc()).limit(per_type)).all():
+            snippet = a.title
+            if q.lower() not in a.title.lower():
+                if a.outcome and q.lower() in a.outcome.lower():
+                    snippet = a.outcome[:120]
+                elif a.notes:
+                    snippet = a.notes[:120]
             results.append({
                 "entity_type": "activity",
                 "id": a.id,
                 "title": a.title,
                 "subtitle": a.activity_type,
+                "content": snippet,
                 "module": a.module,
                 "status": a.status,
                 "route": f"/app/{a.module}/activities/{a.id}",
+                "completed_at": dt(a.completed_at),
+                "updated_at": a.updated_at,
             })
 
     if _want("area"):
@@ -93,6 +126,7 @@ def search(
                 "module": a.module,
                 "status": a.status,
                 "route": f"/app/areas-routines/areas/{a.id}",
+                "updated_at": a.updated_at,
             })
 
     if _want("routine"):
@@ -108,6 +142,7 @@ def search(
                 "module": r.module,
                 "status": r.status,
                 "route": f"/app/areas-routines/routines/{r.id}",
+                "updated_at": r.updated_at,
             })
 
     if _want("playbook"):
@@ -123,6 +158,7 @@ def search(
                 "module": p.module,
                 "status": p.status,
                 "route": f"/app/areas-routines/playbooks/{p.id}",
+                "updated_at": p.updated_at,
             })
 
     if _want("note"):
@@ -141,6 +177,27 @@ def search(
                 "module": "ardnotes",
                 "status": n.status,
                 "route": None,
+                "updated_at": n.updated_at,
             })
 
-    return {"query": q, "total": len(results), "results": results}
+    # Deterministic cross-entity ordering — most recently updated first,
+    # tie-broken by entity_type then id so identical timestamps never
+    # reshuffle between pages.
+    results.sort(key=lambda r: (r["updated_at"], r["entity_type"], r["id"]), reverse=True)
+    for r in results:
+        r.pop("updated_at", None)
+
+    total = len(results)
+    total_pages = (total + page_size - 1) // page_size if total else 0
+    effective_page = min(page, total_pages) if total_pages else 1
+    start = (effective_page - 1) * page_size
+    page_results = results[start:start + page_size]
+
+    return {
+        "query": q,
+        "page": effective_page,
+        "page_size": page_size,
+        "total": total,
+        "total_pages": total_pages,
+        "results": page_results,
+    }
