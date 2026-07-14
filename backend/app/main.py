@@ -3,12 +3,12 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import quote
 
-from fastapi import Depends, FastAPI, Form, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -73,7 +73,6 @@ _WEB_APP_INDEX = _WEB_APP_DIR / "index.html"
 app = FastAPI(title=settings.app_name, lifespan=lifespan, docs_url=None, redoc_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
-templates = Jinja2Templates(directory=BASE_DIR / "templates")
 
 
 @app.middleware("http")
@@ -99,7 +98,10 @@ async def security_headers(request: Request, call_next):
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
     if exc.status_code == 401 and not request.url.path.startswith("/api/") and request.url.path not in {"/login"}:
-        return RedirectResponse("/login", status_code=303)
+        next_path = request.url.path
+        if request.url.query:
+            next_path = f"{next_path}?{request.url.query}"
+        return RedirectResponse(f"/login?next={quote(next_path, safe='')}", status_code=303)
     return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
 
 
@@ -118,50 +120,17 @@ def health(db: Session = Depends(get_db)):
     return {"status": "ok", "database": "ok", "static": "ok"}
 
 
-@app.get("/login", response_class=HTMLResponse)
+@app.get("/login", include_in_schema=False)
 def login_page(request: Request, db: Session = Depends(get_db)):
     if current_auth_or_none(request, db):
         return RedirectResponse("/app", status_code=303)
-    return templates.TemplateResponse(request, "login.html", {"app_name": settings.app_name, "error": None})
-
-
-@app.post("/login", response_class=HTMLResponse)
-def login_submit(
-    request: Request,
-    username: str = Form(...),
-    password: str = Form(...),
-    db: Session = Depends(get_db),
-):
-    ip = client_ip(request)
-    if login_is_rate_limited(db, ip):
-        return templates.TemplateResponse(
-            request,
-            "login.html",
-            {"app_name": settings.app_name, "error": "Terlalu banyak percobaan. Coba lagi nanti."},
-            status_code=429,
+    if not _WEB_APP_INDEX.exists():
+        return HTMLResponse(
+            "<h2>React frontend not built.</h2>"
+            "<p>Run <code>cd web &amp;&amp; npm run build</code> first.</p>",
+            status_code=503,
         )
-    user = db.scalar(select(User).where(User.username == username))
-    ok = bool(user and user.is_active and verify_password(password, user.password_hash))
-    record_login_attempt(db, ip, ok)
-    if not ok:
-        return templates.TemplateResponse(
-            request,
-            "login.html",
-            {"app_name": settings.app_name, "error": "Username atau password salah."},
-            status_code=401,
-        )
-    token, _session = create_session(db, user, request)
-    response = RedirectResponse("/app", status_code=303)
-    response.set_cookie(
-        settings.cookie_name,
-        token,
-        max_age=settings.session_days * 86400,
-        httponly=True,
-        secure=settings.cookie_secure,
-        samesite=settings.cookie_samesite,
-        path="/",
-    )
-    return response
+    return FileResponse(_WEB_APP_INDEX)
 
 
 @app.post("/logout")
@@ -174,7 +143,6 @@ def logout(request: Request, db: Session = Depends(get_db)):
 
 @app.get("/", response_class=HTMLResponse)
 def dashboard():
-    # Legacy Jinja dashboard is retired; keep templates/static assets for temporary login and public notes compatibility.
     return RedirectResponse("/app", status_code=303)
 
 
@@ -268,7 +236,10 @@ def api_logout(request: Request, db: Session = Depends(get_db)):
 def _serve_spa(request: Request, db: Session) -> HTMLResponse | FileResponse | RedirectResponse:
     auth = current_auth_or_none(request, db)
     if not auth:
-        return RedirectResponse("/login", status_code=303)
+        next_path = request.url.path
+        if request.url.query:
+            next_path = f"{next_path}?{request.url.query}"
+        return RedirectResponse(f"/login?next={quote(next_path, safe='')}", status_code=303)
     if not _WEB_APP_INDEX.exists():
         return HTMLResponse(
             "<h2>React frontend not built.</h2>"

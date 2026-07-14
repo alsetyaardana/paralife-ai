@@ -4,19 +4,19 @@ def test_health_endpoint(client):
     assert response.json() == {"status": "ok", "database": "ok", "static": "ok"}
 
 def test_login_success(client, test_user):
-    response = client.post("/login", data={"username": "testuser", "password": "password123"}, follow_redirects=False)
-    assert response.status_code == 303
-    assert response.headers["location"] == "/app"
+    response = client.post("/api/login", json={"username": "testuser", "password": "password123"})
+    assert response.status_code == 200
+    assert "csrf_token" in response.json()
     assert "paralife_ai_session" in response.cookies
 
 def test_login_wrong_password(client, test_user):
-    response = client.post("/login", data={"username": "testuser", "password": "wrongpassword"}, follow_redirects=False)
+    response = client.post("/api/login", json={"username": "testuser", "password": "wrongpassword"})
     assert response.status_code == 401
 
 def test_login_rate_limit(client, test_user):
     for _ in range(5):
-        client.post("/login", data={"username": "testuser", "password": "wrong"})
-    response = client.post("/login", data={"username": "testuser", "password": "wrong"})
+        client.post("/api/login", json={"username": "testuser", "password": "wrong"})
+    response = client.post("/api/login", json={"username": "testuser", "password": "wrong"})
     assert response.status_code == 429
 
 def test_logout(auth_client):
@@ -34,7 +34,12 @@ def test_root_redirects_to_spa(client):
 def test_spa_redirects_to_login_when_unauthenticated(client):
     response = client.get("/app", follow_redirects=False)
     assert response.status_code == 303
-    assert response.headers["location"] == "/login"
+    assert response.headers["location"] == "/login?next=%2Fapp"
+
+def test_spa_deep_link_redirects_preserve_next(client):
+    response = client.get("/app/workspace/report", follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/login?next=%2Fapp%2Fworkspace%2Freport"
 
 def test_csrf_required(auth_client):
     client, csrf_token = auth_client
@@ -49,6 +54,11 @@ def test_csrf_invalid_token_rejected(auth_client):
         headers={"X-CSRF-Token": "not-the-real-token"},
     )
     assert response.status_code == 403
+
+def test_login_page_serves_spa(client):
+    response = client.get("/login")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
 
 def test_security_headers_present(client):
     response = client.get("/login")

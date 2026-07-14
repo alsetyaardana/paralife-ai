@@ -126,9 +126,8 @@ def test_bootstrap_and_web_auth_still_work(auth_client, client, test_user):
     assert "csrf_token" in bootstrap.json()
 
     login = client.post(
-        "/login",
-        data={"username": "testuser", "password": "password123"},
-        follow_redirects=False,
+        "/api/login",
+        json={"username": "testuser", "password": "password123"},
     )
-    assert login.status_code == 303
-    assert login.headers["location"] == "/app"
+    assert login.status_code == 200
+    assert "csrf_token" in login.json()

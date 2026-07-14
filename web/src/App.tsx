@@ -1,10 +1,11 @@
 import React from 'react'
-import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, Navigate, useLocation } from 'react-router-dom'
 import { SessionProvider, useSession } from './session/SessionContext'
 import { ToastProvider } from './components/Toast/Toast'
 import { ShellTitleProvider } from './shell/ShellTitleContext'
 import { AppShell } from './shell/AppShell'
 import { Dashboard } from './pages/Dashboard'
+import { LoginPage } from './pages/auth/LoginPage'
 import { FinanceLayout } from './pages/finance/FinanceLayout'
 import { FinanceOverview } from './pages/finance/overview/FinanceOverview'
 import { TransactionList } from './pages/finance/transactions/TransactionList'
@@ -50,6 +51,7 @@ import styles from './App.module.css'
 
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { session, retry } = useSession()
+  const location = useLocation()
 
   if (session.status === 'loading') {
     return (
@@ -61,7 +63,8 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   }
 
   if (session.status === 'unauthorized') {
-    window.location.href = '/login'
+    const next = `${location.pathname}${location.search}`
+    window.location.href = `/login?next=${encodeURIComponent(next)}`
     return null
   }
 
@@ -83,9 +86,14 @@ export function App() {
       <SessionProvider>
         <ShellTitleProvider>
           <ToastProvider>
-            <AuthGate>
-              <Routes>
-                <Route path="/app" element={<AppShell />}>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route
+                path="/*"
+                element={
+                  <AuthGate>
+                    <Routes>
+                      <Route path="/app" element={<AppShell />}>
                   <Route index element={<Dashboard />} />
                   {/* Workspace — nested under WorkspaceLayout */}
                   <Route path="workspace" element={<WorkspaceLayout />}>
@@ -157,10 +165,13 @@ export function App() {
                   <Route path="tools"    element={<ToolsPage />} />
                   <Route path="settings" element={<SettingsPage />} />
                   <Route path="backup"   element={<BackupPage />} />
-                </Route>
-                <Route path="*" element={<Navigate to="/app" replace />} />
-              </Routes>
-            </AuthGate>
+                      </Route>
+                      <Route path="*" element={<Navigate to="/app" replace />} />
+                    </Routes>
+                  </AuthGate>
+                }
+              />
+            </Routes>
           </ToastProvider>
         </ShellTitleProvider>
       </SessionProvider>
