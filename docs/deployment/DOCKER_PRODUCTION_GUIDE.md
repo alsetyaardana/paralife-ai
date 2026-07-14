@@ -1,122 +1,52 @@
 # Docker Production Guide
 
-Last updated: 2026-06-30
+Last verified: 2026-07-14.
 
-## Architecture
+## Current production facts
 
-Paralife uses one production application container.
+- URL: `https://hub.alindra.my.id`.
+- Deployed source: `491728e3c2953b4c15e63ee642a51ab7ca2775b3`.
+- Clean deployment source: `/home/al/Workspace/deployments/paralife-ai/491728e`.
+- Compose project/service: `backend/app`.
+- Container database: `/app/data/paralife-ai.db`.
+- Permanent backup directory: `/home/al/Workspace/backup/paralife-ai`.
+- External production network: `proxy-net`; aliases `paralife-ai` and `app` must be preserved.
 
-- `backend/Dockerfile` builds the React/Vite SPA in a Node build stage.
-- The Python runtime stage copies `backend/app/` and the built SPA into `/app/app/static/web-app/`.
-- FastAPI serves `/app` and `/app/*`; static assets are served under `/static/web-app/`.
-- SQLite lives at `/app/data/paralife-ai.db`.
-- Uploads live at `/app/data/uploads`.
-- Compose uses named Docker volumes for database and uploads, plus an optional host backup mount.
+The repository may be newer than the deployed source. The final repository audit did not deploy, rebuild, restart, or change production.
 
-No PostgreSQL, Redis, workers, Kubernetes, reverse proxy, or Vite dev server are part of this package.
+## Generic tracked architecture
 
-## Files
+`backend/Dockerfile` builds the React SPA with Node and copies it into a non-root Python runtime. `backend/compose.yaml` defines the app, local-only port binding, named data/upload volumes, backup bind mount, healthcheck, restart policy, and bounded JSON logs.
 
-- Compose file: `backend/compose.yaml`
-- Production env template: `.env.production.example`
-- Runtime env file: `.env.production` (host only, never committed)
-- Docker context: repository root
-- Dockerfile: `backend/Dockerfile`
+The tracked Compose file intentionally does not join `proxy-net`. Production routing is an operational, untracked `compose.production.override.yaml`; it is not generic application source. Never copy the modified Compose file from the old dirty production checkout into Git.
 
-## First Setup
+## First setup or isolated environment
 
 ```bash
 cp .env.production.example .env.production
-# edit .env.production and set real APP_SECRET_KEY, host, URL, and provider/webhook values
+# replace APP_SECRET_KEY and review every host/path setting
 docker compose -f backend/compose.yaml config
 docker compose -f backend/compose.yaml build
 docker compose -f backend/compose.yaml up -d
 docker compose -f backend/compose.yaml ps
 curl -fsS http://127.0.0.1:8380/health
+docker compose -f backend/compose.yaml exec app python -m app.cli create-admin --username <name>
 ```
 
-Create the first admin after startup:
+For an isolated test use a unique project name, unused local port, disposable volumes/backup directory, and a non-production environment file. Do not connect it to `proxy-net` and do not use production project name `backend`.
 
-```bash
-docker compose -f backend/compose.yaml exec app python -m app.cli create-admin --username alindra
-```
+## Production replacement gate
 
-## Operations
+Before any future deployment:
 
-Build:
+1. Use a clean exact source checkout; never deploy from `/home/al/Workspace/paralife-ai` while it remains dirty.
+2. Create and integrity-check an online SQLite backup in the permanent backup directory, preserve uploads, and record hashes.
+3. Tag the current Docker image with a rollback image name.
+4. Render Compose and the production-only override; confirm aliases and `proxy-net`.
+5. Run the complete backend/frontend/dependency gates.
+6. Build/recreate only with explicit owner deployment authorization.
+7. Verify health, authentication, data counts, attachments, 410 Notes routes, JSON API 404, static assets, logs, and public routing.
 
-```bash
-docker compose -f backend/compose.yaml build
-```
+Never commit `.env.production`, database/backup files, credentials, or real webhook URLs. Never run `docker compose down -v` against valued data.
 
-Start:
-
-```bash
-docker compose -f backend/compose.yaml up -d
-```
-
-Stop:
-
-```bash
-docker compose -f backend/compose.yaml down
-```
-
-Restart:
-
-```bash
-docker compose -f backend/compose.yaml restart app
-```
-
-Logs:
-
-```bash
-docker compose -f backend/compose.yaml logs --tail=200 -f app
-```
-
-Status:
-
-```bash
-docker compose -f backend/compose.yaml ps
-```
-
-Healthcheck:
-
-```bash
-curl -fsS http://127.0.0.1:8380/health
-```
-
-## Volumes
-
-Named volumes are the default because they avoid accidental host path mismatches and keep SQLite WAL/SHM files beside the database.
-
-- `paralife_ai_data`: `/app/data`
-- `paralife_ai_uploads`: `/app/data/uploads`
-- `BACKUP_EXPORT_DIR`: optional host bind mount at `/app/backups`
-
-The app runs as UID `10001`. If host bind mounts are used for data or uploads, make them writable by UID `10001`.
-
-## Disposable Test
-
-Use only disposable volumes:
-
-```bash
-docker compose -f backend/compose.yaml -p paralife_disposable --env-file .env.production up -d --build
-curl -fsS http://127.0.0.1:8380/health
-docker compose -f backend/compose.yaml -p paralife_disposable restart app
-docker compose -f backend/compose.yaml -p paralife_disposable up -d --force-recreate app
-docker compose -f backend/compose.yaml -p paralife_disposable down -v
-```
-
-Do not mount the only production database during disposable testing.
-
-## Upgrade
-
-```bash
-git pull --ff-only origin main
-docker compose -f backend/compose.yaml config
-docker compose -f backend/compose.yaml build
-docker compose -f backend/compose.yaml up -d
-curl -fsS http://127.0.0.1:8380/health
-```
-
-Run backup before upgrade and keep the previous image tag or commit available for rollback.
+The verified pre-deployment backup for the current production source is `paralife-predeploy-491728e-20260714-174116.sqlite3` with SHA-256 `51d672efd319233dc20537d8bded294684915e345d34bd78b4e06b30eb6b7739`. The verified rollback image is `paralife-ai:rollback-pre-491728e-20260714-174116`.

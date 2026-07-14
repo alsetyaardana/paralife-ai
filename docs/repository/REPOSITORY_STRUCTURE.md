@@ -1,157 +1,37 @@
 # Repository Structure
 
-Last updated: 2026-06-30
-Branch: feature/web-redesign-prep
-Status: REPOSITORY STRUCTURE VERIFIED
+Last verified: 2026-07-14 final repository inspection.
 
----
-
-## Directory Tree
-
-```
-Paralife/
-├── android/                    ← Kotlin/Jetpack Compose native app
-│   ├── app/                    ← App module (Kotlin sources, resources)
-│   ├── gradle/                 ← Gradle wrapper + version catalog
-│   ├── build.gradle.kts
-│   ├── settings.gradle.kts
-│   └── README.md
-│
-├── web/                        ← React 18 + Vite 5 + TypeScript SPA
-│   ├── src/                    ← Application source
-│   ├── public/                 ← Static assets (favicon, sample files)
-│   ├── index.html
-│   ├── vite.config.ts          ← Build: outDir ../backend/app/static/web-app/
-│   ├── package.json
-│   └── vitest.config.ts
-│
-├── backend/                    ← FastAPI + SQLAlchemy + SQLite (formerly source/)
-│   ├── app/
-│   │   ├── main.py             ← FastAPI entry point; serves /app SPA route
-│   │   ├── models.py           ← Single-source ORM schema
-│   │   ├── cli.py              ← Admin CLI (create-admin, reset-password)
-│   │   ├── core/               ← Auth, config, database, crypto, helpers
-│   │   ├── features/           ← Domain routers (workspace, finance, ardspace, etc.)
-│   │   └── static/
-│   │       └── web-app/        ← Built React SPA (gitignored, output of npm run build), served at /app and /login
-│   │       (No backend/app/templates/ — Jinja rendering has been removed entirely. Login is now
-│   │        the React /login route; Public Notes are no longer served by Paralife at all — GET
-│   │        /notes and /notes/{slug} return 410 Gone. Publishing now hands off to a configured
-│   │        n8n webhook, which generates the public site on GitHub Pages. See
-│   │        docs/security/WEB_SECURITY_AUDIT.md §9 for the removal/hardening detail.)
-│   ├── data/
-│   │   ├── paralife-ai.db      ← Runtime database (gitignored)
-│   │   ├── backups/            ← Pre-deploy DB backups (gitignored via *.db)
-│   │   └── uploads/            ← User-uploaded files (gitignored; .gitkeep tracked)
-│   ├── tests/                  ← pytest test suite (176 tests)
-│   ├── version/                ← Legacy release archive
-│   ├── .env.example            ← Config template (copy → .env, never commit .env)
-│   ├── Dockerfile
-│   ├── compose.yaml            ← Docker Compose for production
-│   ├── requirements.txt
-│   └── requirements-dev.txt
-│
-├── docs/                       ← Project documentation
-│   ├── android/                ← Android handoff, decisions, architecture
-│   ├── finance/                ← Finance domain discovery and runbooks
-│   ├── migration/              ← Production migration records
-│   ├── repository/             ← THIS FILE; workspace structure docs
-│   └── web/                    ← Web client state, architecture, redesign scope
-│
-├── design/                     ← Approved design references (read-only)
-│   ├── favicon/                ← Source favicon files (ico, png, manifest)
-│   └── stitch/
-│       ├── android/            ← Android screen mockups
-│       └── web/                ← Web screen mockups (tracked)
-│
-├── .agents/                    ← AI engineering guidelines
-│   ├── AGENTS.md               ← Primary agent handbook
-│   ├── PATCH_NOTES.md
-│   ├── rules/                  ← Architecture, tech-stack, data-handling rules
-│   └── skills/                 ← Domain skills (database-schema, pusher, testing, etc.)
-│
-├── .github/                    ← (Reserved for CI/CD workflows when needed)
-│
-├── .gitignore
-├── CLAUDE.md                   ← Claude Code project instructions
-├── LICENSE
-└── README.md
+```text
+.
+|-- android/        Native Kotlin/Compose daily-execution client
+|-- backend/        FastAPI application, SQLAlchemy models, tests, Docker assets
+|   |-- app/core/   auth, configuration, database, migrations, shared helpers
+|   |-- app/features/ feature routers and services
+|   |-- app/static/ tracked brand/favicon assets; generated SPA is ignored
+|   |-- tests/      pytest suite
+|   `-- docs/archive_v1/ explicitly historical v1 documentation
+|-- web/            React/TypeScript/Vite SPA and Vitest tests
+|-- docs/           current docs plus dated milestone/discovery records
+|-- design/         approved design references
+`-- .agents/        project rules, skills, and historical patch notes
 ```
 
----
+## Generated and local-only paths
 
-## Runtime Data (Not Source-Controlled)
+- `backend/app/static/web-app/`: output of `npm run build`.
+- `web/node_modules/`, `web/*.tsbuildinfo`: npm/TypeScript artifacts.
+- `backend/data/*.db`, WAL/SHM files, and `backend/data/uploads/*`: runtime data.
+- `.env`, `.env.production`, `.venv/`, caches, logs, `scratch/`, and `outputs/`: local-only.
 
-| Location | Purpose | Status |
-|---|---|---|
-| `backend/data/paralife-ai.db` | Local dev database | gitignored |
-| `backend/data/backups/` | Pre-deploy snapshots | gitignored (*.db) |
-| `backend/data/uploads/` | User file uploads | gitignored; `.gitkeep` tracked |
-| `backend/app/static/web-app/` | Built React SPA | gitignored; reproduced by `npm run build` |
-| `data-paralife-production/` | Read-only production export | gitignored |
-| `scratch/` | Migration scripts, test DBs | gitignored |
-| `backend/.env` | Local environment secrets | gitignored |
+No runtime database, build output, cache, log, or credential is intentionally tracked. `backend/data/uploads/.gitkeep` is the only tracked upload-directory placeholder.
 
----
+## Active entry points
 
-## Local Development Commands
+- Backend: `backend/app/main.py`.
+- ORM schema: `backend/app/models.py`; backward-compatible SQLite changes: `backend/app/core/migrations.py`.
+- Web: `web/src/main.tsx` -> `web/src/App.tsx`.
+- Android: `android/app/src/main/java/com/paralife/ai/MainActivity.kt`.
+- Container build: `backend/Dockerfile`; generic runtime definition: `backend/compose.yaml`.
 
-### Backend
-```bash
-cd backend
-# First time: copy and edit .env
-cp .env.example .env
-
-# Start server
-../.venv/Scripts/python.exe -m uvicorn app.main:app --port 8000 --reload
-
-# Run tests
-../.venv/Scripts/python.exe -m pytest tests/ -v
-```
-
-### Web
-```bash
-cd web
-npm install
-npm run dev        # dev server on port 5173, proxies /api to :8000
-npm run build      # outputs to ../backend/app/static/web-app/
-npm run test       # Vitest
-```
-
-### Android
-```bash
-cd android
-./gradlew build
-./gradlew test
-```
-
----
-
-## Key Path References
-
-| Reference | Path |
-|---|---|
-| Vite build output | `backend/app/static/web-app/` |
-| Backend entry point | `backend/app/main.py` |
-| ORM models | `backend/app/models.py` |
-| Finance router | `backend/app/features/ardfinance/router.py` |
-| Backend tests | `backend/tests/` |
-| Docker compose | `backend/compose.yaml` |
-| Production DB | `/app/data/paralife-ai.db` (Docker volume) |
-
----
-
-## Rename History
-
-`source/` was renamed to `backend/` on 2026-06-30 (M21.2) via `git mv source backend`.
-
-All internal references updated:
-- `web/vite.config.ts` build outDir
-- `.gitignore` upload and web-app ignore paths
-- `.agents/` handbook and skills
-- `docs/` all references
-- `README.md`
-
-The `.env` file's `DATABASE_PATH` intentionally points to the main project database
-(`C:/Users/Admin/Documents/Paralife AI/source/data/paralife-ai.db`) — that path
-refers to the **main branch**, which has not been renamed.
+`backend/docs/archive_v1/`, milestone documents, migration reports, and dated discovery reports are retained as historical evidence. They are not current setup or operations instructions.

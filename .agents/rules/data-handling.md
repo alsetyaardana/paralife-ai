@@ -1,34 +1,25 @@
-## Data Handling — Aturan Pengelolaan Data
+## Data Handling
 
-### Larangan Utama
+### Protected data
 
-- **Dilarang hardcode data** di dalam komponen aplikasi utama, HTML, atau JavaScript.
-- **Dilarang menempelkan kredensial** (API key, token, password) ke dalam prompt, chat, atau kode sumber — selalu gunakan `.env`.
-- **Dilarang push `.env` ke Git** — file ini sudah masuk `.gitignore`.
-- **Dilarang push `data/paralife-ai.db` ke Git** — database lokal adalah data testing, bukan production.
+- Never commit credentials, `.env`, databases, WAL/SHM files, uploads, backups, exports, or logs.
+- Treat local databases as owner data unless explicitly confirmed disposable. Automated tests must use isolated databases/fixtures.
+- Never overwrite production with local/test data or remove valued Docker volumes.
+- Before approved migrations/restores/deployments, create and verify an external SQLite online backup plus uploads.
 
-### Sumber Data yang Valid
+### Valid application data flow
 
-- Semua data UI harus berasal dari **endpoint API** (`/api/...`) yang memanggil SQLite via SQLAlchemy.
-- Jika butuh data untuk testing UI secara lokal, gunakan **database seeder** (`seed.py` yang dijalankan satu kali), bukan hardcode di HTML/JS.
+- Web and Android obtain data through authenticated backend APIs.
+- Shared business rules and validation belong in the backend/domain layer.
+- Test fixtures must be isolated and clearly synthetic; do not hardcode fake production data into active UI paths.
 
-### Pengelolaan Secret & Konfigurasi
+### Secrets and configuration
 
-| Lokasi | Tujuan |
-|---|---|
-| `backend/.env` | Konfigurasi lokal (tidak di-commit) |
-| `backend/.env.example` | Template untuk setup production baru |
-| `app/core/config.py` | Kelas `Settings` yang membaca `.env` via Pydantic |
-| `app/core/crypto.py` | Enkripsi/dekripsi API key sebelum disimpan ke DB |
+- Local config: `backend/.env`; production host config: `.env.production`; neither is tracked.
+- Templates: `backend/.env.example` for local development and `.env.production.example` for Compose.
+- Provider keys/webhook URLs are managed through authenticated Settings and encrypted in SQLite where implemented.
+- Never place real credentials or webhook URLs in source, docs, prompts, test output, or client responses.
 
-### Pengelolaan Database
+### Files
 
-- **Lokal**: `backend/data/paralife-ai.db` — boleh dihapus/reset kapan saja untuk testing.
-- **Production**: Docker volume `paralife_ai_data:/app/data` — **TIDAK BOLEH dihapus atau ditimpa**.
-- Migrasi schema dilakukan via `app/core/migrations.py` menggunakan `ALTER TABLE` yang aman (tidak `DROP TABLE`).
-
-### Upload File
-
-- File yang diupload disimpan di direktori `UPLOAD_DIR` (baca dari `.env`).
-- Metadata file (nama asli, nama tersimpan, path, mime type, ukuran) dicatat di tabel `attachments` dan `work_assets`.
-- Format nama file tersimpan: UUID hex (mencegah konflik dan menghindari path traversal).
+Uploads live under `UPLOAD_DIR`; metadata is in `attachments`/`work_assets`. Stored filenames are UUID-derived, size/type/signature are validated, and resolved paths must remain inside the upload root. Public attachment delivery is disabled.

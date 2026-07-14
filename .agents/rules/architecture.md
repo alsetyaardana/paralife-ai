@@ -1,31 +1,41 @@
-## Arsitektur: Feature-Based Structure
+# Architecture Rules
 
-Proyek ini menggunakan **Feature-Based Architecture** — satu domain bisnis = satu folder terisolasi.
+Paralife uses a shared FastAPI backend, a React management client, and a native
+Android execution client. Shared business meaning and validation belong in the
+backend/domain layer.
 
-### Hirarki Folder (Wajib Dipatuhi)
+## Backend
 
-```
-app/
-├── core/           ← Modul fondasi: config, db, auth, crypto, schema, helpers, serializers, migrations, attachments
-├── features/       ← Domain bisnis — masing-masing terisolasi
-│   ├── ai/
-│   ├── ardfinance/
-│   ├── ardspace/
-│   ├── backup/
-│   ├── files/
-│   ├── notes/
-│   ├── tools/
-│   └── workspace/
-├── models.py       ← Satu-satunya definisi schema database (SQLAlchemy)
-├── main.py         ← Entry point: include_router saja, TIDAK ada logika bisnis
-└── cli.py          ← CLI admin: create-admin, reset-password, list-users
-```
+- `backend/app/main.py` owns application assembly, middleware, lifecycle, health,
+  authentication shell routes, and router registration.
+- `backend/app/models.py` is the SQLAlchemy schema source of truth.
+- `backend/app/core/` owns cross-cutting API, auth, configuration, crypto,
+  database, date, attachment, migration, schema, helper, and serializer code.
+- `backend/app/features/` owns domain behavior: `ai`, `ardfinance`, `ardspace`,
+  `backup`, `command_day`, `files`, `focus`, `notes`, `search`, `tools`, and
+  `workspace`.
+- Put reusable domain logic in a feature service; routers validate transport
+  input and translate errors to HTTP responses.
+- Keep migrations backward-compatible and idempotent where practical. Do not
+  change database constraints without reading the database-schema skill.
 
-### Aturan Keras Arsitektur
+## Web
 
-1. **Isolasi Fitur**: JANGAN mencampur logika dari domain berbeda dalam satu file.
-2. **Layering Eksternal**: DILARANG menaruh query SQL atau pemanggilan API eksternal langsung di file HTML/JS/template.
-3. **Core Layer**: Semua koneksi DB, auth, dan util dipanggil via `app.core.*`.
-4. **Models**: Semua model SQLAlchemy harus didefinisikan di `app/models.py` — tidak boleh di file lain.
-5. **main.py bersih**: `main.py` hanya boleh berisi `app.include_router()`, middleware, lifespan, dan route HTML dasar (`/`, `/login`, `/logout`, `/health`).
-6. **DILARANG membuat file baru** di root `app/` kecuali ada persetujuan eksplisit Arsitek.
+- `web/src/api/` owns typed HTTP contracts.
+- Pages and components own presentation state, not duplicated backend rules.
+- React Router routes live under `/app`; FastAPI serves the built SPA and API.
+- Public Notes pages and Jinja templates are not part of the current runtime.
+
+## Android
+
+- Follow DTO → Repository → ViewModel → Jetpack Compose UI.
+- Android and Web consume the same backend entity meaning and authorization.
+- Keep environment-specific base URLs in product flavors, not feature code.
+
+## Boundaries
+
+- Preserve authentication, CSRF, user isolation, and module separation.
+- Workspace and Ardspace share entity types but remain distinguishable by their
+  module/category relationships.
+- Avoid new root-level application modules or broad cross-domain refactors
+  without a concrete architectural need and owner approval.

@@ -1,29 +1,15 @@
 # Rollback
 
-Last updated: 2026-06-30
+Last verified: 2026-07-14.
 
-Rollback tag before redesign consolidation:
+Rollback is an operational incident action, not a normal repository checkout command. The current production rollback image is `paralife-ai:rollback-pre-491728e-20260714-174116`; the matching pre-deployment database backup is documented in [BACKUP_RESTORE.md](BACKUP_RESTORE.md) and [DOCKER_PRODUCTION_GUIDE.md](DOCKER_PRODUCTION_GUIDE.md).
 
-```bash
-legacy/pre-redesign-main
-```
+## Decision order
 
-## Source Rollback
+1. Diagnose whether the problem is code/image, configuration/routing, or data.
+2. Preserve current logs, image, source, database, WAL/SHM, and uploads.
+3. For a code-only failure with compatible schema, restore the retained image/config and recreate the service.
+4. Restore a database only for confirmed data/schema need and only from a verified matching backup.
+5. Verify local/public health, authentication, data counts, attachments, static assets, and logs.
 
-```bash
-git fetch --tags origin
-git checkout legacy/pre-redesign-main
-docker compose -f backend/compose.yaml build
-docker compose -f backend/compose.yaml up -d
-curl -fsS http://127.0.0.1:8380/health
-```
-
-## Data Rollback
-
-Use `docs/deployment/BACKUP_RESTORE.md`. Never delete production volumes before a verified backup exists.
-
-## Notes
-
-- Rollback does not configure DNS or TLS.
-- Rollback does not restore external AI provider state.
-- If schema migrations have already run, restore the matching database backup instead of assuming older code can read newer schema safely.
+Do not use `git checkout HEAD~1`, delete volumes, or assume an older image can read a newer schema. Cloudflare, DNS, n8n state, and external publications require separate assessment.

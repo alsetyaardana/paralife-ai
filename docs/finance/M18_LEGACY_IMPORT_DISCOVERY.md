@@ -409,7 +409,7 @@ None. Completed in Step 3.
 
 | | |
 |---|---|
-| Primary DB | `C:\Users\Admin\Documents\Paralife AI\source\data\paralife-ai.db` |
+| Primary DB | historical local primary database (owner path redacted) |
 | Backup path | `backend/data/backups/paralife-ai-pre-m18-import-20260630-153638.db` |
 | Pre-import hash | `edd4e92054ff73f5734dd1179dbd7d95dd6d405fdf6a1f21c2f3667690d6f4c0` |
 | Backup hash | `edd4e92054ff73f5734dd1179dbd7d95dd6d405fdf6a1f21c2f3667690d6f4c0` |
@@ -545,10 +545,10 @@ Both worktrees resolve to the same primary database:
 
 | | Path |
 |---|---|
-| Worktree `.env` `DATABASE_PATH` | `C:/Users/Admin/Documents/Paralife AI/source/data/paralife-ai.db` (absolute) |
+| Worktree `.env` `DATABASE_PATH` | historical absolute primary-database path (redacted) |
 | Main branch `.env` `DATABASE_PATH` | `data/paralife-ai.db` (relative → same file when run from `backend/`) |
-| Worktree DB file | `C:\Users\Admin\Documents\Paralife Android Worktree\source\data\paralife-ai.db` (17 tables, no Finance tables, 147,456 bytes) |
-| Primary DB file | `C:\Users\Admin\Documents\Paralife AI\source\data\paralife-ai.db` (23 tables, Finance tables present, 417,792 bytes) |
+| Worktree DB file | historical isolated worktree database (17 tables, no Finance tables, 147,456 bytes) |
+| Primary DB file | historical local primary database (23 tables, Finance tables present, 417,792 bytes) |
 
 The two DB files are **separate physical files** (different inodes, different sizes). The worktree `.env` uses an **absolute path** pointing to the primary DB. The worktree DB file is a separate, empty (no Finance data) database.
 

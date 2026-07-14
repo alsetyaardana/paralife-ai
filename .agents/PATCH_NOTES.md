@@ -625,3 +625,44 @@ Not deployed. This session's changes are merged to `main` and pushed to `origin/
 - Build production: Docker image `paralife-ai:production` rebuilt dengan dependency `openpyxl==3.1.5` ✅
 - Health check production: `http://127.0.0.1:8380/health` → `{"status":"ok","database":"ok","static":"ok"}` ✅
 - Catatan: perubahan lokal server `backend/compose.yaml` untuk network `proxy-net` dipertahankan dan tidak di-commit ke branch.
+
+## [2026-07-14] — Deploy React-Only Security-Clean Build
+
+### 🚀 Deploy
+- Source production: exact commit `491728e3c2953b4c15e63ee642a51ab7ca2775b3` dari clean deployment source `/home/al/Workspace/deployments/paralife-ai/491728e`.
+- Production-only Compose override menambahkan external network `proxy-net` tanpa mengubah tracked source atau `backend/compose.yaml`.
+- Backup DB: `paralife-predeploy-491728e-20260714-174116.sqlite3` retained; integrity `ok`; SHA-256 `51d672efd319233dc20537d8bded294684915e345d34bd78b4e06b30eb6b7739`.
+- Rollback image: `paralife-ai:rollback-pre-491728e-20260714-174116` retained.
+- Migrasi schema: lightweight migrations diverifikasi idempotent pada salinan database; post-deploy integrity `ok`; counts tetap `tasks=57`, `activities=691`, `projects=17`, `users=3`.
+- Test lokal: backend 330/330 passed; frontend 168/168 passed; lint, typecheck, build, pip check, dan runtime npm audit passed.
+- Health production: local dan public `{"status":"ok","database":"ok","static":"ok"}`; container healthy; `proxy-net` routing dan aliases dipertahankan.
+- Browser verification: authenticated Workspace Overview, Task & Activity, create-task modal tanpa submit, Report, Search defaults, dan internal Ardnotes verified; console bersih; n8n publish tidak dipanggil.
+- Security/runtime: React-only assets verified, `/notes` dan `/notes/example` mengembalikan 410, API 404 tetap JSON, Jinja2/legacy assets absent, security headers present, dan tidak ditemukan 502/504 baru.
+- Tag Git dan GitHub Release: tidak dibuat.
+
+## [2026-07-14] — Final Repository Audit and Cleanup
+
+### 🔧 Bugfix
+- Login rate limiting now trusts only `request.client`, which Uvicorn rewrites only for configured trusted proxies; raw forwarding headers can no longer spoof the limiter key.
+- Search no longer truncates each entity type at 50 before global pagination, so `total`, `total_pages`, and later pages remain correct.
+- Finance validates category references, permits explicit category removal, rejects same-account transfers, and keeps editable transfer-pair fields synchronized.
+- Shared React `Select` labels now target generated control IDs and expose validation state to assistive technology.
+
+### 🧹 Cleanup and dependencies
+- Removed obsolete placeholder/fixture Finance UI, an unused Docker setup script, and a tracked historical release archive after reference checks.
+- Added the canonical frontend test script, removed unused coverage tooling, and upgraded Vite/plugin-react to versions with a clean development and runtime audit.
+- Removed unused settings and stale environment-example variables; documented local-safe and production-safe configuration separately.
+
+### 📚 Documentation
+- Refreshed root, backend, Android, Web, security, deployment, migration, repository, agent-rule, and skill documentation against current source.
+- Preserved the verified production deployment note from the local deployment-report branch before branch consolidation.
+- Condensed superseded redesign documents into clearly historical records without retired operating commands or missing file references.
+
+### ✅ Verification
+- Backend: `336 passed`; compileall, `pip check`, and `pip-audit` passed.
+- Frontend: `169 passed`; ESLint, TypeScript, Vite build, full npm audit, and runtime npm audit passed.
+- Android: 92 local/production unit-test executions passed; local lint and local debug APK build passed with Android Studio JBR 21 and the installed SDK.
+- Browser: local disposable runtime verified invalid/valid login, protected navigation, logout, Workspace/Ardspace/Report/Search/Ardnotes rendering, one project/task creation flow, and an empty console log. Activity edit, Save & Close, and unsaved-change prompts were not exhaustively browser-verified.
+- Documentation: 60 tracked Markdown files passed relative-link checking; removed-file reference and credential-pattern scans were reviewed.
+- Docker: not verified because Docker CLI was unavailable on the audit host.
+- Production deployment or mutation: none.

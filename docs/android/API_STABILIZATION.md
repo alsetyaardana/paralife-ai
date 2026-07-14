@@ -1,5 +1,7 @@
 # Shared API Stabilization — M11
 
+> Historical milestone record. For current contracts inspect source, `docs/android/CURRENT_STATE.md`, and current API docs.
+
 **Date:** 2026-06-29
 **Branch:** `feature/android-stabilization`
 

@@ -1,48 +1,28 @@
 # Production Readiness
 
-Last updated: 2026-06-30
+Last verified: 2026-07-14 final repository inspection.
 
-## Status
+Production is healthy on source `491728e3c2953b4c15e63ee642a51ab7ca2775b3`. Repository main after the final audit is newer and requires a separately authorized deployment; no deployment occurred during the audit.
 
-M21.4 prepares a Docker production package. It does not perform production deployment.
+## Architecture readiness
 
-## Selected Architecture
+- Multi-stage React/Vite + non-root FastAPI image.
+- SQLite and uploads on persistent named volumes.
+- Online backup support and host backup mount.
+- Health checks database and generated SPA presence.
+- OpenAPI disabled, trusted hosts, session/CSRF, security headers, production HSTS.
+- Generic Compose separated from production-only `proxy-net` override.
+- Logs bounded by Docker rotation settings.
 
-Single container:
+## Required future deployment gates
 
-- React/Vite build stage.
-- FastAPI runtime serving `/app`.
-- SQLite in `/app/data/paralife-ai.db`.
-- Uploads in `/app/data/uploads`.
-- Named Docker volumes for data and uploads.
-- Optional host-mounted backup export directory.
+- Exact clean source and reviewed diff.
+- Verified permanent database/upload backup plus rollback image.
+- Migration review on a database copy.
+- Backend tests, compile, pip check, pip-audit.
+- Frontend clean install, lint, typecheck, tests, build, npm runtime audit.
+- Compose render and isolated container verification.
+- Owner authorization to touch production.
+- Post-deploy health, routing, auth, data, attachments, Notes 410, API JSON 404, and logs.
 
-## Readiness Checklist
-
-- Dockerfile uses `backend/`, not `source/`.
-- Vite dev server is not used in production.
-- Runtime image installs only `backend/requirements.txt`.
-- `.env`, databases, uploads, backups, scratch, and production exports are excluded from Docker context.
-- Non-root runtime user: UID `10001`.
-- Logs go to stdout/stderr through Uvicorn and Docker logging.
-- `/health` verifies process, DB query, and static SPA build.
-- OpenAPI and ReDoc are disabled in the app.
-- SQLite WAL is enabled with WAL/SHM in the same persistent data directory.
-- Startup bootstrap is idempotent and only inserts default rows when tables are empty.
-
-## Manual Deployment Blockers
-
-- Real `.env.production` must be created on the host.
-- Reverse proxy/TLS is intentionally outside this milestone.
-- Production backup and restore must be rehearsed with disposable data before first deployment.
-- Login/session must be verified through the final proxy origin before public exposure.
-
-## Security Notes
-
-- Required `APP_SECRET_KEY` fails fast if missing or shorter than 32 characters.
-- Optional `ENCRYPTION_KEY` fails fast if provided and shorter than 32 characters.
-- If `ENCRYPTION_KEY` is blank, encrypted settings remain compatible with the existing `APP_SECRET_KEY` behavior.
-- `COOKIE_SECURE=true` is expected behind HTTPS.
-- `COOKIE_SAMESITE` is configurable and defaults to `lax`.
-- Trusted hosts come from `APP_HOSTS`.
-- CORS is not enabled because the production package serves API and SPA from the same origin.
+Known boundary: the application is single-owner/shared-data, not multi-tenant.

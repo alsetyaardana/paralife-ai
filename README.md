@@ -1,35 +1,89 @@
 # Paralife AI
 
-Personal OS command center and second brain system for time management, tasks, routines, notes, work assets, AI assistance, and finance.
+Paralife is a unified personal operating system for structured work and life management. Workspace holds professional projects, tasks, activities, reports, and work assets; Ardspace holds personal projects, activities, routines, notes, and finance while sharing the same backend and domain rules.
+
+The production service is operational at `https://hub.alindra.my.id`. The currently deployed source is `491728e3c2953b4c15e63ee642a51ab7ca2775b3` (deployed 2026-07-14). Repository work completed after that commit is not deployed automatically.
 
 ## Architecture
 
-- Backend: FastAPI, SQLAlchemy, SQLite
-- Web: React 18, Vite 5, TypeScript
-- Android: Kotlin, Jetpack Compose
-- Deployment: Docker Compose, single application container
-- Agent rules: `.agents/`
+- Web: React 18, TypeScript, React Router, Vite.
+- Android: Kotlin and Jetpack Compose for daily execution.
+- Backend: FastAPI, SQLAlchemy 2, Pydantic 2, SQLite.
+- Security: HttpOnly session cookie, CSRF header on mutations, Argon2 password hashes, trusted-host checks, CSP and other response headers.
+- Runtime: one multi-stage Docker image; FastAPI serves the built SPA and API.
+- Routing: the tracked Compose file is generic. Production uses a separate untracked Compose override to join the external `proxy-net` network.
 
-The unified repository layout is documented in `docs/repository/REPOSITORY_STRUCTURE.md`.
+Paralife is a single-owner vault, not a multi-tenant service. Multiple login records share the same domain data; do not provision accounts for mutually untrusted users.
 
-## Docker Production Setup
+## Implemented capabilities
 
-1. Install Docker and Docker Compose.
-2. Clone the repository:
+- Workspace and Ardspace projects, tasks, activities, lifecycle statuses, Matrix, Timebox, Overview, unified item lists, and completed-work reports with bulk archive.
+- Areas, routines, playbooks, focus sessions, Command Day, Quick Capture, AI-assisted planning, and global search.
+- Internal Ardnotes with authenticated attachment handling and optional n8n publishing.
+- Work assets, shortcuts, JSON/full backup export, and ArdFinance accounts, transactions, transfers, reimbursements, categories, summary, and CSV/XLSX import.
+- Native Android flows for authentication, Today, tasks, planner, routines, focus, capture, search, finance, and more.
 
-```bash
-git clone https://github.com/alsetyaardana/paralife-ai.git
-cd paralife-ai
+Public Notes and public attachment delivery are disabled. `GET /notes` and `GET /notes/{slug}` return `410 Gone`; publishing hands content to configured n8n webhooks instead.
+
+## Repository layout
+
+- `backend/`: FastAPI application, models, feature routers, tests, Dockerfile, and generic Compose.
+- `web/`: React/Vite application and Vitest tests.
+- `android/`: native Android client.
+- `docs/`: current architecture, security, operations, domain contracts, and historical milestone records.
+- `design/`: approved visual references.
+- `.agents/`: project rules, skills, and dated patch history.
+
+See [Repository Structure](docs/repository/REPOSITORY_STRUCTURE.md) for the maintained map.
+
+## Local development
+
+Prerequisites: Python 3.13+, Node 22.12+ (or 20.19+), npm, and optionally Docker.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+Copy-Item backend\.env.example backend\.env
+
+Set-Location web
+npm ci
+npm run build
+npm run dev
 ```
 
-3. Create host-only production configuration:
+In a second terminal:
 
-```bash
-cp .env.production.example .env.production
-# edit .env.production; set APP_SECRET_KEY and production host values
+```powershell
+Set-Location backend
+..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-4. Validate, build, and start:
+The Vite dev server proxies `/api`, `/login`, and `/logout` to `127.0.0.1:8000`. The production build is generated under the gitignored `backend/app/static/web-app/` directory.
+
+## Verification
+
+```powershell
+Set-Location backend
+$env:APP_SECRET_KEY = 'replace-with-a-disposable-test-secret-at-least-32-chars'
+python -m pytest tests -q
+python -m compileall app tests
+python -m pip check
+pip-audit -r requirements.txt
+
+Set-Location ..\web
+npm ci
+npm run lint
+npm run typecheck
+npm run test -- --run
+npm run build
+npm audit --omit=dev
+```
+
+Commands are canonical; dated pass counts belong in `.agents/PATCH_NOTES.md`, not this README.
+
+## Docker
+
+Create a host-only `.env.production` from `.env.production.example`, replace the secret placeholder, then run:
 
 ```bash
 docker compose -f backend/compose.yaml config
@@ -38,22 +92,32 @@ docker compose -f backend/compose.yaml up -d
 curl -fsS http://127.0.0.1:8380/health
 ```
 
-5. Create the first admin:
+The database and uploads use named volumes. `BACKUP_EXPORT_DIR` is mounted at `/app/backups`. Never commit `.env.production`, databases, uploads, or backups, and never use `docker compose down -v` against a valued environment.
 
-```bash
-docker compose -f backend/compose.yaml exec app python -m app.cli create-admin --username alindra
-```
+Production proxy routing is not part of the generic Compose architecture. The production-only override joins `proxy-net` and must preserve the `paralife-ai` and `app` network aliases. See [Docker Production Guide](docs/deployment/DOCKER_PRODUCTION_GUIDE.md).
 
-## Operations Docs
+## Security and recovery
 
-- Docker production: `docs/deployment/DOCKER_PRODUCTION_GUIDE.md`
-- Backup and restore: `docs/deployment/BACKUP_RESTORE.md`
-- Rollback: `docs/deployment/ROLLBACK.md`
-- Readiness checklist: `docs/deployment/PRODUCTION_READINESS.md`
+- Keep `APP_SECRET_KEY` and optional `ENCRYPTION_KEY` stable and private.
+- Production requires HTTPS and `COOKIE_SECURE=true`; HSTS is meaningful only over HTTPS.
+- Provider keys and webhook URLs are configured through authenticated Settings and stored in SQLite; raw webhook bodies are not returned to clients.
+- Use SQLite online backup, verify integrity and hashes, preserve uploads, and retain a rollback image before replacement.
+- Restore data only for confirmed corruption or data loss, and preserve the current state first.
 
-## Security
+See [Security Audit](docs/security/WEB_SECURITY_AUDIT.md), [Backup and Restore](docs/deployment/BACKUP_RESTORE.md), and [Rollback](docs/deployment/ROLLBACK.md).
 
-- Do not commit `.env`, `.env.production`, databases, uploads, backups, or production exports.
-- Keep `APP_SECRET_KEY` stable across restarts and upgrades.
-- If `ENCRYPTION_KEY` is configured, keep it stable as well.
-- Production cookies are expected to use HTTPS with `COOKIE_SECURE=true`.
+## Known limitations
+
+- Single-owner/shared-data authorization model; no tenant isolation.
+- No offline/PWA mode for Web.
+- Finance reports remain a placeholder route.
+- Search aggregates matching entities in application memory before cross-entity sorting; suitable for the current personal dataset, not large multi-tenant scale.
+
+## Documentation map
+
+- [Web Current State](docs/web/CURRENT_STATE.md)
+- [Web Architecture](docs/web/WEB_ARCHITECTURE.md)
+- [Android Current State](docs/android/CURRENT_STATE.md)
+- [Finance API Contract](docs/finance/API_CONTRACT.md)
+- [Production Readiness](docs/deployment/PRODUCTION_READINESS.md)
+- [Dependency Security](docs/SECURITY_DEPENDENCIES.md)

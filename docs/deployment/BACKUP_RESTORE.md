@@ -1,90 +1,29 @@
 # Backup and Restore
 
-Last updated: 2026-06-30
+Last verified: 2026-07-14.
 
-Use this procedure for production and rehearse it with disposable data before trusting it.
+Production backups belong permanently under `/home/al/Workspace/backup/paralife-ai`, not inside a disposable deployment checkout. Back up SQLite with its online backup API so a consistent snapshot is produced while the application is running; copy uploads and record hashes/metadata in the same dated backup set.
 
-## Backup
+## Backup principles
 
-1. Stop writes by stopping the app:
+1. Confirm the exact source/container/database being protected.
+2. Use `sqlite3.Connection.backup()` against `/app/data/paralife-ai.db` to a mounted `/app/backups/<stamp>/paralife-ai.sqlite3`.
+3. Run `PRAGMA integrity_check` and `PRAGMA foreign_key_check` against the backup.
+4. Copy `/app/data/uploads` without following unexpected paths.
+5. Record SHA-256, timestamp, source commit/image, database counts, and operator.
+6. Verify the backup exists outside the container before replacement.
 
-```bash
-docker compose -f backend/compose.yaml stop app
-```
+The application `/api/backup/full` endpoint also uses SQLite online backup and includes uploads, but a downloaded archive is not a production recovery plan until it is stored and verified independently.
 
-2. Run a WAL checkpoint and integrity check:
+## Restore gate
 
-```bash
-docker compose -f backend/compose.yaml run --rm app python - <<'PY'
-import sqlite3
-db = "/app/data/paralife-ai.db"
-conn = sqlite3.connect(db)
-print(conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall())
-print(conn.execute("PRAGMA integrity_check").fetchone()[0])
-print(conn.execute("PRAGMA foreign_key_check").fetchall())
-conn.close()
-PY
-```
+Restore is destructive and is appropriate only for confirmed corruption/data loss or an approved rollback requiring a matching schema snapshot.
 
-3. Copy database and uploads to `/app/backups`:
+1. Stop writes.
+2. Preserve the current database, WAL/SHM, uploads, source commit, and image before changing anything.
+3. Verify the chosen backup hash and integrity in a disposable environment.
+4. Confirm schema/source compatibility.
+5. Restore database and uploads atomically, correct ownership for UID `10001`, then start the app.
+6. Verify health, foreign keys, representative records, counts, and at least one attachment preview/download.
 
-```bash
-docker compose -f backend/compose.yaml run --rm app sh -lc 'stamp=$(date -u +%Y%m%dT%H%M%SZ); mkdir -p /app/backups/$stamp; cp /app/data/paralife-ai.db /app/backups/$stamp/; cp -a /app/data/uploads /app/backups/$stamp/uploads; sha256sum /app/backups/$stamp/paralife-ai.db > /app/backups/$stamp/SHA256SUMS; find /app/backups/$stamp/uploads -type f -exec sha256sum {} \; >> /app/backups/$stamp/SHA256SUMS; printf "created_utc=%s\n" "$stamp" > /app/backups/$stamp/METADATA.txt'
-```
-
-4. Restart:
-
-```bash
-docker compose -f backend/compose.yaml start app
-curl -fsS http://127.0.0.1:8380/health
-```
-
-## Restore Drill
-
-Use a disposable project name and disposable backup first.
-
-1. Stop the app:
-
-```bash
-docker compose -f backend/compose.yaml stop app
-```
-
-2. Preserve the current failed/disposable state:
-
-```bash
-docker compose -f backend/compose.yaml run --rm app sh -lc 'stamp=pre-restore-$(date -u +%Y%m%dT%H%M%SZ); mkdir -p /app/backups/$stamp; cp -a /app/data/. /app/backups/$stamp/'
-```
-
-3. Restore database and uploads from a chosen backup directory:
-
-```bash
-BACKUP_DIR=20260630T000000Z
-docker compose -f backend/compose.yaml run --rm app sh -lc "cp /app/backups/$BACKUP_DIR/paralife-ai.db /app/data/paralife-ai.db && rm -rf /app/data/uploads && cp -a /app/backups/$BACKUP_DIR/uploads /app/data/uploads"
-```
-
-4. Fix ownership when host bind mounts are used:
-
-```bash
-docker compose -f backend/compose.yaml run --rm --user root app chown -R 10001:10001 /app/data
-```
-
-5. Verify SQLite:
-
-```bash
-docker compose -f backend/compose.yaml run --rm app python - <<'PY'
-import sqlite3
-conn = sqlite3.connect("/app/data/paralife-ai.db")
-print(conn.execute("PRAGMA integrity_check").fetchone()[0])
-print(conn.execute("PRAGMA foreign_key_check").fetchall())
-conn.close()
-PY
-```
-
-6. Start and verify records/files in browser or API:
-
-```bash
-docker compose -f backend/compose.yaml start app
-curl -fsS http://127.0.0.1:8380/health
-```
-
-The restore is not accepted until records and at least one uploaded file preview/download are verified.
+Never remove named volumes to perform a restore. In particular, do not run `docker compose down -v`. Never overwrite production with a local or test database.
