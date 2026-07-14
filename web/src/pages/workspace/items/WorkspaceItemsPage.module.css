@@ -55,6 +55,21 @@
   color: var(--color-success);
 }
 
+.detailLinkRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.detailLink {
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+  padding: 0;
+}
+
 .paginationBar {
   display: flex;
   align-items: center;

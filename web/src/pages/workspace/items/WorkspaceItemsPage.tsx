@@ -2,8 +2,8 @@ import { useMemo, useRef, useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus, ChevronLeft, ChevronRight, Search as SearchIcon } from 'lucide-react'
 import { useApiData } from '../../../hooks/useApiData'
-import { workspaceItemsApi, projectsApi } from '../../../api/workspace'
-import type { WorkspaceItem, Project } from '../../../api/workspace'
+import { workspaceItemsApi, projectsApi, tasksApi, activitiesApi } from '../../../api/workspace'
+import type { WorkspaceItem, Project, Task, Activity } from '../../../api/workspace'
 import { workspaceItemKey } from '../../../api/workspace'
 import { Table } from '../../../components/Table/Table'
 import { Button } from '../../../components/Button/Button'
@@ -11,7 +11,7 @@ import { Select } from '../../../components/Select/Select'
 import { EmptyState } from '../../../components/EmptyState/EmptyState'
 import { ErrorState } from '../../../components/ErrorState/ErrorState'
 import { SkeletonRow } from '../../../components/Skeleton/Skeleton'
-import { Drawer } from '../../../components/Drawer/Drawer'
+import { EditModal } from '../../../components/EditModal/EditModal'
 import { useToast } from '../../../components/Toast/Toast'
 import { TaskStatusBadge, DeferredInfo, TASK_STATUS_OPTIONS, fmtDate } from '../../domainUtils'
 import { TaskForm } from '../tasks/TaskForm'
@@ -54,6 +54,13 @@ export function WorkspaceItemsPage() {
   const [addForm, setAddForm] = useState<'task' | 'activity' | null>(null)
   const [searchDraft, setSearchDraft] = useState('')
   const addMenuRef = useRef<HTMLDivElement>(null)
+
+  const [editingItem, setEditingItem] = useState<WorkspaceItem | null>(null)
+  const [editingTask, setEditingTask] = useState<Task | null>(null)
+  const [editingActivity, setEditingActivity] = useState<Activity | null>(null)
+  const [editingLoading, setEditingLoading] = useState(false)
+  const [taskDirty, setTaskDirty] = useState(false)
+  const [activityDirty, setActivityDirty] = useState(false)
 
   const query = useMemo(() => parseWorkspaceItemsQuery(searchParams), [searchParams])
 
@@ -114,7 +121,35 @@ export function WorkspaceItemsPage() {
   ]
 
   function openDetail(item: WorkspaceItem) {
-    navigate(`${base}/${item.item_type === 'task' ? 'tasks' : 'activities'}/${item.id}`)
+    setEditingItem(item)
+  }
+
+  useEffect(() => {
+    if (!editingItem) { setEditingTask(null); setEditingActivity(null); return }
+    let cancelled = false
+    setEditingLoading(true)
+    const request = editingItem.item_type === 'task' ? tasksApi.get(editingItem.id) : activitiesApi.get(editingItem.id)
+    request
+      .then((data) => {
+        if (cancelled) return
+        if (editingItem.item_type === 'task') setEditingTask(data as Task)
+        else setEditingActivity(data as Activity)
+      })
+      .catch(() => {
+        if (cancelled) return
+        showToast(`Gagal memuat ${editingItem.item_type === 'task' ? 'task' : 'activity'}`, 'error')
+        setEditingItem(null)
+      })
+      .finally(() => { if (!cancelled) setEditingLoading(false) })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingItem])
+
+  function closeEditor() {
+    setAddForm(null)
+    setEditingItem(null)
+    setTaskDirty(false)
+    setActivityDirty(false)
   }
 
   function onMutate(msg: string) {
@@ -329,19 +364,87 @@ export function WorkspaceItemsPage() {
         </>
       )}
 
-      <Drawer open={addForm === 'task'} title="Tambah Task" onClose={() => setAddForm(null)}>
-        <TaskForm
-          projects={projects}
-          onSuccess={() => { setAddForm(null); onMutate('Task berhasil ditambahkan') }}
-          onCancel={() => setAddForm(null)}
-        />
-      </Drawer>
-      <Drawer open={addForm === 'activity'} title="Tambah Activity" onClose={() => setAddForm(null)}>
-        <ActivityForm
-          onSuccess={() => { setAddForm(null); onMutate('Activity berhasil ditambahkan') }}
-          onCancel={() => setAddForm(null)}
-        />
-      </Drawer>
+      <EditModal
+        open={addForm === 'task' || editingItem?.item_type === 'task'}
+        title={editingItem ? 'Edit Task' : 'Tambah Task'}
+        isDirty={taskDirty}
+        onClose={closeEditor}
+      >
+        {editingItem ? (
+          editingLoading || !editingTask ? (
+            <p>Memuat task…</p>
+          ) : (
+            <>
+              <div className={itemStyles.detailLinkRow}>
+                <button className={itemStyles.detailLink} onClick={() => navigate(`${base}/tasks/${editingItem.id}`)}>
+                  Buka halaman detail →
+                </button>
+              </div>
+              <TaskForm
+                key={editingTask.id}
+                projects={projects}
+                initial={editingTask}
+                twoColumn
+                saveAndClose
+                onDirtyChange={setTaskDirty}
+                onSavedStayOpen={() => onMutate('Task berhasil disimpan')}
+                onSuccess={() => { closeEditor(); onMutate('Task berhasil disimpan') }}
+                onCancel={closeEditor}
+              />
+            </>
+          )
+        ) : (
+          <TaskForm
+            projects={projects}
+            twoColumn
+            saveAndClose
+            onDirtyChange={setTaskDirty}
+            onSavedStayOpen={() => onMutate('Task berhasil ditambahkan')}
+            onSuccess={() => { closeEditor(); onMutate('Task berhasil ditambahkan') }}
+            onCancel={closeEditor}
+          />
+        )}
+      </EditModal>
+
+      <EditModal
+        open={addForm === 'activity' || editingItem?.item_type === 'activity'}
+        title={editingItem ? 'Edit Aktivitas' : 'Tambah Activity'}
+        isDirty={activityDirty}
+        onClose={closeEditor}
+      >
+        {editingItem ? (
+          editingLoading || !editingActivity ? (
+            <p>Memuat aktivitas…</p>
+          ) : (
+            <>
+              <div className={itemStyles.detailLinkRow}>
+                <button className={itemStyles.detailLink} onClick={() => navigate(`${base}/activities/${editingItem.id}`)}>
+                  Buka halaman detail →
+                </button>
+              </div>
+              <ActivityForm
+                key={editingActivity.id}
+                initial={editingActivity}
+                twoColumn
+                saveAndClose
+                onDirtyChange={setActivityDirty}
+                onSavedStayOpen={() => onMutate('Aktivitas berhasil disimpan')}
+                onSuccess={() => { closeEditor(); onMutate('Aktivitas berhasil disimpan') }}
+                onCancel={closeEditor}
+              />
+            </>
+          )
+        ) : (
+          <ActivityForm
+            twoColumn
+            saveAndClose
+            onDirtyChange={setActivityDirty}
+            onSavedStayOpen={() => onMutate('Aktivitas berhasil ditambahkan')}
+            onSuccess={() => { closeEditor(); onMutate('Aktivitas berhasil ditambahkan') }}
+            onCancel={closeEditor}
+          />
+        )}
+      </EditModal>
     </div>
   )
 }

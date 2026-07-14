@@ -7,7 +7,7 @@ import { tasksApi, projectsApi } from '../../../api/workspace'
 import { Button } from '../../../components/Button/Button'
 import { ErrorState } from '../../../components/ErrorState/ErrorState'
 import { SkeletonRow } from '../../../components/Skeleton/Skeleton'
-import { Drawer } from '../../../components/Drawer/Drawer'
+import { EditModal } from '../../../components/EditModal/EditModal'
 import { Modal } from '../../../components/Modal/Modal'
 import { useToast } from '../../../components/Toast/Toast'
 import { AttachmentPanel } from '../../../components/AttachmentPanel/AttachmentPanel'
@@ -27,6 +27,7 @@ export function TaskDetail() {
   const { showToast } = useToast()
   const [rev, setRev] = useState(0)
   const [editOpen, setEditOpen] = useState(false)
+  const [editDirty, setEditDirty] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
@@ -184,16 +185,21 @@ export function TaskDetail() {
         </div>
       )}
 
-      <Drawer open={editOpen} title="Edit Task" onClose={() => setEditOpen(false)}>
+      <EditModal open={editOpen} title="Edit Task" isDirty={editDirty} onClose={() => setEditOpen(false)}>
         {task && (
           <TaskForm
+            key={task.id}
             initial={task}
             projects={projects}
-            onSuccess={() => { setEditOpen(false); onMutate('Task berhasil diperbarui') }}
+            twoColumn
+            saveAndClose
+            onDirtyChange={setEditDirty}
+            onSavedStayOpen={() => onMutate('Task berhasil disimpan')}
+            onSuccess={() => { setEditOpen(false); onMutate('Task berhasil disimpan') }}
             onCancel={() => setEditOpen(false)}
           />
         )}
-      </Drawer>
+      </EditModal>
 
       <Modal open={deleteOpen} title="Hapus Task" onClose={() => setDeleteOpen(false)}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

@@ -7,7 +7,7 @@ import { activitiesApi } from '../../../api/workspace'
 import { Button } from '../../../components/Button/Button'
 import { ErrorState } from '../../../components/ErrorState/ErrorState'
 import { SkeletonRow } from '../../../components/Skeleton/Skeleton'
-import { Drawer } from '../../../components/Drawer/Drawer'
+import { EditModal } from '../../../components/EditModal/EditModal'
 import { Modal } from '../../../components/Modal/Modal'
 import { useToast } from '../../../components/Toast/Toast'
 import { AttachmentPanel } from '../../../components/AttachmentPanel/AttachmentPanel'
@@ -27,6 +27,7 @@ export function ActivityDetail() {
   const { showToast } = useToast()
   const [rev, setRev] = useState(0)
   const [editOpen, setEditOpen] = useState(false)
+  const [editDirty, setEditDirty] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
@@ -170,15 +171,20 @@ export function ActivityDetail() {
         </div>
       )}
 
-      <Drawer open={editOpen} title="Edit Aktivitas" onClose={() => setEditOpen(false)}>
+      <EditModal open={editOpen} title="Edit Aktivitas" isDirty={editDirty} onClose={() => setEditOpen(false)}>
         {activity && (
           <ActivityForm
+            key={activity.id}
             initial={activity}
-            onSuccess={() => { setEditOpen(false); onMutate('Aktivitas berhasil diperbarui') }}
+            twoColumn
+            saveAndClose
+            onDirtyChange={setEditDirty}
+            onSavedStayOpen={() => onMutate('Aktivitas berhasil disimpan')}
+            onSuccess={() => { setEditOpen(false); onMutate('Aktivitas berhasil disimpan') }}
             onCancel={() => setEditOpen(false)}
           />
         )}
-      </Drawer>
+      </EditModal>
 
       <Modal open={deleteOpen} title="Hapus Aktivitas" onClose={() => setDeleteOpen(false)}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

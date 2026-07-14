@@ -4,7 +4,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { WorkspaceItemsPage } from './WorkspaceItemsPage'
 import { ToastProvider } from '../../../components/Toast/Toast'
-import { workspaceItemsApi, projectsApi, categoriesApi, type WorkspaceItem } from '../../../api/workspace'
+import { workspaceItemsApi, projectsApi, categoriesApi, tasksApi, activitiesApi, type WorkspaceItem, type Task, type Activity } from '../../../api/workspace'
 
 vi.mock('../../../api/workspace', async () => {
   const actual = await vi.importActual<typeof import('../../../api/workspace')>('../../../api/workspace')
@@ -13,8 +13,8 @@ vi.mock('../../../api/workspace', async () => {
     workspaceItemsApi: { list: vi.fn() },
     projectsApi: { list: vi.fn() },
     categoriesApi: { list: vi.fn() },
-    tasksApi: { create: vi.fn(), update: vi.fn() },
-    activitiesApi: { create: vi.fn(), update: vi.fn() },
+    tasksApi: { create: vi.fn(), update: vi.fn(), get: vi.fn() },
+    activitiesApi: { create: vi.fn(), update: vi.fn(), get: vi.fn() },
   }
 })
 
@@ -58,11 +58,29 @@ function renderPage(initialEntries = ['/app/workspace/items']) {
   )
 }
 
+const fullTask: Task = {
+  id: 1, project_id: 5, project_name: 'Launch Project', module: 'workspace', activity_type: 'task',
+  title: 'Review deck', notes: '', quadrant: 'Q1', status: 'todo', progress: 0, deadline: null,
+  timebox_date: null, timebox_start: null, timebox_end: null, estimate_minutes: 0, actual_minutes: 0,
+  original_scheduled_date: null, deferred_at: null, rescheduled_date: null, completed_at: null,
+  created_at: '2026-07-01T00:00:00', updated_at: '2026-07-01T00:00:00',
+}
+
+const fullActivity: Activity = {
+  id: 1, module: 'workspace', category_id: 1, activity_type: 'general', title: 'Team sync',
+  notes: '', outcome: '', quadrant: 'Q1', status: 'deferred', deadline: null, timebox_date: null,
+  timebox_start: null, timebox_end: null, estimate_minutes: 0, actual_minutes: 0,
+  original_scheduled_date: '2026-07-28', deferred_at: '2026-07-27T00:00:00', rescheduled_date: null,
+  completed_at: null, created_at: '2026-07-01T00:00:00', updated_at: '2026-07-01T00:00:00',
+}
+
 describe('WorkspaceItemsPage', () => {
   beforeEach(() => {
     vi.mocked(workspaceItemsApi.list).mockResolvedValue(mockResponse([taskItem, activityItem]))
     vi.mocked(projectsApi.list).mockResolvedValue({ projects: [{ id: 5, module: 'workspace', category_id: 1, name: 'Launch Project', description: '', deadline: null, status: 'active', sort_order: 0, tasks: [], created_at: '', updated_at: '' }] })
     vi.mocked(categoriesApi.list).mockResolvedValue({ categories: [{ id: 1, module: 'workspace', name: 'Ops', color: '#000', sort_order: 0 }] })
+    vi.mocked(tasksApi.get).mockResolvedValue(fullTask)
+    vi.mocked(activitiesApi.get).mockResolvedValue(fullActivity)
   })
 
   it('renders mixed Task and Activity rows with distinct type badges', async () => {
@@ -80,20 +98,32 @@ describe('WorkspaceItemsPage', () => {
     expect(screen.getByText(/Tertunda sejak/)).toBeInTheDocument()
   })
 
-  it('navigates to the Task detail route when a task row is clicked', async () => {
+  it('opens the large edit modal (not the detail route) when a task row is clicked', async () => {
     const user = userEvent.setup()
     renderPage()
     const row = await screen.findByText('Review deck')
     await user.click(row)
-    expect(await screen.findByText('TASK DETAIL PAGE')).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Edit Task' })).toBeInTheDocument()
+    expect(tasksApi.get).toHaveBeenCalledWith(1)
+    expect(screen.queryByText('TASK DETAIL PAGE')).not.toBeInTheDocument()
   })
 
-  it('navigates to the Activity detail route when an activity row is clicked', async () => {
+  it('opens the large edit modal (not the detail route) when an activity row is clicked', async () => {
     const user = userEvent.setup()
     renderPage()
     const row = await screen.findByText('Team sync')
     await user.click(row)
-    expect(await screen.findByText('ACTIVITY DETAIL PAGE')).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Edit Aktivitas' })).toBeInTheDocument()
+    expect(activitiesApi.get).toHaveBeenCalledWith(1)
+    expect(screen.queryByText('ACTIVITY DETAIL PAGE')).not.toBeInTheDocument()
+  })
+
+  it('still links to the Task detail route from inside the edit modal', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByText('Review deck'))
+    await user.click(await screen.findByRole('button', { name: /Buka halaman detail/ }))
+    expect(await screen.findByText('TASK DETAIL PAGE')).toBeInTheDocument()
   })
 
   it('requests item_type=task when the Type filter is changed to Task', async () => {
