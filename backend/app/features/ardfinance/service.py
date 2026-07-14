@@ -231,6 +231,7 @@ def get_transaction(db: Session, tx_id: int) -> dict:
 
 def create_transaction(db: Session, payload: TransactionCreate) -> Any:
     _require_account(db, payload.account_id)
+    _require_category(db, payload.category_id)
 
     if payload.purpose == "transfer":
         return _create_transfer(db, payload)
@@ -294,6 +295,8 @@ def _create_transfer(db: Session, payload: TransactionCreate) -> dict:
     if not payload.transfer_to_account_id:
         raise HTTPException(status_code=422, detail="transfer_to_account_id wajib untuk transfer")
     _require_account(db, payload.transfer_to_account_id)
+    if payload.account_id == payload.transfer_to_account_id:
+        raise HTTPException(status_code=422, detail="Akun asal dan tujuan transfer harus berbeda")
 
     source = Transaction(
         account_id=payload.account_id,
@@ -338,8 +341,24 @@ def update_transaction(db: Session, tx_id: int, payload: TransactionUpdate) -> d
                 detail=f"Tidak bisa mengubah status dari '{t.status}' ke '{payload.status}'"
             )
 
-    for k, v in payload.model_dump(exclude_none=True).items():
+    if "category_id" in payload.model_fields_set:
+        _require_category(db, payload.category_id)
+        t.category_id = payload.category_id
+
+    updates = payload.model_dump(exclude_none=True, exclude={"category_id"})
+    for k, v in updates.items():
         setattr(t, k, v)
+
+    # A transfer is one logical operation represented by two linked rows.
+    # Keep shared editable fields synchronized so balances and history cannot
+    # silently diverge when either leg is edited.
+    if t.purpose == "transfer" and t.linked_transaction_id:
+        linked = db.get(Transaction, t.linked_transaction_id)
+        if not linked or linked.is_deleted:
+            raise HTTPException(status_code=409, detail="Pasangan transfer tidak ditemukan")
+        for key in ("amount", "description", "transaction_date", "status"):
+            if key in updates:
+                setattr(linked, key, updates[key])
     db.commit()
     db.refresh(t)
     return _tx_out(db, t)
@@ -405,6 +424,11 @@ def _require_account(db: Session, account_id: int) -> None:
     a = db.get(Account, account_id)
     if not a:
         raise HTTPException(status_code=404, detail=f"Account {account_id} tidak ditemukan")
+
+
+def _require_category(db: Session, category_id: int | None) -> None:
+    if category_id is not None and not db.get(FinanceCategory, category_id):
+        raise HTTPException(status_code=404, detail=f"Kategori {category_id} tidak ditemukan")
 
 
 # ---------------------------------------------------------------------------

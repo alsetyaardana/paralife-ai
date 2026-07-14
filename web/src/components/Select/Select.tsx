@@ -16,12 +16,18 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(function 
   { label, options, error, id, className, ...rest },
   ref,
 ) {
+  const generatedId = React.useId()
+  const selectId = id ?? generatedId
+  const errorId = error ? `${selectId}-error` : undefined
+
   return (
     <div className={styles.wrapper}>
-      {label && <label className={styles.label} htmlFor={id}>{label}</label>}
+      {label && <label className={styles.label} htmlFor={selectId}>{label}</label>}
       <select
         ref={ref}
-        id={id}
+        id={selectId}
+        aria-describedby={errorId}
+        aria-invalid={error ? true : undefined}
         className={[styles.select, error ? styles.selectError : '', className].filter(Boolean).join(' ')}
         {...rest}
       >
@@ -29,7 +35,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(function 
           <option key={opt.value} value={opt.value}>{opt.label}</option>
         ))}
       </select>
-      {error && <span className={styles.error}>{error}</span>}
+      {error && <span id={errorId} className={styles.error}>{error}</span>}
     </div>
   )
 })

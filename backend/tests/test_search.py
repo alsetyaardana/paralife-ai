@@ -440,6 +440,18 @@ def test_search_pagination_first_and_next_page_no_overlap(auth_client, db_sessio
     assert page1["total_pages"] == 3
 
 
+def test_search_pagination_is_not_truncated_at_fifty_per_entity(auth_client, db_session, scope_cat):
+    client, _ = auth_client
+    for i in range(55):
+        db_session.add(Project(module="workspace", category_id=scope_cat.id, name=f"BeyondCap {i:02d}", status="active"))
+    db_session.commit()
+
+    last_page = client.get("/api/search?q=BeyondCap&page=6&page_size=10").json()
+    assert last_page["total"] == 55
+    assert last_page["total_pages"] == 6
+    assert len(last_page["results"]) == 5
+
+
 def test_search_stable_sorting_across_repeated_calls(auth_client, db_session, scope_cat):
     client, _ = auth_client
     for i in range(5):

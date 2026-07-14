@@ -28,7 +28,6 @@ def search(
     pattern = f"%{q.lower()}%"
     # Internal per-entity fetch budget — generous enough that the global
     # sort/paginate below sees a representative set, not a hard result cap.
-    per_type = 50
     results: list[dict] = []
 
     def _want(t: str) -> bool:
@@ -40,7 +39,7 @@ def search(
             q_proj = q_proj.where(Project.status != "archived")
         if not include_completed:
             q_proj = q_proj.where(Project.status != "done")
-        for p in db.scalars(q_proj.order_by(Project.updated_at.desc()).limit(per_type)).all():
+        for p in db.scalars(q_proj.order_by(Project.updated_at.desc())).all():
             results.append({
                 "entity_type": "project",
                 "id": p.id,
@@ -63,7 +62,7 @@ def search(
             q_task = q_task.where(Task.status != "archived")
         if not include_completed:
             q_task = q_task.where(Task.status != "done")
-        for t in db.scalars(q_task.order_by(Task.updated_at.desc()).limit(per_type)).all():
+        for t in db.scalars(q_task.order_by(Task.updated_at.desc())).all():
             snippet = t.title
             if q.lower() not in t.title.lower() and t.notes:
                 snippet = t.notes[:120]
@@ -93,7 +92,7 @@ def search(
             q_act = q_act.where(Activity.status != "archived")
         if not include_completed:
             q_act = q_act.where(Activity.status != "done")
-        for a in db.scalars(q_act.order_by(Activity.updated_at.desc()).limit(per_type)).all():
+        for a in db.scalars(q_act.order_by(Activity.updated_at.desc())).all():
             snippet = a.title
             if q.lower() not in a.title.lower():
                 if a.outcome and q.lower() in a.outcome.lower():
@@ -117,7 +116,7 @@ def search(
         q_area = select(Area).where(func.lower(Area.name).like(pattern))
         if not include_archived:
             q_area = q_area.where(Area.status != "archived")
-        for a in db.scalars(q_area.order_by(Area.updated_at.desc()).limit(per_type)).all():
+        for a in db.scalars(q_area.order_by(Area.updated_at.desc())).all():
             results.append({
                 "entity_type": "area",
                 "id": a.id,
@@ -133,7 +132,7 @@ def search(
         q_rout = select(Routine).where(func.lower(Routine.title).like(pattern))
         if not include_archived:
             q_rout = q_rout.where(Routine.status != "archived")
-        for r in db.scalars(q_rout.order_by(Routine.updated_at.desc()).limit(per_type)).all():
+        for r in db.scalars(q_rout.order_by(Routine.updated_at.desc())).all():
             results.append({
                 "entity_type": "routine",
                 "id": r.id,
@@ -149,7 +148,7 @@ def search(
         q_pb = select(Playbook).where(func.lower(Playbook.title).like(pattern))
         if not include_archived:
             q_pb = q_pb.where(Playbook.status != "archived")
-        for p in db.scalars(q_pb.order_by(Playbook.updated_at.desc()).limit(per_type)).all():
+        for p in db.scalars(q_pb.order_by(Playbook.updated_at.desc())).all():
             results.append({
                 "entity_type": "playbook",
                 "id": p.id,
@@ -167,7 +166,7 @@ def search(
         )
         if not include_archived:
             q_note = q_note.where(Note.status != "archived")
-        for n in db.scalars(q_note.order_by(Note.updated_at.desc()).limit(per_type)).all():
+        for n in db.scalars(q_note.order_by(Note.updated_at.desc())).all():
             results.append({
                 "entity_type": "note",
                 "id": n.id,

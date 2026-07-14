@@ -30,9 +30,9 @@ def hash_token(token: str) -> str:
 
 
 def client_ip(request: Request) -> str:
-    forwarded = request.headers.get("cf-connecting-ip") or request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()[:64]
+    # Uvicorn only rewrites request.client from forwarding headers sent by
+    # PROXY_TRUSTED_IPS. Reading those headers directly here would let any
+    # untrusted caller spoof a new address and bypass login rate limiting.
     return (request.client.host if request.client else "unknown")[:64]
 
 

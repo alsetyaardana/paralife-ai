@@ -267,6 +267,26 @@ class TestTransactions:
         )
         assert r.status_code == 422
 
+    def test_transaction_category_can_be_cleared(self, auth_client):
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        cat_id = _create_category(client, csrf).json()["id"]
+        tx = _create_tx(client, csrf, acc_id, category_id=cat_id).json()
+
+        response = client.put(
+            f"/api/ardfinance/transactions/{tx['id']}/",
+            json={"category_id": None},
+            headers=_csrf_headers(csrf),
+        )
+        assert response.status_code == 200
+        assert response.json()["category_id"] is None
+
+    def test_transaction_rejects_unknown_category(self, auth_client):
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        response = _create_tx(client, csrf, acc_id, category_id=9999)
+        assert response.status_code == 404
+
 
 # ---------------------------------------------------------------------------
 # Transfer
@@ -319,6 +339,39 @@ class TestTransfer:
             purpose="transfer", direction="expense", amount=100_000,
         )
         assert r.status_code == 422
+
+    def test_transfer_rejects_same_source_and_destination(self, auth_client):
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        response = _create_tx(
+            client, csrf, acc_id,
+            purpose="transfer", direction="expense", amount=100_000,
+            transfer_to_account_id=acc_id,
+        )
+        assert response.status_code == 422
+
+    def test_transfer_edit_keeps_both_legs_synchronized(self, auth_client):
+        client, csrf = auth_client
+        acc_a = _create_account(client, csrf, name="A").json()["id"]
+        acc_b = _create_account(client, csrf, name="B").json()["id"]
+        created = _create_tx(
+            client, csrf, acc_a,
+            purpose="transfer", direction="expense", amount=100_000,
+            transfer_to_account_id=acc_b,
+        ).json()
+
+        response = client.put(
+            f"/api/ardfinance/transactions/{created['source']['id']}/",
+            json={"amount": 125_000, "description": "Updated transfer", "transaction_date": "2026-06-02"},
+            headers=_csrf_headers(csrf),
+        )
+        assert response.status_code == 200
+        destination = client.get(
+            f"/api/ardfinance/transactions/{created['destination']['id']}/"
+        ).json()
+        assert destination["amount"] == 125_000
+        assert destination["description"] == "Updated transfer"
+        assert destination["transaction_date"] == "2026-06-02"
 
 
 # ---------------------------------------------------------------------------

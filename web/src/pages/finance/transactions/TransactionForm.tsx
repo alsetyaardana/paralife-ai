@@ -27,7 +27,7 @@ interface FormState {
   transaction_date: string
   description: string
   status: 'settled' | 'pending' | 'cancelled'
-  category_id?: number
+  category_id: number | null
 }
 
 export function TransactionForm({ accounts, categories, initial, onSuccess, onCancel }: Props) {
@@ -47,7 +47,7 @@ export function TransactionForm({ accounts, categories, initial, onSuccess, onCa
         transaction_date: initial.transaction_date.slice(0, 10),
         description: initial.description,
         status: initial.status === 'reimbursed' ? 'settled' : initial.status,
-        category_id: initial.category_id ?? undefined,
+        category_id: initial.category_id,
       }
     }
     return {
@@ -60,6 +60,7 @@ export function TransactionForm({ accounts, categories, initial, onSuccess, onCa
       transaction_date: new Date().toISOString().slice(0, 10),
       description: '',
       status: 'settled',
+      category_id: null,
     }
   })
 
@@ -72,7 +73,7 @@ export function TransactionForm({ accounts, categories, initial, onSuccess, onCa
       mode,
       direction: mode === 'income' ? 'income' : 'expense',
       purpose: mode === 'transfer' ? 'transfer' : mode === 'income' ? 'personal' : prev.purpose === 'transfer' ? 'personal' : prev.purpose,
-      category_id: undefined,
+      category_id: null,
     }))
   }
 
@@ -222,7 +223,7 @@ export function TransactionForm({ accounts, categories, initial, onSuccess, onCa
             ...relevantCats.map(c => ({ value: String(c.id), label: c.name })),
           ]}
           value={form.category_id ? String(form.category_id) : ''}
-          onChange={e => set('category_id', e.target.value ? Number(e.target.value) : undefined)}
+          onChange={e => set('category_id', e.target.value ? Number(e.target.value) : null)}
         />
       )}
 

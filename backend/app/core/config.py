@@ -22,14 +22,8 @@ class Settings(BaseSettings):
     cookie_samesite: str = "lax"
     session_days: int = 14
     app_hosts: str = "localhost,127.0.0.1"
-    public_base_url: str = "http://127.0.0.1:8380"
-    allowed_origins: str = ""
-    csrf_trusted_origins: str = ""
-    proxy_trusted_ips: str = "127.0.0.1"
-    log_level: str = "info"
     timezone: str = "Asia/Jakarta"
     ai_timeout_seconds: int = 60
-    deepseek_api_key: str = ""
     deepseek_model: str = "deepseek-chat"
 
     @field_validator("app_secret_key")

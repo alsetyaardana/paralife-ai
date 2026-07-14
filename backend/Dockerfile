@@ -34,4 +34,4 @@ USER kendali
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips \"${PROXY_TRUSTED_IPS:-127.0.0.1}\""]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --log-level \"${LOG_LEVEL:-info}\" --proxy-headers --forwarded-allow-ips \"${PROXY_TRUSTED_IPS:-127.0.0.1}\""]

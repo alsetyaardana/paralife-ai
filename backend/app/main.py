@@ -185,7 +185,7 @@ def bootstrap(auth: AuthContext = Depends(get_auth_context), db: Session = Depen
             "publish_content_webhook_url": getattr(ai, "publish_content_webhook_url", ""),
             "publish_image_webhook_url": getattr(ai, "publish_image_webhook_url", ""),
             "token_configured": bool(getattr(ai, "encrypted_bearer_token", "")),
-            "deepseek_configured": bool(getattr(ai, "encrypted_deepseek_key", "") or getattr(settings, "deepseek_api_key", "")),
+            "deepseek_configured": bool(getattr(ai, "encrypted_deepseek_key", "")),
             "ai_capture_mode": getattr(ai, "ai_capture_mode", ""),
             "deepseek_model": getattr(settings, "deepseek_model", ""),
             "calendar_enabled": getattr(ai, "calendar_enabled", False),

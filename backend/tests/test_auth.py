@@ -19,6 +19,16 @@ def test_login_rate_limit(client, test_user):
     response = client.post("/api/login", json={"username": "testuser", "password": "wrong"})
     assert response.status_code == 429
 
+def test_login_rate_limit_ip_ignores_untrusted_forwarding_headers():
+    from types import SimpleNamespace
+    from app.core.auth import client_ip
+
+    request = SimpleNamespace(
+        headers={"x-forwarded-for": "198.51.100.99", "cf-connecting-ip": "198.51.100.100"},
+        client=SimpleNamespace(host="203.0.113.10"),
+    )
+    assert client_ip(request) == "203.0.113.10"
+
 def test_logout(auth_client):
     client, csrf_token = auth_client
     response = client.post("/logout", follow_redirects=False)
