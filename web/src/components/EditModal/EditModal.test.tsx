@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { createRef } from 'react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { EditModal } from './EditModal'
+import { EditModal, type EditModalHandle } from './EditModal'
 
 function renderModal(props: Partial<React.ComponentProps<typeof EditModal>> = {}) {
   const onClose = vi.fn()
@@ -81,5 +82,18 @@ describe('EditModal', () => {
     renderModal()
     await screen.findByRole('dialog')
     expect(document.activeElement).toHaveAccessibleName('Judul')
+  })
+
+  it('exposes requestClose via ref so a form Cancel button shares the same unsaved-changes gate', async () => {
+    const ref = createRef<EditModalHandle>()
+    const onClose = vi.fn()
+    render(
+      <EditModal ref={ref} open title="Edit Task" isDirty={true} onClose={onClose}>
+        <div>Body</div>
+      </EditModal>,
+    )
+    act(() => { ref.current?.requestClose() })
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByText('Perubahan belum disimpan. Tutup tanpa menyimpan?')).toBeInTheDocument()
   })
 })

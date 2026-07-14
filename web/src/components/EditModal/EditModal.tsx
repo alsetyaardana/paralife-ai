@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import styles from './EditModal.module.css'
@@ -7,16 +7,24 @@ interface EditModalProps {
   open: boolean
   title: string
   /** Whether the form inside has unsaved changes. When true, closing
-   * (Escape, backdrop click, or the X button) asks for confirmation instead
-   * of discarding input silently. */
+   * (Escape, backdrop click, X button, or a Cancel button that calls
+   * requestClose via the ref) asks for confirmation instead of discarding
+   * input silently. */
   isDirty: boolean
   onClose: () => void
   children: React.ReactNode
 }
 
+export interface EditModalHandle {
+  /** Same close-attempt gate used by Escape/backdrop/X — a form's own
+   * Cancel button should call this (via ref) instead of closing directly,
+   * so it respects the same unsaved-changes confirmation. */
+  requestClose: () => void
+}
+
 const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-export function EditModal({ open, title, isDirty, onClose, children }: EditModalProps) {
+export const EditModal = forwardRef<EditModalHandle, EditModalProps>(function EditModal({ open, title, isDirty, onClose, children }, forwardedRef) {
   const [confirmingClose, setConfirmingClose] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -42,6 +50,8 @@ export function EditModal({ open, title, isDirty, onClose, children }: EditModal
       onClose()
     }
   }
+
+  useImperativeHandle(forwardedRef, () => ({ requestClose: attemptClose }))
 
   useEffect(() => {
     if (!open) return
@@ -113,4 +123,4 @@ export function EditModal({ open, title, isDirty, onClose, children }: EditModal
     </div>,
     document.body,
   )
-}
+})

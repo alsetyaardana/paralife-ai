@@ -11,7 +11,7 @@ import { Select } from '../../../components/Select/Select'
 import { EmptyState } from '../../../components/EmptyState/EmptyState'
 import { ErrorState } from '../../../components/ErrorState/ErrorState'
 import { SkeletonRow } from '../../../components/Skeleton/Skeleton'
-import { EditModal } from '../../../components/EditModal/EditModal'
+import { EditModal, type EditModalHandle } from '../../../components/EditModal/EditModal'
 import { Popover } from '../../../components/Popover/Popover'
 import { useToast } from '../../../components/Toast/Toast'
 import { TaskStatusBadge, DeferredInfo, TASK_STATUS_OPTIONS, fmtDate } from '../../domainUtils'
@@ -63,6 +63,8 @@ export function WorkspaceItemsPage() {
   const [editingLoading, setEditingLoading] = useState(false)
   const [taskDirty, setTaskDirty] = useState(false)
   const [activityDirty, setActivityDirty] = useState(false)
+  const taskModalRef = useRef<EditModalHandle>(null)
+  const activityModalRef = useRef<EditModalHandle>(null)
 
   const query = useMemo(() => parseWorkspaceItemsQuery(searchParams), [searchParams])
 
@@ -389,6 +391,7 @@ export function WorkspaceItemsPage() {
       )}
 
       <EditModal
+        ref={taskModalRef}
         open={addForm === 'task' || editingItem?.item_type === 'task'}
         title={editingItem ? 'Edit Task' : 'Tambah Task'}
         isDirty={taskDirty}
@@ -413,7 +416,7 @@ export function WorkspaceItemsPage() {
                 onDirtyChange={setTaskDirty}
                 onSavedStayOpen={() => onMutate('Task berhasil disimpan')}
                 onSuccess={() => { closeEditor(); onMutate('Task berhasil disimpan') }}
-                onCancel={closeEditor}
+                onCancel={() => taskModalRef.current?.requestClose()}
               />
             </>
           )
@@ -425,12 +428,13 @@ export function WorkspaceItemsPage() {
             onDirtyChange={setTaskDirty}
             onSavedStayOpen={() => onMutate('Task berhasil ditambahkan')}
             onSuccess={() => { closeEditor(); onMutate('Task berhasil ditambahkan') }}
-            onCancel={closeEditor}
+            onCancel={() => taskModalRef.current?.requestClose()}
           />
         )}
       </EditModal>
 
       <EditModal
+        ref={activityModalRef}
         open={addForm === 'activity' || editingItem?.item_type === 'activity'}
         title={editingItem ? 'Edit Aktivitas' : 'Tambah Activity'}
         isDirty={activityDirty}
@@ -454,7 +458,7 @@ export function WorkspaceItemsPage() {
                 onDirtyChange={setActivityDirty}
                 onSavedStayOpen={() => onMutate('Aktivitas berhasil disimpan')}
                 onSuccess={() => { closeEditor(); onMutate('Aktivitas berhasil disimpan') }}
-                onCancel={closeEditor}
+                onCancel={() => activityModalRef.current?.requestClose()}
               />
             </>
           )
@@ -465,7 +469,7 @@ export function WorkspaceItemsPage() {
             onDirtyChange={setActivityDirty}
             onSavedStayOpen={() => onMutate('Aktivitas berhasil ditambahkan')}
             onSuccess={() => { closeEditor(); onMutate('Aktivitas berhasil ditambahkan') }}
-            onCancel={closeEditor}
+            onCancel={() => activityModalRef.current?.requestClose()}
           />
         )}
       </EditModal>

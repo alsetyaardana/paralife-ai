@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Edit2, Trash2 } from 'lucide-react'
 import { useApiData } from '../../../hooks/useApiData'
@@ -7,7 +7,7 @@ import { tasksApi, projectsApi } from '../../../api/workspace'
 import { Button } from '../../../components/Button/Button'
 import { ErrorState } from '../../../components/ErrorState/ErrorState'
 import { SkeletonRow } from '../../../components/Skeleton/Skeleton'
-import { EditModal } from '../../../components/EditModal/EditModal'
+import { EditModal, type EditModalHandle } from '../../../components/EditModal/EditModal'
 import { Modal } from '../../../components/Modal/Modal'
 import { useToast } from '../../../components/Toast/Toast'
 import { AttachmentPanel } from '../../../components/AttachmentPanel/AttachmentPanel'
@@ -30,6 +30,7 @@ export function TaskDetail() {
   const [editDirty, setEditDirty] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const editModalRef = useRef<EditModalHandle>(null)
 
   const [taskState, reload] = useApiData(
     (sig) => tasksApi.get(Number(taskId), sig),
@@ -185,7 +186,7 @@ export function TaskDetail() {
         </div>
       )}
 
-      <EditModal open={editOpen} title="Edit Task" isDirty={editDirty} onClose={() => setEditOpen(false)}>
+      <EditModal ref={editModalRef} open={editOpen} title="Edit Task" isDirty={editDirty} onClose={() => setEditOpen(false)}>
         {task && (
           <TaskForm
             key={task.id}
@@ -196,7 +197,7 @@ export function TaskDetail() {
             onDirtyChange={setEditDirty}
             onSavedStayOpen={() => onMutate('Task berhasil disimpan')}
             onSuccess={() => { setEditOpen(false); onMutate('Task berhasil disimpan') }}
-            onCancel={() => setEditOpen(false)}
+            onCancel={() => editModalRef.current?.requestClose()}
           />
         )}
       </EditModal>

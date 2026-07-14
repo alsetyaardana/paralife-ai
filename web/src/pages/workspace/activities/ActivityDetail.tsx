@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Edit2, Trash2 } from 'lucide-react'
 import { useApiData } from '../../../hooks/useApiData'
@@ -7,7 +7,7 @@ import { activitiesApi } from '../../../api/workspace'
 import { Button } from '../../../components/Button/Button'
 import { ErrorState } from '../../../components/ErrorState/ErrorState'
 import { SkeletonRow } from '../../../components/Skeleton/Skeleton'
-import { EditModal } from '../../../components/EditModal/EditModal'
+import { EditModal, type EditModalHandle } from '../../../components/EditModal/EditModal'
 import { Modal } from '../../../components/Modal/Modal'
 import { useToast } from '../../../components/Toast/Toast'
 import { AttachmentPanel } from '../../../components/AttachmentPanel/AttachmentPanel'
@@ -30,6 +30,7 @@ export function ActivityDetail() {
   const [editDirty, setEditDirty] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const editModalRef = useRef<EditModalHandle>(null)
 
   const [activityState, reload] = useApiData(
     (sig) => activitiesApi.get(Number(activityId), sig),
@@ -171,7 +172,7 @@ export function ActivityDetail() {
         </div>
       )}
 
-      <EditModal open={editOpen} title="Edit Aktivitas" isDirty={editDirty} onClose={() => setEditOpen(false)}>
+      <EditModal ref={editModalRef} open={editOpen} title="Edit Aktivitas" isDirty={editDirty} onClose={() => setEditOpen(false)}>
         {activity && (
           <ActivityForm
             key={activity.id}
@@ -181,7 +182,7 @@ export function ActivityDetail() {
             onDirtyChange={setEditDirty}
             onSavedStayOpen={() => onMutate('Aktivitas berhasil disimpan')}
             onSuccess={() => { setEditOpen(false); onMutate('Aktivitas berhasil disimpan') }}
-            onCancel={() => setEditOpen(false)}
+            onCancel={() => editModalRef.current?.requestClose()}
           />
         )}
       </EditModal>
