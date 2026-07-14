@@ -1,14 +1,20 @@
 # Web Client — Current State
 
-Last updated: 2026-06-30 (see 2026-07-14 addendum below)
-Branch: feature/web-redesign-prep
-Status: **React 18 + Vite 5 + TypeScript — Finance (M17/M18) + Core domain (M19) + Supporting modules (M20) complete**
+Last updated: 2026-07-14 (React-only closure pass)
+Branch: codex/repo-cleanup-security-audit
+Status: **React/Vite is the only active Web UI implementation.** Login is React. Jinja rendering has been removed entirely.
 
-> **2026-07-14 addendum:** Repository cleanup confirmed the React SPA (served at `/app`) is the
-> sole active Web frontend. The legacy vanilla-JS dashboard (`app-v1.2.js` + `dashboard.html`)
-> was dead code and has been removed. The Jinja `/login` page (referenced in §2 below) and the
-> public `/notes` "Ardnotes" pages remain — they are intentionally outside the SPA, not remnants
-> of it. Full inventory and security findings: `docs/security/WEB_SECURITY_AUDIT.md`.
+> **2026-07-14 (React-only closure):** Login has been migrated from the Jinja `/login` form to a
+> React route (`web/src/pages/auth/LoginPage.tsx`), backed by the existing `POST /api/login` JSON
+> endpoint. Public Notes (`/notes`, `/notes/{slug}`) are no longer rendered by Paralife at all —
+> both now return `410 Gone`; publishing a note now hands off to a configured n8n webhook, which
+> is responsible for generating the public static site on GitHub Pages. `backend/app/templates/`,
+> `Jinja2Templates`, `TemplateResponse`, and the `Jinja2` dependency have all been removed. The
+> unauthenticated `GET /media/{attachment_id}` route was also removed (its only consumer was the
+> now-deleted Public Notes pages). See `docs/security/WEB_SECURITY_AUDIT.md` §9 for full detail.
+>
+> The previous (2026-06-30) addendum below, which described the Jinja login/Public Notes pages as
+> "intentionally outside the SPA, not remnants of it," is superseded by the above.
 
 ---
 
@@ -33,10 +39,13 @@ The Web client is a standalone React SPA under `web/`, served by a Vite dev serv
 
 ## 2. Auth Flow
 
+- Login: React route `/login` (`web/src/pages/auth/LoginPage.tsx`), calls `POST /api/login` (JSON) via `web/src/api/auth.ts`. `POST /api/logout` for logout. Both JSON endpoints are also used by the Android client — preserved unchanged.
 - Bootstrap: `GET /api/bootstrap` → returns `{ csrf_token, user, settings }` on auth success, 401 when not logged in
 - Session: `SessionContext` (`web/src/session/SessionContext.tsx`) — status: `loading | authenticated | unauthorized | error`
-- Unauthorized → `window.location.href = '/login'` (proxied to FastAPI login page)
-- CSRF: token from bootstrap, injected as `X-CSRF-Token` header on all mutating requests
+- Unauthorized (client-side nav) → `AuthGate` in `App.tsx` redirects to `/login?next=<current path>` (`window.location.href`)
+- Unauthorized (server-side, first load of a protected deep link) → FastAPI's `_serve_spa`/global 401 handler in `backend/app/main.py` redirect to `/login?next=<url-encoded original path+query>`
+- `next` validation: `web/src/session/safeRedirect.ts` `safeNextPath()` only allows internal `/app/...` paths; rejects absolute URLs, `//host` protocol-relative, `javascript:`, `data:` — falls back to `/app`
+- CSRF: token from bootstrap/login response, injected as `X-CSRF-Token` header on all mutating requests
 - Cookies: httpOnly, `credentials: 'include'` on all fetches
 
 ---

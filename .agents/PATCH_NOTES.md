@@ -4,6 +4,46 @@
 
 ---
 
+## [2026-07-14] - React-Only Closure: React Login, Public Notes Removal, n8n Publishing, Jinja Teardown
+
+Branch: `codex/repo-cleanup-security-audit` (continues the entry below). NOT DEPLOYED — production remains on `4fa6144`. Full report: `docs/security/WEB_SECURITY_AUDIT.md` §9.
+
+### Architecture decision
+Public Notes are no longer served by Paralife. Publishing flow: React internal note → authenticated `POST /api/notes/{id}/publish` → configured n8n webhook → n8n generates/publishes the static site on GitHub Pages. Paralife is now purely an internal authoring/management system.
+
+### React login
+- New React `/login` route (`web/src/pages/auth/LoginPage.tsx`), backed by the existing `POST /api/login` JSON endpoint. `web/src/api/auth.ts` added — deliberately bypasses the generic `apiFetch` 401 handling so real server error messages ("Username atau password salah.") reach the UI (a bug found during browser verification: `apiFetch` converts every 401 into a fixed `"Unauthorized"` message).
+- `backend/app/main.py`: `GET /login` now serves the built React SPA (`FileResponse`) instead of `Jinja2Templates.TemplateResponse`; the Form-based `POST /login` handler was removed (React uses `POST /api/login`, unchanged, still used by Android too).
+- Deep-link `next` redirect: both the server-side unauthenticated-SPA redirect (`_serve_spa`) and the global 401 exception handler in `main.py` now redirect to `/login?next=<url-encoded original path+query>` instead of a bare `/login`. `web/src/session/safeRedirect.ts` validates `next` client-side — only internal `/app/...` paths allowed, rejects absolute URLs, `//host`, `javascript:`, `data:`.
+
+### Public Notes removal
+- `GET /notes`, `GET /notes/{slug}` now return `410 Gone` instead of rendering Jinja templates.
+- Deleted `backend/app/templates/public_notes.html`, `public_note.html`, `login.html` — the entire `backend/app/templates/` directory is gone.
+- Removed `GET /media/{attachment_id}` (unauthenticated public attachment serving) — its only consumer was the now-deleted Public Notes pages. Dropped the `public_url` field from the attachment serializer and both frontend `Attachment`/`NoteAttachment` types.
+
+### Jinja fully removed
+- `Jinja2Templates`, `TemplateResponse`, `backend/app/templates/`, `backend/app/static/app-v1.2.css` all deleted. `Jinja2==3.1.6` dropped from `backend/requirements.txt`. `rg -i jinja` across `backend/app` now returns zero matches.
+
+### n8n publish flow — kept as-is (owner decision), hardened
+- The existing, already-production-connected publish flow (DB-configured webhook URLs in `AISettings`, not env vars) was kept unchanged in mechanism per explicit owner decision, to avoid breaking the live n8n workflow.
+- Hardening: added shared `raise_webhook_error()` helper across all 4 publish-related endpoints — logs `note_id`/`action`/failure-category server-side, no longer echoes the raw upstream n8n response body back to the client (was previously leaking up to 500 chars of upstream response text in the error detail).
+- Confirmed (via new tests): auth + CSRF required, missing note → 404, unconfigured webhook → 409, timeout/non-2xx → sanitized 502 without changing the note's local `published`/`visibility` state.
+
+### Dependency audit (pip-audit + npm audit, executed this pass)
+- `pip-audit -r backend/requirements.txt` found 15 vulnerabilities (`python-multipart`, `cryptography`, transitively `starlette` via `fastapi`). Fixed by bumping `python-multipart` 0.0.20→0.0.32, `cryptography` 46.0.7→48.0.1, `fastapi` 0.115.12→0.139.0 (pulls patched `starlette==1.3.1`). Full backend suite re-verified passing after each bump. Final `pip-audit`: 0 vulnerabilities.
+- `npm audit --omit=dev`: 0 vulnerabilities. `npm audit` (full): 2 dev-only findings in `esbuild`/`vite`'s dev server, deferred (fix requires a breaking vite major upgrade, out of scope).
+
+### CSP
+- Reviewed `style-src 'unsafe-inline'` for removal; found 37 component files across the whole app using React's inline `style={}` prop (not a single dependency). Left unchanged — removing it would be an unscoped, broad UI refactor explicitly out of bounds for this task.
+
+### Verification
+- Backend: 329/329 passing (was 318 at the start of this pass). New: `backend/tests/test_notes_public_removed.py` (9 tests), 2 new tests in `test_auth.py`; `test_auth.py`/`test_m3_backend_foundation.py` updated to call `/api/login` (JSON) instead of the removed Form-based `/login`.
+- Frontend: 168/168 passing (was 155). New: `safeRedirect.test.ts` (7 tests), `LoginPage.test.tsx` (6 tests). Lint/typecheck/build all PASS.
+- Browser-verified end-to-end (local, `uvicorn` serving the built SPA): protected deep-link → `/login?next=...` → invalid-credential error → valid login → redirect to the exact original deep link with real data rendered; `/notes` → 410; `/health` → still JSON; zero console errors throughout.
+- **Docker/Compose validation NOT performed** — Docker is unavailable in this execution environment. Per task rules this blocks merge: status is **READY PENDING DOCKER VALIDATION**, not a final PASS.
+
+---
+
 ## [2026-07-14] - Repository Cleanup & Security Audit
 
 Branch: `codex/repo-cleanup-security-audit` (from `main` @ `0e51d94`). NOT DEPLOYED — production remains on `4fa6144`. Full report: `docs/security/WEB_SECURITY_AUDIT.md`.

@@ -1,9 +1,15 @@
 # Web Security Audit — Repository Cleanup & Security Review
 
-Date: 2026-07-14
+Date: 2026-07-14 (React-only closure pass)
 Branch: `codex/repo-cleanup-security-audit` (base: `main` @ `0e51d94`)
 Scope: FastAPI backend (`backend/app`), React/Vite web frontend (`web/`), Docker/compose deployment config.
 NOT DEPLOYED. Production remains on `4fa6144`.
+
+> **Update (2026-07-14, React-only closure):** Section 9 below supersedes the
+> §1–§8 findings that referenced Jinja login/Public Notes as "Active — Keep".
+> Login is now served by the React SPA; Public Notes rendering, the public
+> media route, and all Jinja templates/dependency have been removed. See §9
+> for the current, authoritative state.
 
 ---
 
@@ -126,3 +132,104 @@ All performed against `http://localhost:8000` after `npm run build` + `uvicorn a
 - The 2 npm audit vulnerabilities in devDependencies were not individually triaged by CVE ID — confirmed dev-only (no `--omit=dev` findings) but not further investigated.
 - `style-src 'unsafe-inline'` in the CSP was left unchanged — React components can set inline `style` attributes, and removing this would need much broader per-component testing than was in scope for this pass; flagged as a possible future hardening step, not attempted here.
 - One commit (`66f422d`) ended up combining the stale-docs correction with the two dead-file removals, rather than being split as originally planned in the commit strategy — both changes are individually correct and low-risk, but this deviates from the "don't mix cleanup and docs in one commit" guidance.
+
+---
+
+## 9. React-Only Closure Pass (2026-07-14)
+
+Continuation of this same branch/audit. Prior sections (§1–§8) described a state where the Jinja login form and Public Notes pages were kept as "Active". This section documents their removal and the resulting final architecture.
+
+### 9.1 Architecture decision
+
+Per owner direction, Public Notes are no longer served by Paralife at all. The publishing flow is: **internal React note → authenticated `POST /api/notes/{id}/publish` → configured n8n webhook → n8n generates/publishes the static site on GitHub Pages.** Paralife is now purely the internal authoring/management system; there is no public-facing content host inside this application.
+
+### 9.2 Changes in this pass
+
+| Area | Before | After |
+|---|---|---|
+| Login | `GET/POST /login` Jinja form (`templates/login.html`) | React `/login` route (`web/src/pages/auth/LoginPage.tsx`), backed by existing `POST /api/login` JSON endpoint |
+| Public Notes | `GET /notes`, `GET /notes/{slug}` rendered `public_notes.html`/`public_note.html` | Both routes return **410 Gone** with a JSON detail; templates deleted |
+| Public media | `GET /media/{attachment_id}` served attachment bytes to anonymous users when the parent note was published+public | **Removed entirely** — only consumer was the now-removed Public Notes pages; `public_url` field dropped from the attachment serializer and both frontend `Attachment`/`NoteAttachment` types |
+| Jinja | `Jinja2Templates`, `TemplateResponse`, `backend/app/templates/` (3 files), `app-v1.2.css` | **All removed.** `Jinja2==3.1.6` dropped from `backend/requirements.txt`. `rg -i "jinja"` across `backend/app` now returns zero matches. |
+| n8n publish flow | Existing, DB-configured (`AISettings.publish_content_webhook_url` / `publish_image_webhook_url`, set via the Settings UI, not env vars) | **Kept as-is** (explicit owner decision — see below) and hardened: error responses to the client no longer echo the raw upstream n8n response body; failures are now logged server-side (note id, action, failure category — HTTP status or exception type) without logging the webhook URL, payload content, or any secret. |
+| Deep-link `next` redirect | Server-side unauthenticated redirects (`_serve_spa`, the global 401 exception handler) went to a bare `/login`, discarding the originally-requested path | Both now redirect to `/login?next=<url-encoded original path+query>`; the React `LoginPage` validates `next` client-side (`web/src/session/safeRedirect.ts`) before using it, rejecting anything that isn't an internal `/app/...` path (blocks absolute URLs, `//host` protocol-relative, `javascript:`, `data:`) |
+
+### 9.3 Webhook config: kept as database-configured (owner decision)
+
+The prompt driving this pass assumed webhook config via `N8N_NOTES_PUBLISH_WEBHOOK_URL` env vars and a `{event, schema_version, note: {...}}` payload. The actual, already-production-connected implementation differs: URLs live in `AISettings` (configured through the app's own Settings UI) and the payload is `{action, title, date, category, keyword, slug, content, images}`, with a separate real image-upload round-trip to n8n. The owner was asked explicitly and chose to **keep the existing DB-configured mechanism** rather than migrate to env vars, to avoid breaking the live n8n workflow. `.env.example` was intentionally **not** changed to add a webhook URL placeholder, since that would misrepresent how the app is actually configured.
+
+### 9.4 Hardening applied to the n8n publish endpoints
+
+- `POST /api/notes/{id}/publish`, `/unpublish`, `/publish-images`, `/publish-content` all already required session auth (`require_csrf` dependency, which also requires a valid session) — confirmed via tests, unchanged.
+- **New:** a shared `raise_webhook_error()` helper replaces four near-identical `except` blocks. On `httpx.HTTPStatusError` / `httpx.RequestError` it logs `note_id`, `action`, and a failure category (`http_status` + status code, or `request_error` + exception type name) via `logging.getLogger(__name__)`, then raises `HTTPException(502, "Publikasi gagal dikirim. Silakan coba lagi.")` — the upstream n8n response body (which could contain internal stack traces or details) is **no longer sent to the client**, only logged server-side at WARNING level.
+- Timeouts: `httpx.AsyncClient(timeout=settings.ai_timeout_seconds)` (60s default) already applied to every outbound call — unchanged, confirmed still in effect.
+- Redirects: `httpx.AsyncClient` does not follow redirects by default (httpx `follow_redirects=False` unless explicitly set, which this code never does) — so a malicious or misconfigured webhook target cannot redirect the backend to an internal address and have the request silently continue there.
+- SSRF: webhook URLs are never accepted from the request; they are read only from `AISettings` rows written by an authenticated admin through the app's own Settings UI. `validate_webhook_url()` (`backend/app/core/helpers.py`) enforces `http`/`https` scheme + non-empty host before any URL is used.
+- Note status is only flipped to `published`/`visibility=public` **after** `response.raise_for_status()` succeeds — confirmed by new test `test_notes_publish_timeout_returns_safe_error`, which asserts the note remains `status=draft, visibility=internal` after a simulated webhook timeout.
+- New tests (`backend/tests/test_notes_public_removed.py`): publish requires auth (401), requires CSRF (403), rejects a missing note id (404), rejects when webhooks are unconfigured (409), returns the sanitized error on timeout without changing note state, and returns the sanitized error (not the raw upstream body) on a non-2xx upstream response.
+
+### 9.5 Public attachment surface — removed
+
+`GET /media/{attachment_id}` had exactly one consumer: the now-removed `public_note.html`/`public_notes.html` Jinja pages (it required the parent note to be `published`+`public`, but was otherwise unauthenticated). With Public Notes removed, this was the last unauthenticated attachment-exposure surface in the app. It has been deleted along with the `Note` import it required in `backend/app/features/files/router.py`; `/api/attachments/{id}/preview` and `/api/attachments/{id}/download` (both authenticated) are unaffected and remain the only ways to fetch attachment bytes.
+
+### 9.6 Dependency audit (executed, this pass)
+
+**Backend (`pip-audit`, ephemeral venv, `-r backend/requirements.txt`):**
+- Initial run found 15 known vulnerabilities across `python-multipart` (6 advisories), `cryptography` (1, GHSA-537c-gmf6-5ccf), and `starlette` (transitive via `fastapi`, 8 advisories only fixed in the starlette `1.x` line).
+- Remediation, verified against the full 326→329-test backend suite at each step:
+  - `python-multipart` 0.0.20 → **0.0.32**
+  - `cryptography` 46.0.7 → **48.0.1**
+  - `fastapi` 0.115.12 → **0.139.0** (pulls `starlette==1.3.1`, the first line with all advisories fixed; `pydantic` resolved to 2.13.4)
+- Final `pip-audit -r backend/requirements.txt`: **No known vulnerabilities found.**
+- Full backend test suite re-run against the upgraded stack in both an isolated venv and the real dev environment: 326/326, then 329/329 after the additional deep-link/publish-hardening tests were added — no regressions from the dependency bump.
+
+**Frontend:**
+- `npm audit --omit=dev`: **0 vulnerabilities.**
+- `npm audit` (incl. devDependencies): 2 findings (1 moderate, 1 high) in `esbuild`/`vite`'s dev server only (`GHSA-67mh-4wv8-2f99`) — affects `npm run dev` only, not the production build output, not shipped in the container image. Fixing requires `npm audit fix --force` → a breaking `vite@5 → vite@8` upgrade, out of scope for this pass. **Deferred, documented, dev-only.**
+
+### 9.7 CSP — style-src reviewed, left unchanged (documented decision)
+
+`rg "style=\{|style=\"" web/src` found 37 component files using React's inline `style={}` prop across the whole application (not a single isolated dependency). Removing `'unsafe-inline'` from `style-src` would require converting all 37 to CSS Modules/classes — a broad, unscoped UI refactor explicitly out of bounds per this task's instructions ("do not make broad UI refactor solely for CSP"). `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com` is unchanged. `script-src` remains free of `'unsafe-inline'`/`'unsafe-eval'` (from the prior pass, §5 SEC-1).
+
+### 9.8 Browser verification (this pass)
+
+Performed against `http://localhost:8000` (`uvicorn app.main:app` serving the freshly-built React SPA, i.e. production-like static serving, since Docker was unavailable in this environment — see §9.9):
+
+- `GET /app/workspace/report` while unauthenticated → 303 → `/login?next=%2Fapp%2Fworkspace%2Freport` (confirmed via `window.location.href` in-browser and via `test_spa_deep_link_redirects_preserve_next`).
+- React `/login` renders (Username, Password, Masuk button) with zero console errors.
+- Invalid credentials → real server message ("Username atau password salah.") shown in the form. **Bug found and fixed during this verification:** the frontend's generic `apiFetch` helper converts any HTTP 401 into a fixed `UnauthorizedError("Unauthorized")` without reading the response body — which silently ate the real login-failure message. `web/src/api/auth.ts` `login()` now performs its own `fetch()` for `/api/login` specifically, bypassing that generic 401 short-circuit so the actual server-provided message reaches the UI.
+- Valid login → redirected to the exact originally-requested deep link (`/app/workspace/report`), which rendered with real data (Report table, filters, project list) — full deep-link round trip confirmed working end-to-end.
+- `GET /notes` → `{"detail":"Public Notes tidak lagi disajikan oleh Paralife."}`, HTTP 410.
+- `GET /health` → `{"status":"ok","database":"ok","static":"ok"}`, still JSON, unaffected by the routing changes.
+- No console errors at any step of the walkthrough.
+- A temporary local-only test user (`verifyuser`) was created in the gitignored dev SQLite DB to complete this walkthrough and was deleted immediately after. Production was never touched.
+
+### 9.9 Docker validation — NOT PERFORMED (environment limitation)
+
+Docker is not available in this execution environment (`docker`/`docker compose` commands are not found). Per the task's explicit instruction, this means: **do not merge, return READY PENDING DOCKER VALIDATION.** The exact commands to run before merging:
+
+```bash
+cd "Paralife AI"
+docker compose config
+docker compose build
+docker compose up -d
+docker compose ps
+docker compose logs --tail=200
+```
+
+Verify during that run: no Jinja files copied into the image, no request for `app-v1.2.css`/`login.html`/`public_notes.html`, `Jinja2` absent from the installed package list, React build present and served, `/health` passes, login works end-to-end, and a publish attempt with the n8n webhook unset returns the sanitized 409/502 rather than crashing the container.
+
+### 9.10 Automated verification totals (this pass, final)
+
+- Backend: `pytest tests/ -q` → **329 passed** (318 pre-pass baseline, +9 new in `backend/tests/test_notes_public_removed.py` covering removed routes and publish auth/CSRF/webhook hardening, +2 new in `test_auth.py` covering the React `/login` SPA response and deep-link `next` preservation, with test bodies updated in `test_auth.py`/`test_m3_backend_foundation.py` to call JSON `/api/login` instead of the removed Form-based `/login` POST).
+- Frontend: `npm run lint` → PASS (0 warnings). `npx vitest run` → **168 passed** (19 files; 155 baseline + 13 new: `safeRedirect.test.ts` 7 tests, `LoginPage.test.tsx` 6 tests). `npm run build` (`tsc -b && vite build`) → PASS.
+- `pip-audit -r backend/requirements.txt` → **0 vulnerabilities** (after the dependency bump documented in §9.6).
+- `npm audit --omit=dev` → **0 vulnerabilities.**
+
+### 9.11 Updated Known Limitations (supersedes §"Known Limitations" above for items it repeats)
+
+- **Docker/Compose validation was not performed** — Docker is unavailable in this environment. This blocks the merge gate per the task's own rules; see §9.9 for the exact commands and what to check.
+- `style-src 'unsafe-inline'` remains in the CSP — reviewed this pass (§9.7), confirmed required by 37 components' inline `style` usage, left as an accepted, documented limitation rather than an unscoped refactor.
+- The dev-only `esbuild`/`vite` npm audit findings (§9.6) remain unresolved — fixing requires a breaking `vite` major-version upgrade, deferred.
+- Full interactive browser verification of the Notes publish flow against a **real** (or realistically mocked) n8n endpoint was not performed — only backend-level httpx mocking (timeout, non-2xx) and the existing React publish UI (`NoteDetail.tsx`, unchanged in this pass) were verified. The publish button's confirmation/loading/success/failure UX was not re-walked in the browser since it was not modified.
+- This pass ran with Python 3.14 / Node's local toolchain on Windows, not the project's Docker image — behavior inside the actual container (different base image, different filesystem paths) is unverified pending §9.9.

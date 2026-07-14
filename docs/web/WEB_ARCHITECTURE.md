@@ -5,15 +5,17 @@ Branch: feature/android-stabilization (base for feature/web-redesign-prep)
 
 ---
 
-> **SUPERSEDED (2026-07-14):** This document describes the pre-migration vanilla-JS
-> architecture (`app-v1.2.js` as the entire frontend, `GET /` rendering `dashboard.html`).
-> That architecture has been fully replaced by the React 18 + Vite SPA — see
-> `docs/web/CURRENT_STATE.md` for the current routing, API layer, and build. `dashboard.html`
-> and `app-v1.2.js` were dead code (no route referenced them) and have been removed as part of
-> the repository cleanup in `docs/security/WEB_SECURITY_AUDIT.md`. `app-v1.2.css` and
-> `login.html`/`public_notes.html`/`public_note.html` remain in use — see that audit's frontend
-> inventory for what's still active. This file is retained only as a historical record of the
-> pre-React implementation; do not treat anything below as current.
+> **SUPERSEDED (2026-07-14, updated 2026-07-14 React-only closure):** This document describes the
+> pre-migration vanilla-JS architecture (`app-v1.2.js` as the entire frontend, `GET /` rendering
+> `dashboard.html`). That architecture has been fully replaced by the React 18 + Vite SPA — see
+> `docs/web/CURRENT_STATE.md` for the current routing, API layer, and build. `dashboard.html` and
+> `app-v1.2.js` were dead code and were removed in an earlier pass. As of the React-only closure
+> pass, **all remaining Jinja rendering has also been removed**: `app-v1.2.css`,
+> `login.html`, `public_notes.html`, and `public_note.html` are all deleted; login is now a React
+> route (`/login`) and Public Notes are no longer rendered by Paralife (see
+> `docs/security/WEB_SECURITY_AUDIT.md` §9). React/Vite is now the only active Web UI
+> implementation. This file is retained only as a historical record of the pre-React
+> implementation; do not treat anything below as current.
 
 ---
 

@@ -32,15 +32,13 @@ Paralife/
 │   │   ├── cli.py              ← Admin CLI (create-admin, reset-password)
 │   │   ├── core/               ← Auth, config, database, crypto, helpers
 │   │   ├── features/           ← Domain routers (workspace, finance, ardspace, etc.)
-│   │   ├── static/
-│   │   │   ├── web-app/        ← Built React SPA (gitignored, output of npm run build), served at /app
-│   │   │   └── app-v1.2.css    ← Stylesheet for the retained Jinja pages below (login, public notes)
-│   │   └── templates/          ← Jinja templates, isolated from the React SPA:
-│   │                              login.html (non-JS /login fallback), public_notes.html /
-│   │                              public_note.html (public "Ardnotes" pages). The old
-│   │                              app-v1.2.js + dashboard.html vanilla-JS dashboard was dead code
-│   │                              (unreferenced by any route) and was removed — see
-│   │                              docs/security/WEB_SECURITY_AUDIT.md.
+│   │   └── static/
+│   │       └── web-app/        ← Built React SPA (gitignored, output of npm run build), served at /app and /login
+│   │       (No backend/app/templates/ — Jinja rendering has been removed entirely. Login is now
+│   │        the React /login route; Public Notes are no longer served by Paralife at all — GET
+│   │        /notes and /notes/{slug} return 410 Gone. Publishing now hands off to a configured
+│   │        n8n webhook, which generates the public site on GitHub Pages. See
+│   │        docs/security/WEB_SECURITY_AUDIT.md §9 for the removal/hardening detail.)
 │   ├── data/
 │   │   ├── paralife-ai.db      ← Runtime database (gitignored)
 │   │   ├── backups/            ← Pre-deploy DB backups (gitignored via *.db)
