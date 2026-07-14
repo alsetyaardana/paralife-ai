@@ -266,7 +266,7 @@ async def publish_note(
         item.published_at = datetime.now(timezone.utc).replace(tzinfo=None)
     db.commit()
     db.refresh(item)
-    return {"ok": True, "note": serialize_note(item), "payload": payload, "response": response.text[:1000]}
+    return {"ok": True, "note": serialize_note(item), "payload": payload}
 
 
 @router.post("/api/notes/{item_id}/unpublish")
@@ -299,7 +299,7 @@ async def unpublish_note(
     item.published_at = None
     db.commit()
     db.refresh(item)
-    return {"ok": True, "note": serialize_note(item), "payload": payload, "response": response.text[:1000]}
+    return {"ok": True, "note": serialize_note(item), "payload": payload}
 
 
 @router.post("/api/notes/{item_id}/publish-images")
@@ -355,7 +355,7 @@ async def publish_note_content(
         item.published_at = datetime.now(timezone.utc).replace(tzinfo=None)
     db.commit()
     db.refresh(item)
-    return {"ok": True, "note": serialize_note(item), "payload": payload, "response": response.text[:1000]}
+    return {"ok": True, "note": serialize_note(item), "payload": payload}
 
 
 @router.delete("/api/notes/{item_id}")

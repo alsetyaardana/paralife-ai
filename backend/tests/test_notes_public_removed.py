@@ -99,3 +99,26 @@ def test_notes_publish_non_2xx_returns_safe_error_without_leaking_body(auth_clie
     body = response.text
     assert "secret-detail" not in body
     assert response.json()["detail"] == "Publikasi gagal dikirim. Silakan coba lagi."
+
+
+def test_notes_publish_success_does_not_expose_raw_webhook_response(auth_client, db_session, monkeypatch):
+    import httpx
+
+    client, csrf_token = auth_client
+    note = _make_blog_note(db_session)
+    _configure_webhooks(db_session)
+
+    async def fake_post(self, url, **kwargs):
+        request = httpx.Request("POST", url)
+        return httpx.Response(200, request=request, text="upstream-secret-response")
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+
+    response = client.post(f"/api/notes/{note.id}/publish", headers={"X-CSRF-Token": csrf_token})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ok"] is True
+    assert body["note"]["status"] == "published"
+    assert body["note"]["visibility"] == "public"
+    assert "response" not in body
+    assert "upstream-secret-response" not in response.text
