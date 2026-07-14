@@ -21,6 +21,7 @@ WORKSPACE_ITEM_STATUSES = {"todo", "pending", "doing", "deferred", "done", "arch
 WORKSPACE_ITEM_SORT_COLUMNS = {"scheduled_date", "updated_at", "title"}
 WORKSPACE_ITEM_STATUS_GROUPS = {"open": ("todo", "pending", "doing", "deferred")}
 WORKSPACE_ITEM_OVERDUE_STATUSES = ("todo", "pending", "doing")
+RELATION_OPTION_MAX_PAGE_SIZE = 50
 
 
 # ── Read endpoints ────────────────────────────────────────────────────────────
@@ -35,6 +36,32 @@ def list_categories(
     if module:
         q = q.where(Category.module == module)
     return {"categories": [serialize_category(c) for c in db.scalars(q).all()]}
+
+
+@router.get("/api/categories/options")
+def list_category_options(
+    module: str = Query(...),
+    search: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=RELATION_OPTION_MAX_PAGE_SIZE),
+    _auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    validate_module(module)
+    q = select(Category).where(Category.module == module)
+    if search:
+        q = q.where(Category.name.ilike(f"%{search}%"))
+    rows, effective_page, total, total_pages = _relation_options_page(
+        q, (func.lower(Category.name).asc(), Category.id.asc()), page, page_size, db
+    )
+    return {
+        "items": [{"id": c.id, "name": c.name, "color": c.color} for c in rows],
+        "page": effective_page,
+        "page_size": page_size,
+        "total": total,
+        "total_pages": total_pages,
+        "has_more": effective_page < total_pages,
+    }
 
 
 @router.get("/api/projects")
@@ -53,6 +80,49 @@ def list_projects(
     if category_id is not None:
         q = q.where(Project.category_id == category_id)
     return {"projects": [serialize_project(p) for p in db.scalars(q).unique().all()]}
+
+
+def _relation_options_page(q, order_by, page: int, page_size: int, db: Session):
+    total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
+    total_pages = (total + page_size - 1) // page_size if total else 0
+    effective_page = min(page, total_pages) if total_pages else 1
+    rows = (
+        db.scalars(q.order_by(*order_by).limit(page_size).offset((effective_page - 1) * page_size))
+        .unique()
+        .all()
+    )
+    return rows, effective_page, total, total_pages
+
+
+# NOTE: must be registered before /api/projects/{item_id} — otherwise "options"
+# gets matched as item_id and 422s on int conversion instead of reaching here.
+@router.get("/api/projects/options")
+def list_project_options(
+    module: str = Query(...),
+    search: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=RELATION_OPTION_MAX_PAGE_SIZE),
+    include_archived: bool = Query(default=False),
+    _auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    validate_module(module)
+    q = select(Project).where(Project.module == module)
+    if not include_archived:
+        q = q.where(Project.status != "archived")
+    if search:
+        q = q.where(Project.name.ilike(f"%{search}%"))
+    rows, effective_page, total, total_pages = _relation_options_page(
+        q, (func.lower(Project.name).asc(), Project.id.asc()), page, page_size, db
+    )
+    return {
+        "items": [{"id": p.id, "name": p.name, "status": p.status} for p in rows],
+        "page": effective_page,
+        "page_size": page_size,
+        "total": total,
+        "total_pages": total_pages,
+        "has_more": effective_page < total_pages,
+    }
 
 
 @router.get("/api/projects/{item_id}")
@@ -138,7 +208,12 @@ def list_activities(
         q = q.where(Activity.timebox_date >= date_from)
     if date_to:
         q = q.where(Activity.timebox_date <= date_to)
-    return {"activities": [serialize_activity(a) for a in db.scalars(q).all()]}
+    result = []
+    for a in db.scalars(q).unique().all():
+        data = serialize_activity(a)
+        data["category_name"] = a.category.name if a.category else None
+        result.append(data)
+    return {"activities": result}
 
 
 @router.get("/api/activities/{item_id}")
@@ -146,7 +221,9 @@ def get_activity(item_id: int, _auth: AuthContext = Depends(get_auth_context), d
     item = db.get(Activity, item_id)
     if not item:
         raise HTTPException(404, "Activity tidak ditemukan")
-    return serialize_activity(item)
+    data = serialize_activity(item)
+    data["category_name"] = item.category.name if item.category else None
+    return data
 
 
 # ── Unified Task & Activity read endpoint (M2) ────────────────────────────────
