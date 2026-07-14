@@ -87,6 +87,28 @@ export interface ProjectFilters {
   category_id?: number
 }
 
+export interface RelationOption {
+  id: number
+  name: string
+}
+
+export interface RelationOptionsResponse<T extends RelationOption = RelationOption> {
+  items: T[]
+  page: number
+  page_size: number
+  total: number
+  total_pages: number
+  has_more: boolean
+}
+
+export interface ProjectOptionFilters {
+  module: string
+  search?: string
+  page?: number
+  page_size?: number
+  include_archived?: boolean
+}
+
 export const projectsApi = {
   list: (filters: ProjectFilters = {}, signal?: AbortSignal) => {
     const params = new URLSearchParams()
@@ -98,6 +120,15 @@ export const projectsApi = {
   },
   get: (id: number, signal?: AbortSignal) =>
     apiGet<Project>(`/api/projects/${id}`, signal),
+  options: (filters: ProjectOptionFilters, signal?: AbortSignal) => {
+    const params = new URLSearchParams()
+    params.set('module', filters.module)
+    if (filters.search) params.set('search', filters.search)
+    if (filters.page != null) params.set('page', String(filters.page))
+    if (filters.page_size != null) params.set('page_size', String(filters.page_size))
+    if (filters.include_archived) params.set('include_archived', 'true')
+    return apiGet<RelationOptionsResponse>(`/api/projects/options?${params.toString()}`, signal)
+  },
   create: (data: Omit<Project, 'id' | 'tasks' | 'created_at' | 'updated_at'>) =>
     apiPost<Project>('/api/projects', data),
   update: (id: number, data: Omit<Project, 'id' | 'tasks' | 'created_at' | 'updated_at'>) =>
@@ -302,10 +333,25 @@ export const reportApi = {
     apiPost<ReportArchiveResult>('/api/workspace/report/archive', { items }),
 }
 
+export interface CategoryOptionFilters {
+  module: string
+  search?: string
+  page?: number
+  page_size?: number
+}
+
 export const categoriesApi = {
   list: (module?: string, signal?: AbortSignal) => {
     const qs = module ? `?module=${module}` : ''
     return apiGet<{ categories: Category[] }>(`/api/categories${qs}`, signal)
+  },
+  options: (filters: CategoryOptionFilters, signal?: AbortSignal) => {
+    const params = new URLSearchParams()
+    params.set('module', filters.module)
+    if (filters.search) params.set('search', filters.search)
+    if (filters.page != null) params.set('page', String(filters.page))
+    if (filters.page_size != null) params.set('page_size', String(filters.page_size))
+    return apiGet<RelationOptionsResponse>(`/api/categories/options?${params.toString()}`, signal)
   },
   create: (data: Omit<Category, 'id' | 'sort_order'>) =>
     apiPost<Category>('/api/categories', data),
