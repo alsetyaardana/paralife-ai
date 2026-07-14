@@ -40,3 +40,34 @@ def test_csrf_required(auth_client):
     client, csrf_token = auth_client
     response = client.post("/api/categories", json={"module": "workspace", "name": "Test", "color": "#000"})
     assert response.status_code == 403 # Missing CSRF token
+
+def test_csrf_invalid_token_rejected(auth_client):
+    client, csrf_token = auth_client
+    response = client.post(
+        "/api/categories",
+        json={"module": "workspace", "name": "Test", "color": "#000"},
+        headers={"X-CSRF-Token": "not-the-real-token"},
+    )
+    assert response.status_code == 403
+
+def test_security_headers_present(client):
+    response = client.get("/login")
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "SAMEORIGIN"
+    assert response.headers["referrer-policy"] == "same-origin"
+    csp = response.headers["content-security-policy"]
+    assert "object-src 'none'" in csp
+    assert "base-uri 'self'" in csp
+    assert "form-action 'self'" in csp
+    assert "'unsafe-eval'" not in csp
+    assert "script-src 'self'" in csp
+
+def test_hsts_header_matches_app_env(client):
+    from app.core.config import get_settings
+    response = client.get("/login")
+    has_hsts = "strict-transport-security" in {k.lower() for k in response.headers.keys()}
+    assert has_hsts == (get_settings().app_env == "production")
+
+def test_legacy_dashboard_and_bundle_removed(client):
+    response = client.get("/static/app-v1.2.js")
+    assert response.status_code == 404

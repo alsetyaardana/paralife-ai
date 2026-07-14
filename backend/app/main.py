@@ -87,9 +87,12 @@ async def security_headers(request: Request, call_next):
         "default-src 'self'; img-src 'self' data: blob:; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' data: https://fonts.gstatic.com; "
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; "
-        "frame-src 'self'; connect-src 'self' https://cloudflareinsights.com"
+        "script-src 'self' https://static.cloudflareinsights.com; "
+        "frame-src 'self'; connect-src 'self' https://cloudflareinsights.com; "
+        "object-src 'none'; base-uri 'self'; form-action 'self'"
     )
+    if settings.app_env == "production":
+        response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
     return response
 
 
