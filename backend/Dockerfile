@@ -23,7 +23,7 @@ WORKDIR /app
 RUN useradd --create-home --uid 10001 kendali
 
 COPY backend/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN python -m pip install --no-cache-dir --retries 10 --timeout 120 -r requirements.txt
 
 COPY backend/app ./app
 COPY --from=web-build /build/backend/app/static/web-app ./app/static/web-app
