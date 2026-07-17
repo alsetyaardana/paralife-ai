@@ -27,9 +27,15 @@ Branch: `codex/hotfix-workspace-ardspace-regressions`. NOT DEPLOYED — producti
 
 ### Verification
 
-- Focused backend regression suite: PASS.
-- Focused frontend regression suite: PASS.
-- Full backend/frontend, Android impact, dependency, Docker/runtime, and browser gates are recorded below when completed; merge/deployment remain blocked until every required gate passes.
+- Focused regression suites: backend 55/55 PASS; frontend 51/51 PASS.
+- Full backend gate: 341/341 PASS; `compileall`, `pip check`, and `pip-audit` PASS with no known dependency vulnerabilities.
+- Full frontend gate: 180/180 PASS across 21 files; ESLint, TypeScript, Vite production build, `npm ci`, and `npm audit --omit=dev` PASS with 0 vulnerabilities.
+- Android impact gate: `gradlew test` PASS on Android Studio JBR 21 and the installed Android SDK (`BUILD SUCCESSFUL`; no device verification was required or performed).
+- Isolated Docker gate validated implementation commit `2633186d4cc1e4788637af9800d13c1fc180fe5e`: clean no-cache image build PASS; isolated container became healthy on `127.0.0.1:18417`; `/health`, static SPA assets, JSON API 404, and removed public Notes routes passed. The disposable container, volumes, image tag, source tree, and SSH tunnel were removed afterward.
+- Runtime API gate on disposable data: 34 active Workspace items paginated 25/9 with no overlap; all results remained `module=workspace`; five active and three archived Ardspace Tasks remained `module=ardspace`; relation options were module-isolated; cross-module Task creation and invalid modules returned 400. Attachment upload/list/preview/download/delete passed with auth and CSRF.
+- Browser gate on the isolated runtime: pagination changed both URL and rendered rows; previous/final-page behavior, type/status/project/search filters, Ardspace menu href isolation, active and archived Ardspace Tasks, Task/Activity attachment panels, attachment download, unsaved-form preservation, 96%-viewport desktop editor, and full-screen 390x844 mobile editor with zero horizontal overflow passed. Console errors/warnings: none.
+- The in-app browser cannot drive a native file chooser, so browser-only upload was unavailable; upload was covered by the live authenticated API gate and automated component tests. Delete confirmation and refresh behavior were covered by automated UI tests and the live API delete gate.
+- Production non-impact rechecked after cleanup: container `paralife-ai` is still healthy with the same start time and deployed source `491728e3c2953b4c15e63ee642a51ab7ca2775b3`; backup checksum remains unchanged. No production deployment, restart, configuration change, data restore, n8n call, or data mutation was performed.
 
 ---
 
