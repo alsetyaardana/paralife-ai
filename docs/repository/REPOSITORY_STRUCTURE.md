@@ -1,6 +1,6 @@
 # Repository Structure
 
-Last verified: 2026-07-14 final repository inspection.
+Last verified: 2026-07-17 emergency regression hotfix.
 
 ```text
 .
@@ -31,6 +31,9 @@ No runtime database, build output, cache, log, or credential is intentionally tr
 - Backend: `backend/app/main.py`.
 - ORM schema: `backend/app/models.py`; backward-compatible SQLite changes: `backend/app/core/migrations.py`.
 - Web: `web/src/main.tsx` -> `web/src/App.tsx`.
+- Workspace/Ardspace shared routing shell: `web/src/pages/workspace/WorkspaceModuleLayout.tsx`; module context and base-path helpers: `web/src/pages/workspace/ModuleContext.tsx`.
+- Unified Task/Activity list and URL query contract: `web/src/pages/workspace/items/`.
+- Shared viewport editor and authenticated attachment manager: `web/src/components/EditModal/` and `web/src/components/AttachmentPanel/`.
 - Android: `android/app/src/main/java/com/paralife/ai/MainActivity.kt`.
 - Container build: `backend/Dockerfile`; generic runtime definition: `backend/compose.yaml`.
 

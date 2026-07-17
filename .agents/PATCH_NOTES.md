@@ -4,6 +4,35 @@
 
 ---
 
+## [2026-07-17] - Emergency Workspace/Ardspace Regression Hotfix
+
+Branch: `codex/hotfix-workspace-ardspace-regressions`. NOT DEPLOYED — production remains on `491728e3c2953b4c15e63ee642a51ab7ca2775b3`.
+
+### Production data protection and diagnosis
+
+- Created a new online production SQLite backup at `/app/backups/paralife-ai-emergency-triage-20260717T140439.674018Z.db`; `PRAGMA integrity_check=ok`, SHA-256 `c21befa84a111ffd67e2d8dc56b682b6c81717eb1d71216aa29c9cde069ee46c`.
+- Authoritative counts: 59 Tasks, 695 Activities, 19 Projects. Task module is derived through Project: 43 Workspace Tasks and 16 Ardspace Tasks; no orphan Tasks were found.
+- All 16 Ardspace Tasks still exist, remain linked to Ardspace Projects, and currently have `status=archived`. Production API preserves `module=ardspace`; the default active predicate returns 0, while `module=ardspace&item_type=task&status=archived` returns all 16. Incident classification: data exists but the default/UI path hides it; no restore is required.
+- Seven pre-existing `foreign_key_check` findings are limited to legacy Finance transaction category references, not Task/Project data. No production record, container, n8n workflow, or configuration was modified.
+
+### Hotfix behavior
+
+- URL updates now derive from React Router’s latest search parameters, preventing rapid filter changes from discarding each other. Pagination/filter controls are explicit non-submit buttons.
+- Added regression coverage for URL changes, API page changes, rendered-row changes, browser Back, final-page disablement, filter page reset, module-context refetch, and stale-response suppression.
+- Task Project relation lookup now uses the active Workspace/Ardspace module. Task create/update carries an optional module assertion; the backend validates it against the selected Project while remaining compatible with clients that omit the new field.
+- Workspace/Ardspace tabs now use one module-scoped layout definition and real links, preventing hardcoded cross-module href drift.
+- `EditModal` now opens at 96vw × 94vh without a 1400px cap; mobile remains full-screen.
+- Reused the authenticated `AttachmentPanel` inside Task and Activity editors. Existing items support list/preview/download/upload/delete; delete now requires confirmation. New-item attachment UI explains that the first Save must create an ID, then activates without remounting the form.
+- The empty active-list state links directly to `status=archived`, making preserved archived records discoverable.
+
+### Verification
+
+- Focused backend regression suite: PASS.
+- Focused frontend regression suite: PASS.
+- Full backend/frontend, Android impact, dependency, Docker/runtime, and browser gates are recorded below when completed; merge/deployment remain blocked until every required gate passes.
+
+---
+
 ## [2026-07-14] - Isolated Docker Validation and Security Audit Closure
 
 Branch: `codex/repo-cleanup-security-audit`. NOT DEPLOYED - production remains

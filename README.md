@@ -25,6 +25,15 @@ Paralife is a single-owner vault, not a multi-tenant service. Multiple login rec
 
 Public Notes and public attachment delivery are disabled. `GET /notes` and `GET /notes/{slug}` return `410 Gone`; publishing hands content to configured n8n webhooks instead.
 
+## Workspace and Ardspace item contract
+
+- Workspace and Ardspace use the same Task/Activity domain and API, but every list and relation lookup is scoped by `module`.
+- Activity stores its module directly. Task derives its module from its required Project; a Task without a Project is unsupported.
+- Task create/update accepts an optional module assertion. Older clients may omit it, while current Web sends it so the backend can reject a cross-module Project selection.
+- `GET /api/workspace/items` uses stable database pagination. Filters and `page` are URL-backed; changing a filter resets `page` to 1, while Previous/Next create browser-history entries.
+- Archived items are excluded from the default active view, remain stored, and are available with `status=archived`.
+- Task and Activity rows open a viewport-sized editor on desktop and a full-screen editor on mobile. Existing-item attachments can be listed, previewed/downloaded, uploaded, and deleted inside that editor. A new item must be saved once to obtain an ID before attachment controls activate.
+
 ## Repository layout
 
 - `backend/`: FastAPI application, models, feature routers, tests, Dockerfile, and generic Compose.
@@ -110,6 +119,7 @@ See [Security Audit](docs/security/WEB_SECURITY_AUDIT.md), [Backup and Restore](
 
 - Single-owner/shared-data authorization model; no tenant isolation.
 - No offline/PWA mode for Web.
+- Task cannot exist without a Project; Activity remains the projectless execution entity.
 - Finance reports remain a placeholder route.
 - Search aggregates matching entities in application memory before cross-entity sorting; suitable for the current personal dataset, not large multi-tenant scale.
 

@@ -1,6 +1,6 @@
 # Web Client - Current State
 
-Last verified: 2026-07-14 final repository inspection.
+Last verified: 2026-07-17 emergency regression hotfix.
 
 Status: React/Vite is the only active Web UI. Login is React, the backend has no Jinja dependency or templates, `/notes` returns 410, and authenticated API routes are the only application data surface.
 
@@ -12,6 +12,12 @@ Status: React/Vite is the only active Web UI. Login is React, the backend has no
 - Task/Activity lifecycle: `todo`, `pending`, `doing`, `deferred`, `done`, `archived`, with `completed_at` preserved through archive.
 - Areas, Routines, Playbooks, Focus, Search, Ardnotes, Workknowledge, Tools, Settings, Backup, and ArdFinance.
 - Task/Activity forms support duplicate-submit protection, Save, Save & Close, recoverable errors, and unsaved-change confirmation.
+- The unified item page keeps search/type/status/status-group/project/date/overdue/page state in the URL. Filter changes reset to page 1; pagination pushes history and stale responses cannot replace the latest request.
+- Workspace and Ardspace navigation links are generated from the active module base. Task Project lookups use that same module, and the backend rejects a Project whose module conflicts with the Task request.
+- Task derives module from its required Project. Projectless Tasks are unsupported by the schema/API; Activity owns its module directly and has no Project relation.
+- Archived items are deliberately absent from the default active list. `status=archived` reveals them, and an unfiltered empty state provides a direct “Tampilkan Diarsipkan” action.
+- The shared Task/Activity `EditModal` uses 96vw × 94vh on desktop with no narrow max-width cap and 100vw × 100vh on mobile.
+- Existing Task/Activity attachments are managed inside the editor using the authenticated attachment API. New-item attachment controls activate only after the first successful Save supplies an entity ID; attachment refreshes do not remount or discard the form.
 - Relation comboboxes load paginated options on demand and support clearing where the domain permits it.
 - Search includes completed and archived items by default; its toggles are independent and URL-backed.
 
@@ -19,6 +25,7 @@ Status: React/Vite is the only active Web UI. Login is React, the backend has no
 
 - All application data APIs require a session; mutations require CSRF.
 - Public Notes and public attachment delivery are absent.
+- Attachment list/preview/download require authentication; upload/delete additionally require CSRF. Delete requires an explicit editor confirmation.
 - n8n publishing is authenticated and CSRF protected; provider/webhook secrets are not returned to the UI, logs exclude response bodies, and client errors use sanitized messages.
 - This is a single-owner vault. Domain rows are not scoped by user id, so accounts are not tenant boundaries.
 
@@ -28,6 +35,9 @@ Status: React/Vite is the only active Web UI. Login is React, the backend has no
 - Session: `web/src/session/SessionContext.tsx`, `web/src/session/safeRedirect.ts`.
 - API client: `web/src/api/client.ts`.
 - Workspace/Ardspace: `web/src/pages/workspace/`.
+- Module-scoped layout: `web/src/pages/workspace/WorkspaceModuleLayout.tsx`.
+- Unified URL query state: `web/src/pages/workspace/items/workspaceItemsQuery.ts`.
+- In-editor attachments: `web/src/components/AttachmentPanel/`.
 - ArdFinance: `web/src/pages/finance/`.
 - Ardnotes: `web/src/pages/ardnotes/`.
 - Backend SPA/auth boundary: `backend/app/main.py`.
@@ -37,6 +47,7 @@ Status: React/Vite is the only active Web UI. Login is React, the backend has no
 - Finance Reports is a placeholder route.
 - No offline/PWA support.
 - Cross-entity search aggregation is in-memory and intended for a personal dataset.
+- A Task cannot be created without a Project. Use Activity for a projectless execution item.
 - Browser/device verification is dated evidence recorded in `.agents/PATCH_NOTES.md`; automated commands should be rerun for each change.
 
 See [WEB_ARCHITECTURE.md](WEB_ARCHITECTURE.md) for architecture and the root [README](../../README.md) for commands.
