@@ -145,6 +145,8 @@ def list_tasks(
     _auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ):
+    if module is not None:
+        validate_module(module)
     q = select(Task).join(Task.project).order_by(Task.sort_order, Task.id)
     if module:
         q = q.where(Project.module == module)
@@ -341,6 +343,8 @@ def list_workspace_items(
     _auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ):
+    if module is not None:
+        validate_module(module)
     if item_type not in ("all", "task", "activity"):
         item_type = "all"
     if status is not None and status not in WORKSPACE_ITEM_STATUSES:
@@ -482,9 +486,15 @@ def delete_project(item_id: int, _auth: AuthContext = Depends(require_csrf), db:
 
 @router.post("/api/tasks")
 def create_task(payload: TaskIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
-    if not db.get(Project, payload.project_id):
+    project = db.get(Project, payload.project_id)
+    if not project:
         raise HTTPException(404, "Project tidak ditemukan")
+    if payload.module is not None:
+        validate_module(payload.module)
+        if project.module != payload.module:
+            raise HTTPException(400, "Project tidak berada di module Task yang dipilih")
     data = payload.model_dump()
+    data.pop("module", None)
     if data["status"] == "done":
         data["progress"] = 100
     item = Task(**data)
@@ -492,22 +502,36 @@ def create_task(payload: TaskIn, _auth: AuthContext = Depends(require_csrf), db:
     db.add(item)
     db.commit()
     db.refresh(item)
-    return serialize_task(item)
+    data = serialize_task(item)
+    data["project_name"] = project.name
+    data["module"] = project.module
+    return data
 
 @router.put("/api/tasks/{item_id}")
 def update_task(item_id: int, payload: TaskIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
     item = db.get(Task, item_id)
     if not item:
         raise HTTPException(404, "Task tidak ditemukan")
+    project = db.get(Project, payload.project_id)
+    if not project:
+        raise HTTPException(404, "Project tidak ditemukan")
+    if payload.module is not None:
+        validate_module(payload.module)
+        if project.module != payload.module:
+            raise HTTPException(400, "Project tidak berada di module Task yang dipilih")
     previous_status, previous_timebox_date = item.status, item.timebox_date
     data = payload.model_dump()
+    data.pop("module", None)
     if data["status"] == "done":
         data["progress"] = 100
     for key, value in data.items():
         setattr(item, key, value)
     apply_lifecycle_transition(item, previous_status, previous_timebox_date, now=utcnow())
     db.commit()
-    return serialize_task(item)
+    data = serialize_task(item)
+    data["project_name"] = project.name
+    data["module"] = project.module
+    return data
 
 @router.delete("/api/tasks/{item_id}")
 def delete_task(item_id: int, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):

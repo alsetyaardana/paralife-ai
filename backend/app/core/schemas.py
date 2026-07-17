@@ -30,6 +30,10 @@ class ProjectIn(BaseModel):
 
 
 class TaskIn(BaseModel):
+    # Task module is derived from its Project. This optional assertion lets
+    # clients prevent an accidental cross-module Project selection while
+    # remaining backward-compatible with Android/older clients that omit it.
+    module: str | None = None
     project_id: int
     activity_type: str = "unknown_task"
     title: str = Field(min_length=1, max_length=240)

@@ -20,6 +20,28 @@ def test_upload_requires_auth(client):
     assert response.status_code == 401
 
 
+def test_attachment_mutations_require_csrf(auth_client, db_session):
+    client, csrf_token = auth_client
+    project = _make_project(db_session)
+    files = {"file": ("note.txt", io.BytesIO(b"hello"), "text/plain")}
+    upload = client.post(
+        "/api/attachments",
+        data={"entity_type": "project", "entity_id": str(project.id)},
+        files=files,
+    )
+    assert upload.status_code == 403
+
+    authorized_upload = client.post(
+        "/api/attachments",
+        data={"entity_type": "project", "entity_id": str(project.id)},
+        files={"file": ("note.txt", io.BytesIO(b"hello"), "text/plain")},
+        headers={"X-CSRF-Token": csrf_token},
+    )
+    assert authorized_upload.status_code == 200
+    delete = client.delete(f"/api/attachments/{authorized_upload.json()['id']}")
+    assert delete.status_code == 403
+
+
 def test_upload_rejects_disallowed_extension(auth_client, db_session):
     client, csrf_token = auth_client
     project = _make_project(db_session)

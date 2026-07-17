@@ -241,3 +241,104 @@ def test_invalid_status_normalizes_to_default_exclusion(auth_client):
 def test_unified_endpoint_requires_session(client):
     res = client.get("/api/workspace/items")
     assert res.status_code == 401
+
+
+def test_task_module_is_derived_from_project_and_totals_stay_isolated(auth_client):
+    client, csrf = auth_client
+    work_category = client.post(
+        "/api/categories",
+        json={"module": "workspace", "name": "Boundary Cat", "color": "#123456"},
+        headers={"X-CSRF-Token": csrf},
+    ).json()
+    work_project = client.post(
+        "/api/projects",
+        json={
+            "module": "workspace", "category_id": work_category["id"],
+            "name": "Work Boundary", "description": "", "status": "active",
+        },
+        headers={"X-CSRF-Token": csrf},
+    ).json()
+    ard_project = client.post(
+        "/api/projects",
+        json={"module": "ardspace", "name": "Ard Boundary", "description": "", "status": "active"},
+        headers={"X-CSRF-Token": csrf},
+    ).json()
+
+    common = {
+        "notes": "", "quadrant": "Q2", "status": "todo", "progress": 0,
+        "estimate_minutes": 0, "actual_minutes": 0,
+    }
+    work_task = client.post(
+        "/api/tasks",
+        json={**common, "module": "workspace", "project_id": work_project["id"], "title": "Only Work"},
+        headers={"X-CSRF-Token": csrf},
+    )
+    ard_task = client.post(
+        "/api/tasks",
+        json={**common, "module": "ardspace", "project_id": ard_project["id"], "title": "Only Ard"},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert work_task.status_code == 200
+    assert work_task.json()["module"] == "workspace"
+    assert ard_task.status_code == 200
+    assert ard_task.json()["module"] == "ardspace"
+
+    work = client.get("/api/workspace/items", params={"module": "workspace", "item_type": "task"}).json()
+    ard = client.get("/api/workspace/items", params={"module": "ardspace", "item_type": "task"}).json()
+    assert work["total"] == 1
+    assert ard["total"] == 1
+    assert [item["title"] for item in work["items"]] == ["Only Work"]
+    assert [item["title"] for item in ard["items"]] == ["Only Ard"]
+
+
+def test_task_create_rejects_cross_module_project_selection(auth_client):
+    client, csrf = auth_client
+    work_category = client.post(
+        "/api/categories",
+        json={"module": "workspace", "name": "Cross Module Cat", "color": "#123456"},
+        headers={"X-CSRF-Token": csrf},
+    ).json()
+    work_project = client.post(
+        "/api/projects",
+        json={
+            "module": "workspace", "category_id": work_category["id"],
+            "name": "Work Only", "description": "", "status": "active",
+        },
+        headers={"X-CSRF-Token": csrf},
+    ).json()
+    response = client.post(
+        "/api/tasks",
+        json={
+            "module": "ardspace", "project_id": work_project["id"], "title": "Wrong Module",
+            "notes": "", "quadrant": "Q2", "status": "todo", "progress": 0,
+            "estimate_minutes": 0, "actual_minutes": 0,
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert response.status_code == 400
+    assert "module" in response.json()["detail"].lower()
+
+
+def test_task_without_project_is_unsupported_and_not_created(auth_client):
+    client, csrf = auth_client
+    response = client.post(
+        "/api/tasks",
+        json={
+            "module": "ardspace", "project_id": 999999, "title": "No Project",
+            "notes": "", "quadrant": "Q2", "status": "todo", "progress": 0,
+            "estimate_minutes": 0, "actual_minutes": 0,
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert response.status_code == 404
+    body = client.get(
+        "/api/workspace/items",
+        params={"module": "ardspace", "item_type": "task", "search": "No Project"},
+    ).json()
+    assert body["total"] == 0
+
+
+def test_invalid_module_is_rejected_instead_of_falling_back_to_workspace(auth_client):
+    client, _csrf = auth_client
+    response = client.get("/api/workspace/items", params={"module": "invalid"})
+    assert response.status_code == 400
