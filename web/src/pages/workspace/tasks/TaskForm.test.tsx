@@ -2,11 +2,16 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TaskForm } from './TaskForm'
-import { tasksApi, type Project, type Task } from '../../../api/workspace'
+import { projectsApi, tasksApi, type Project, type Task } from '../../../api/workspace'
+import { ModuleContext } from '../ModuleContext'
 
 vi.mock('../../../api/workspace', async () => {
   const actual = await vi.importActual<typeof import('../../../api/workspace')>('../../../api/workspace')
-  return { ...actual, tasksApi: { create: vi.fn(), update: vi.fn() } }
+  return {
+    ...actual,
+    tasksApi: { create: vi.fn(), update: vi.fn() },
+    projectsApi: { ...actual.projectsApi, options: vi.fn() },
+  }
 })
 
 const projects: Project[] = [
@@ -24,6 +29,14 @@ const created: Task = {
 describe('TaskForm save failure', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(projectsApi.options).mockResolvedValue({
+      items: [{ id: 9, name: 'Personal Project' }],
+      page: 1,
+      page_size: 20,
+      total: 1,
+      total_pages: 1,
+      has_more: false,
+    })
   })
 
   it('keeps the modal open, preserves input, and shows the error when Save fails', async () => {
@@ -90,5 +103,35 @@ describe('TaskForm save failure', () => {
     await user.click(screen.getByRole('button', { name: 'Simpan' }))
     await waitFor(() => expect(tasksApi.update).toHaveBeenCalledTimes(1))
     expect(tasksApi.create).toHaveBeenCalledTimes(1)
+  })
+
+  it('uses Ardspace project options and asserts module on save', async () => {
+    vi.mocked(tasksApi.create).mockResolvedValue({ ...created, id: 77, project_id: 9, module: 'ardspace' })
+    const user = userEvent.setup()
+    const ardProjects: Project[] = [
+      { ...projects[0], id: 9, module: 'ardspace', name: 'Personal Project' },
+    ]
+    render(
+      <ModuleContext.Provider value="ardspace">
+        <TaskForm
+          projects={ardProjects}
+          saveAndClose
+          onSuccess={vi.fn()}
+          onCancel={vi.fn()}
+        />
+      </ModuleContext.Provider>,
+    )
+
+    await user.click(screen.getByRole('combobox', { name: 'Proyek' }))
+    await waitFor(() => expect(projectsApi.options).toHaveBeenCalledWith(
+      expect.objectContaining({ module: 'ardspace' }),
+      expect.anything(),
+    ))
+
+    await user.type(screen.getByPlaceholderText('Judul task'), 'Personal boundary')
+    await user.click(screen.getByRole('button', { name: 'Simpan' }))
+    await waitFor(() => expect(tasksApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ module: 'ardspace', project_id: 9 }),
+    ))
   })
 })

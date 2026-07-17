@@ -70,3 +70,21 @@
   gap: var(--space-1);
   flex-shrink: 0;
 }
+
+.deleteConfirm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-left: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 720px) {
+  .header,
+  .actions,
+  .deleteConfirm {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

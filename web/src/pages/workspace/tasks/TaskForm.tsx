@@ -6,6 +6,7 @@ import { Select } from '../../../components/Select/Select'
 import { Button } from '../../../components/Button/Button'
 import { RelationCombobox } from '../../../components/RelationCombobox/RelationCombobox'
 import { TASK_STATUS_OPTIONS, TASK_STATUS_HELPER, QUADRANT_OPTIONS } from '../../domainUtils'
+import { useModule } from '../ModuleContext'
 import styles from '../workspace.module.css'
 
 interface Props {
@@ -59,6 +60,7 @@ function toFormState(initial: Task | undefined, defaultProjectId: number | undef
 }
 
 export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCancel, twoColumn, saveAndClose, onSavedStayOpen, onDirtyChange }: Props) {
+  const module = useModule()
   // Tracks the entity being edited across a "stay open" save — the first
   // Simpan on a create form must not create a second row on the next click.
   const [savedId, setSavedId] = useState<number | null>(initial?.id ?? null)
@@ -88,7 +90,7 @@ export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCan
     try {
       const payload = {
         project_id: Number(form.project_id),
-        module: 'workspace' as const,
+        module,
         activity_type: savedActivityType,
         title: form.title.trim(),
         quadrant: form.quadrant,
@@ -140,7 +142,11 @@ export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCan
           selectedLabel={projectLabel}
           onChange={(value, label) => { set('project_id', value); setProjectLabel(label) }}
           emptyOptionLabel="Pilih proyek..."
-          fetchPage={(params, signal) => projectsApi.options({ module: 'workspace', ...params }, signal)}
+          fetchPage={(params, signal) => projectsApi.options({
+            module,
+            include_archived: initial != null,
+            ...params,
+          }, signal)}
         />
       </div>
 

@@ -29,6 +29,7 @@ describe('EditModal', () => {
     renderModal()
     const dialog = screen.getByRole('dialog', { name: 'Edit Task' })
     expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(dialog).toHaveAttribute('data-editor-layout', 'viewport')
   })
 
   it('closes immediately on Escape when there are no unsaved changes', async () => {

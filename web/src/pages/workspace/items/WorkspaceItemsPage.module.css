@@ -88,3 +88,19 @@
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
+
+.attachmentPending {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-5);
+  padding: var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.attachmentPending strong {
+  color: var(--color-text);
+}

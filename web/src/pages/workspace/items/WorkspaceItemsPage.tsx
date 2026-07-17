@@ -12,6 +12,7 @@ import { EmptyState } from '../../../components/EmptyState/EmptyState'
 import { ErrorState } from '../../../components/ErrorState/ErrorState'
 import { SkeletonRow } from '../../../components/Skeleton/Skeleton'
 import { EditModal, type EditModalHandle } from '../../../components/EditModal/EditModal'
+import { AttachmentPanel } from '../../../components/AttachmentPanel/AttachmentPanel'
 import { Popover } from '../../../components/Popover/Popover'
 import { useToast } from '../../../components/Toast/Toast'
 import { TaskStatusBadge, DeferredInfo, TASK_STATUS_OPTIONS, fmtDate } from '../../domainUtils'
@@ -60,6 +61,8 @@ export function WorkspaceItemsPage() {
   const [editingItem, setEditingItem] = useState<WorkspaceItem | null>(null)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null)
+  const [createdTask, setCreatedTask] = useState<Task | null>(null)
+  const [createdActivity, setCreatedActivity] = useState<Activity | null>(null)
   const [editingLoading, setEditingLoading] = useState(false)
   const [taskDirty, setTaskDirty] = useState(false)
   const [activityDirty, setActivityDirty] = useState(false)
@@ -80,8 +83,18 @@ export function WorkspaceItemsPage() {
   }, [addMenuOpen])
 
   function updateQuery(patch: Partial<WorkspaceItemsQueryState>, resetPage = true) {
-    const next: WorkspaceItemsQueryState = { ...query, ...patch, page: resetPage ? 1 : (patch.page ?? query.page) }
-    setSearchParams(serializeWorkspaceItemsQuery(next))
+    // Always derive from React Router's latest URL value. Two quick control
+    // changes can otherwise spread the same stale render snapshot and make
+    // the second change discard the first.
+    setSearchParams((currentParams) => {
+      const current = parseWorkspaceItemsQuery(currentParams)
+      const next: WorkspaceItemsQueryState = {
+        ...current,
+        ...patch,
+        page: resetPage ? 1 : (patch.page ?? current.page),
+      }
+      return serializeWorkspaceItemsQuery(next)
+    })
   }
 
   function clearFilters() {
@@ -128,6 +141,8 @@ export function WorkspaceItemsPage() {
   ]
 
   function openDetail(item: WorkspaceItem) {
+    setCreatedTask(null)
+    setCreatedActivity(null)
     setEditingItem(item)
   }
 
@@ -155,6 +170,8 @@ export function WorkspaceItemsPage() {
   function closeEditor() {
     setAddForm(null)
     setEditingItem(null)
+    setCreatedTask(null)
+    setCreatedActivity(null)
     setTaskDirty(false)
     setActivityDirty(false)
   }
@@ -239,15 +256,15 @@ export function WorkspaceItemsPage() {
           )}
         </div>
         <div className={itemStyles.addWrap} ref={addMenuRef}>
-          <Button variant="primary" size="sm" onClick={() => setAddMenuOpen(o => !o)}>
+          <Button type="button" variant="primary" size="sm" onClick={() => setAddMenuOpen(o => !o)}>
             <Plus size={14} /> Tambah
           </Button>
           {addMenuOpen && (
             <div className={itemStyles.addMenu} role="menu">
-              <button className={itemStyles.addMenuItem} role="menuitem" onClick={() => { setAddForm('task'); setAddMenuOpen(false) }}>
+              <button type="button" className={itemStyles.addMenuItem} role="menuitem" onClick={() => { setCreatedTask(null); setAddForm('task'); setAddMenuOpen(false) }}>
                 Tambah Task
               </button>
-              <button className={itemStyles.addMenuItem} role="menuitem" onClick={() => { setAddForm('activity'); setAddMenuOpen(false) }}>
+              <button type="button" className={itemStyles.addMenuItem} role="menuitem" onClick={() => { setCreatedActivity(null); setAddForm('activity'); setAddMenuOpen(false) }}>
                 Tambah Activity
               </button>
             </div>
@@ -302,7 +319,7 @@ export function WorkspaceItemsPage() {
           aria-label="Sampai tanggal"
         />
         <div className={itemStyles.addWrap}>
-          <Button variant="secondary" size="sm" onClick={() => setMoreFiltersOpen(o => !o)}>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setMoreFiltersOpen(o => !o)}>
             More Filters{secondaryFilterCount > 0 ? ` (${secondaryFilterCount})` : ''}
           </Button>
           <Popover open={moreFiltersOpen} onClose={() => setMoreFiltersOpen(false)} anchorLabel="More Filters">
@@ -321,7 +338,7 @@ export function WorkspaceItemsPage() {
           </Popover>
         </div>
         {hasFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>Reset Filter</Button>
+          <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>Reset Filter</Button>
         )}
       </div>
 
@@ -356,12 +373,17 @@ export function WorkspaceItemsPage() {
                 <EmptyState
                   title="Tidak ada item yang cocok dengan filter"
                   description="Coba ubah atau hapus filter."
-                  action={<Button variant="secondary" size="sm" onClick={clearFilters}>Reset Filter</Button>}
+                  action={<Button type="button" variant="secondary" size="sm" onClick={clearFilters}>Reset Filter</Button>}
                 />
               ) : (
                 <EmptyState
                   title="Belum ada Task atau Activity"
-                  description="Tambah task atau activity pertama Anda."
+                  description="Item aktif tidak ditemukan. Item yang sudah diarsipkan tetap tersedia melalui filter status."
+                  action={(
+                    <Button type="button" variant="secondary" size="sm" onClick={() => updateQuery({ status: 'archived' })}>
+                      Tampilkan Diarsipkan
+                    </Button>
+                  )}
                 />
               )
             }
@@ -371,6 +393,7 @@ export function WorkspaceItemsPage() {
               <span>Halaman {query.page} dari {totalPages} · {total} item</span>
               <div style={{ display: 'flex', gap: 8 }}>
                 <Button
+                  type="button"
                   variant="secondary" size="sm"
                   disabled={query.page <= 1}
                   onClick={() => updateQuery({ page: query.page - 1 }, false)}
@@ -378,6 +401,7 @@ export function WorkspaceItemsPage() {
                   <ChevronLeft size={14} /> Sebelumnya
                 </Button>
                 <Button
+                  type="button"
                   variant="secondary" size="sm"
                   disabled={query.page >= totalPages}
                   onClick={() => updateQuery({ page: query.page + 1 }, false)}
@@ -403,7 +427,7 @@ export function WorkspaceItemsPage() {
           ) : (
             <>
               <div className={itemStyles.detailLinkRow}>
-                <button className={itemStyles.detailLink} onClick={() => navigate(`${base}/tasks/${editingItem.id}`)}>
+                <button type="button" className={itemStyles.detailLink} onClick={() => navigate(`${base}/tasks/${editingItem.id}`)}>
                   Buka halaman detail →
                 </button>
               </div>
@@ -414,22 +438,33 @@ export function WorkspaceItemsPage() {
                 twoColumn
                 saveAndClose
                 onDirtyChange={setTaskDirty}
-                onSavedStayOpen={() => onMutate('Task berhasil disimpan')}
+                onSavedStayOpen={(saved) => { setEditingTask(saved); onMutate('Task berhasil disimpan') }}
                 onSuccess={() => { closeEditor(); onMutate('Task berhasil disimpan') }}
                 onCancel={() => taskModalRef.current?.requestClose()}
               />
+              <AttachmentPanel entityType="task" entityId={editingItem.id} />
             </>
           )
         ) : (
-          <TaskForm
-            projects={projects}
-            twoColumn
-            saveAndClose
-            onDirtyChange={setTaskDirty}
-            onSavedStayOpen={() => onMutate('Task berhasil ditambahkan')}
-            onSuccess={() => { closeEditor(); onMutate('Task berhasil ditambahkan') }}
-            onCancel={() => taskModalRef.current?.requestClose()}
-          />
+          <>
+            <TaskForm
+              projects={projects}
+              twoColumn
+              saveAndClose
+              onDirtyChange={setTaskDirty}
+              onSavedStayOpen={(saved) => { setCreatedTask(saved); onMutate('Task berhasil ditambahkan') }}
+              onSuccess={() => { closeEditor(); onMutate('Task berhasil ditambahkan') }}
+              onCancel={() => taskModalRef.current?.requestClose()}
+            />
+            {createdTask ? (
+              <AttachmentPanel entityType="task" entityId={createdTask.id} />
+            ) : (
+              <div className={itemStyles.attachmentPending}>
+                <strong>Lampiran tersedia setelah Task disimpan.</strong>
+                <span>Pilih Simpan untuk membuat Task tanpa menutup editor, lalu upload lampiran di sini.</span>
+              </div>
+            )}
+          </>
         )}
       </EditModal>
 
@@ -446,7 +481,7 @@ export function WorkspaceItemsPage() {
           ) : (
             <>
               <div className={itemStyles.detailLinkRow}>
-                <button className={itemStyles.detailLink} onClick={() => navigate(`${base}/activities/${editingItem.id}`)}>
+                <button type="button" className={itemStyles.detailLink} onClick={() => navigate(`${base}/activities/${editingItem.id}`)}>
                   Buka halaman detail →
                 </button>
               </div>
@@ -456,21 +491,32 @@ export function WorkspaceItemsPage() {
                 twoColumn
                 saveAndClose
                 onDirtyChange={setActivityDirty}
-                onSavedStayOpen={() => onMutate('Aktivitas berhasil disimpan')}
+                onSavedStayOpen={(saved) => { setEditingActivity(saved); onMutate('Aktivitas berhasil disimpan') }}
                 onSuccess={() => { closeEditor(); onMutate('Aktivitas berhasil disimpan') }}
                 onCancel={() => activityModalRef.current?.requestClose()}
               />
+              <AttachmentPanel entityType="activity" entityId={editingItem.id} />
             </>
           )
         ) : (
-          <ActivityForm
-            twoColumn
-            saveAndClose
-            onDirtyChange={setActivityDirty}
-            onSavedStayOpen={() => onMutate('Aktivitas berhasil ditambahkan')}
-            onSuccess={() => { closeEditor(); onMutate('Aktivitas berhasil ditambahkan') }}
-            onCancel={() => activityModalRef.current?.requestClose()}
-          />
+          <>
+            <ActivityForm
+              twoColumn
+              saveAndClose
+              onDirtyChange={setActivityDirty}
+              onSavedStayOpen={(saved) => { setCreatedActivity(saved); onMutate('Aktivitas berhasil ditambahkan') }}
+              onSuccess={() => { closeEditor(); onMutate('Aktivitas berhasil ditambahkan') }}
+              onCancel={() => activityModalRef.current?.requestClose()}
+            />
+            {createdActivity ? (
+              <AttachmentPanel entityType="activity" entityId={createdActivity.id} />
+            ) : (
+              <div className={itemStyles.attachmentPending}>
+                <strong>Lampiran tersedia setelah Activity disimpan.</strong>
+                <span>Pilih Simpan untuk membuat Activity tanpa menutup editor, lalu upload lampiran di sini.</span>
+              </div>
+            )}
+          </>
         )}
       </EditModal>
     </div>

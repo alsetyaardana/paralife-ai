@@ -32,6 +32,7 @@ export function AttachmentPanel({ entityType, entityId }: AttachmentPanelProps) 
   const [rev, setRev] = useState(0)
   const [uploading, setUploading] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [state, reload] = useApiData(
@@ -66,6 +67,7 @@ export function AttachmentPanel({ entityType, entityId }: AttachmentPanelProps) 
       showToast('Gagal menghapus lampiran', 'error')
     } finally {
       setDeletingId(null)
+      setConfirmingDeleteId(null)
     }
   }
 
@@ -84,6 +86,7 @@ export function AttachmentPanel({ entityType, entityId }: AttachmentPanelProps) 
             disabled={uploading}
           />
           <Button
+            type="button"
             variant="secondary"
             size="sm"
             disabled={uploading}
@@ -126,20 +129,44 @@ export function AttachmentPanel({ entityType, entityId }: AttachmentPanelProps) 
               <div className={styles.actions}>
                 {a.previewable && (
                   <a href={a.preview_url} target="_blank" rel="noopener noreferrer">
-                    <Button variant="ghost" size="sm"><Eye size={13} /> Preview</Button>
+                    <Button type="button" variant="ghost" size="sm"><Eye size={13} /> Preview</Button>
                   </a>
                 )}
                 <a href={a.download_url} download={a.original_name}>
-                  <Button variant="ghost" size="sm"><Download size={13} /> Unduh</Button>
+                  <Button type="button" variant="ghost" size="sm"><Download size={13} /> Unduh</Button>
                 </a>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={deletingId === a.id}
-                  onClick={() => handleDelete(a)}
-                >
-                  <Trash2 size={13} /> Hapus
-                </Button>
+                {confirmingDeleteId === a.id ? (
+                  <div className={styles.deleteConfirm} role="group" aria-label={`Konfirmasi hapus ${a.original_name}`}>
+                    <span>Hapus file ini?</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={deletingId === a.id}
+                      onClick={() => setConfirmingDeleteId(null)}
+                    >
+                      Batal
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      disabled={deletingId === a.id}
+                      onClick={() => handleDelete(a)}
+                    >
+                      {deletingId === a.id ? 'Menghapus…' : 'Ya, Hapus'}
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setConfirmingDeleteId(a.id)}
+                  >
+                    <Trash2 size={13} /> Hapus
+                  </Button>
+                )}
               </div>
             </div>
           ))}

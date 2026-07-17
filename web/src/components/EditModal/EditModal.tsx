@@ -94,6 +94,7 @@ export const EditModal = forwardRef<EditModalHandle, EditModalProps>(function Ed
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        data-editor-layout="viewport"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className={styles.header}>

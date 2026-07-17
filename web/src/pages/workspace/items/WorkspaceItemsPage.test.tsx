@@ -1,22 +1,32 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { WorkspaceItemsPage } from './WorkspaceItemsPage'
 import { ToastProvider } from '../../../components/Toast/Toast'
 import { workspaceItemsApi, projectsApi, categoriesApi, tasksApi, activitiesApi, type WorkspaceItem, type Task, type Activity } from '../../../api/workspace'
+import { attachmentsApi } from '../../../api/attachments'
+import { ModuleContext, type WorkspaceModule } from '../ModuleContext'
 
 vi.mock('../../../api/workspace', async () => {
   const actual = await vi.importActual<typeof import('../../../api/workspace')>('../../../api/workspace')
   return {
     ...actual,
     workspaceItemsApi: { list: vi.fn() },
-    projectsApi: { list: vi.fn() },
+    projectsApi: { list: vi.fn(), options: vi.fn() },
     categoriesApi: { list: vi.fn() },
     tasksApi: { create: vi.fn(), update: vi.fn(), get: vi.fn() },
     activitiesApi: { create: vi.fn(), update: vi.fn(), get: vi.fn() },
   }
 })
+
+vi.mock('../../../api/attachments', () => ({
+  attachmentsApi: {
+    list: vi.fn(),
+    upload: vi.fn(),
+    delete: vi.fn(),
+  },
+}))
 
 const taskItem: WorkspaceItem = {
   id: 1, item_type: 'task', title: 'Review deck', status: 'todo', module: 'workspace',
@@ -44,12 +54,27 @@ function mockResponse(items: WorkspaceItem[], overrides: Partial<{ page: number;
   }
 }
 
+function PageHarness({ module }: { module: WorkspaceModule }) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  return (
+    <ModuleContext.Provider value={module}>
+      <output data-testid="location">{location.pathname}{location.search}</output>
+      <button type="button" onClick={() => navigate(-1)}>Test Back</button>
+      <button type="button" onClick={() => navigate('/app/ardspace/items')}>Test Ardspace</button>
+      <button type="button" onClick={() => navigate('?page=2')}>Test Page 2</button>
+      <WorkspaceItemsPage />
+    </ModuleContext.Provider>
+  )
+}
+
 function renderPage(initialEntries = ['/app/workspace/items']) {
   return render(
     <ToastProvider>
       <MemoryRouter initialEntries={initialEntries}>
         <Routes>
-          <Route path="/app/workspace/items" element={<WorkspaceItemsPage />} />
+          <Route path="/app/workspace/items" element={<PageHarness module="workspace" />} />
+          <Route path="/app/ardspace/items" element={<PageHarness module="ardspace" />} />
           <Route path="/app/workspace/tasks/:taskId" element={<div>TASK DETAIL PAGE</div>} />
           <Route path="/app/workspace/activities/:activityId" element={<div>ACTIVITY DETAIL PAGE</div>} />
         </Routes>
@@ -78,9 +103,22 @@ describe('WorkspaceItemsPage', () => {
   beforeEach(() => {
     vi.mocked(workspaceItemsApi.list).mockResolvedValue(mockResponse([taskItem, activityItem]))
     vi.mocked(projectsApi.list).mockResolvedValue({ projects: [{ id: 5, module: 'workspace', category_id: 1, name: 'Launch Project', description: '', deadline: null, status: 'active', sort_order: 0, tasks: [], created_at: '', updated_at: '' }] })
+    vi.mocked(projectsApi.options).mockResolvedValue({
+      items: [{ id: 5, name: 'Launch Project' }],
+      page: 1, page_size: 20, total: 1, total_pages: 1, has_more: false,
+    })
     vi.mocked(categoriesApi.list).mockResolvedValue({ categories: [{ id: 1, module: 'workspace', name: 'Ops', color: '#000', sort_order: 0 }] })
     vi.mocked(tasksApi.get).mockResolvedValue(fullTask)
     vi.mocked(activitiesApi.get).mockResolvedValue(fullActivity)
+    vi.mocked(attachmentsApi.list).mockResolvedValue([])
+    vi.mocked(attachmentsApi.upload).mockResolvedValue({
+      id: 'attachment-1', entity_type: 'task', entity_id: 1, original_name: 'notes.txt',
+      mime_type: 'text/plain', file_size: 5, previewable: true,
+      preview_url: '/api/attachments/attachment-1/preview',
+      download_url: '/api/attachments/attachment-1/download',
+      created_at: '2026-07-01T00:00:00',
+    })
+    vi.mocked(attachmentsApi.delete).mockResolvedValue({ ok: true })
   })
 
   it('renders mixed Task and Activity rows with distinct type badges', async () => {
@@ -105,6 +143,7 @@ describe('WorkspaceItemsPage', () => {
     await user.click(row)
     expect(await screen.findByRole('dialog', { name: 'Edit Task' })).toBeInTheDocument()
     expect(tasksApi.get).toHaveBeenCalledWith(1)
+    expect(await screen.findByRole('heading', { name: 'Lampiran (0)' })).toBeInTheDocument()
     expect(screen.queryByText('TASK DETAIL PAGE')).not.toBeInTheDocument()
   })
 
@@ -115,6 +154,7 @@ describe('WorkspaceItemsPage', () => {
     await user.click(row)
     expect(await screen.findByRole('dialog', { name: 'Edit Aktivitas' })).toBeInTheDocument()
     expect(activitiesApi.get).toHaveBeenCalledWith(1)
+    expect(await screen.findByRole('heading', { name: 'Lampiran (0)' })).toBeInTheDocument()
     expect(screen.queryByText('ACTIVITY DETAIL PAGE')).not.toBeInTheDocument()
   })
 
@@ -175,7 +215,12 @@ describe('WorkspaceItemsPage', () => {
   })
 
   it('paginates to the next page without duplicating filters', async () => {
-    vi.mocked(workspaceItemsApi.list).mockResolvedValue(mockResponse([taskItem], { total: 30, total_pages: 2 }))
+    const secondPageItem = { ...taskItem, id: 2, title: 'Second page row' }
+    vi.mocked(workspaceItemsApi.list).mockImplementation(async (filters) => (
+      filters?.page === 2
+        ? mockResponse([secondPageItem], { page: 2, total: 30, total_pages: 2 })
+        : mockResponse([taskItem], { page: 1, total: 30, total_pages: 2 })
+    ))
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Review deck')
@@ -184,6 +229,121 @@ describe('WorkspaceItemsPage', () => {
       const lastCall = lastCallArgs()
       expect(lastCall).toMatchObject({ page: 2 })
     })
+    expect(screen.getByTestId('location')).toHaveTextContent('/app/workspace/items?page=2')
+    expect(await screen.findByText('Second page row')).toBeInTheDocument()
+    expect(screen.queryByText('Review deck')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Berikutnya/ })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Test Back' }))
+    expect(await screen.findByText('Review deck')).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/app/workspace/items')
+    expect(lastCallArgs()).toMatchObject({ page: 1 })
+  })
+
+  it('keeps URL, API parameters, and page reset synchronized for filters', async () => {
+    const user = userEvent.setup()
+    renderPage(['/app/workspace/items?page=3'])
+    await screen.findByText('Review deck')
+
+    await user.selectOptions(screen.getByDisplayValue('Semua Tipe'), 'task')
+    await user.selectOptions(screen.getByDisplayValue('Semua status'), 'pending')
+    await user.type(screen.getByPlaceholderText(/Cari task/), 'deck')
+    await user.keyboard('{Enter}')
+    await user.type(screen.getByLabelText('Dari tanggal'), '2026-08-01')
+    await user.type(screen.getByLabelText('Sampai tanggal'), '2026-08-31')
+
+    await waitFor(() => {
+      expect(lastCallArgs()).toMatchObject({
+        page: 1,
+        item_type: 'task',
+        status: 'pending',
+        search: 'deck',
+        date_from: '2026-08-01',
+        date_to: '2026-08-31',
+      })
+    })
+    const url = screen.getByTestId('location').textContent ?? ''
+    expect(url).toContain('item_type=task')
+    expect(url).toContain('status=pending')
+    expect(url).toContain('search=deck')
+    expect(url).toContain('date_from=2026-08-01')
+    expect(url).toContain('date_to=2026-08-31')
+    expect(url).not.toContain('page=')
+  })
+
+  it('refetches with module=ardspace when route context changes', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Review deck')
+    await user.click(screen.getByRole('button', { name: 'Test Ardspace' }))
+    await waitFor(() => expect(lastCallArgs()).toMatchObject({ module: 'ardspace' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/app/ardspace/items')
+  })
+
+  it('does not let a stale page request overwrite the latest page', async () => {
+    let resolveFirst!: (value: ReturnType<typeof mockResponse>) => void
+    const firstPage = new Promise<ReturnType<typeof mockResponse>>((resolve) => {
+      resolveFirst = resolve
+    })
+    const pageTwoItem = { ...taskItem, id: 2, title: 'Latest page survives' }
+    vi.mocked(workspaceItemsApi.list).mockImplementation((filters) => (
+      filters?.page === 1
+        ? firstPage
+        : Promise.resolve(mockResponse([pageTwoItem], { page: 2, total: 30, total_pages: 2 }))
+    ))
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(screen.getByRole('button', { name: 'Test Page 2' }))
+    expect(await screen.findByText('Latest page survives')).toBeInTheDocument()
+
+    resolveFirst(mockResponse([taskItem], { page: 1, total: 30, total_pages: 2 }))
+    await waitFor(() => expect(screen.queryByText('Review deck')).not.toBeInTheDocument())
+    expect(screen.getByText('Latest page survives')).toBeInTheDocument()
+  })
+
+  it('keeps unsaved Task fields while an attachment uploads', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByText('Review deck'))
+    const notes = await screen.findByPlaceholderText('Catatan (opsional)')
+    await user.type(notes, 'draft stays here')
+    const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]')
+    expect(fileInput).not.toBeNull()
+    await user.upload(fileInput!, new File(['hello'], 'notes.txt', { type: 'text/plain' }))
+    await waitFor(() => expect(attachmentsApi.upload).toHaveBeenCalled())
+    expect(notes).toHaveValue('draft stays here')
+  })
+
+  it('activates Task attachments only after the first Save creates an entity ID', async () => {
+    vi.mocked(tasksApi.create).mockResolvedValue({ ...fullTask, id: 42 })
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Review deck')
+    await user.click(screen.getByRole('button', { name: /Tambah/ }))
+    await user.click(screen.getByRole('menuitem', { name: 'Tambah Task' }))
+    expect(screen.getByText('Lampiran tersedia setelah Task disimpan.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Upload File/ })).not.toBeInTheDocument()
+
+    await user.type(screen.getByPlaceholderText('Judul task'), 'New with attachment')
+    await user.click(screen.getByRole('button', { name: 'Simpan' }))
+    expect(await screen.findByRole('button', { name: /Upload File/ })).toBeInTheDocument()
+    expect(attachmentsApi.list).toHaveBeenCalledWith('task', 42, expect.anything())
+  })
+
+  it('activates Activity attachments only after the first Save creates an entity ID', async () => {
+    vi.mocked(activitiesApi.create).mockResolvedValue({ ...fullActivity, id: 43, module: 'ardspace', category_id: null })
+    const user = userEvent.setup()
+    renderPage(['/app/ardspace/items'])
+    await screen.findByText('Review deck')
+    await user.click(screen.getByRole('button', { name: /Tambah/ }))
+    await user.click(screen.getByRole('menuitem', { name: 'Tambah Activity' }))
+    expect(screen.getByText('Lampiran tersedia setelah Activity disimpan.')).toBeInTheDocument()
+
+    await user.type(screen.getByPlaceholderText('Judul aktivitas'), 'New personal activity')
+    await user.click(screen.getByRole('button', { name: 'Simpan' }))
+    expect(await screen.findByRole('button', { name: /Upload File/ })).toBeInTheDocument()
+    expect(activitiesApi.create).toHaveBeenCalledWith(expect.objectContaining({ module: 'ardspace' }))
+    expect(attachmentsApi.list).toHaveBeenCalledWith('activity', 43, expect.anything())
   })
 
   it('parses filters from the URL on initial load', async () => {
