@@ -4,6 +4,17 @@
 
 ---
 
+## [2026-07-21] - Fix: Workspace Report Period Filter Used the Wrong Timezone
+
+Branch: `claude/fix-deterministic-report-date-tests`. NOT DEPLOYED — production untouched.
+
+- **Root cause (genuine production bug, not a test-only issue):** `_report_task_query`/`_report_activity_query` in `app/features/workspace/router.py` filtered `date_from`/`date_to` with `func.date(completed_at) >= / <= date_from/date_to` — comparing the raw UTC calendar date of `completed_at` (stored via `utcnow()`, naive UTC) against a business-timezone (Asia/Jakarta, UTC+7) date. Since Jakarta is 7 hours ahead of UTC, `business_today()` (what "today" means everywhere else in the app, and what the frontend's date presets are built from) runs ahead of the UTC calendar date for a ~7-hour window every single day (UTC 17:00–23:59, i.e. Jakarta 00:00–06:59) — any item completed by a Jakarta-timezone user during that window would be wrongly excluded from a "today"/custom-range Report filter. This is why the three failing tests were "flaky": they weren't random — they failed deterministically whenever the suite happened to run inside that daily window, and passed the rest of the day. Reproduced live at UTC 19:2x (Jakarta 02:2x next day): `business_today()` returned one calendar day ahead of `utcnow().date()`.
+- **Fix:** added `business_day_bounds_utc(d)` to `app/core/dates.py` — converts a business-timezone calendar day into its exact naive-UTC `[start, end]` instant bounds (Asia/Jakarta has no DST, so this is a fixed UTC+7 offset). The two report queries now filter `completed_at >= start_utc` / `completed_at <= end_utc` instead of comparing raw calendar dates, so a business day is now correctly and always represented by the UTC instant range that actually corresponds to it. No other date_from/date_to usage in the codebase (unified Task/Activity projection, Task/Activity list filters) needed this — those all filter `timebox_date`, a plain `Date` column with no time/timezone component, not a timestamp.
+- **Compatibility:** period semantics are unchanged (status=done, `completed_at` as the basis, archived excluded, `scheduled_date`/`updated_at` don't affect inclusion, custom range uses `completed_at`) — only the correctness of the boundary conversion changed. Malformed `date_from`/`date_to` values are still silently ignored (no filter applied), matching the previous lenient (non-500) behavior.
+- Tests: `backend/tests/test_workspace_report.py` — the three originally-flaky tests pass unconditionally now (verified repeatedly, including live during the exact UTC 17:00–23:59 failure window). Added 10 new deterministic tests (fixed reference dates, `completed_at`/`updated_at` set directly via `db_session` after the normal "mark done" API call, no wall-clock dependency) covering: far scheduled-date/near completed_at inclusion, near scheduled-date/far completed_at exclusion, `updated_at`-inside/`completed_at`-outside exclusion, multi-day custom range, exact `date_from`/`date_to` boundary inclusion (both ends), one-microsecond-outside-range exclusion (both ends), Workspace/Ardspace isolation under a deterministic period, and a month-boundary (Feb→Mar) case.
+
+---
+
 ## [2026-07-21] - Hardening: Backend Note.entry_type Validation
 
 Branch: `claude/workspace-content-backlog-batch`, on top of the 2026-07-20 batch below. NOT DEPLOYED — production untouched.
