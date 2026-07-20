@@ -4,6 +4,17 @@
 
 ---
 
+## [2026-07-21] - Hardening: Backend Note.entry_type Validation
+
+Branch: `claude/workspace-content-backlog-batch`, on top of the 2026-07-20 batch below. NOT DEPLOYED — production untouched.
+
+- **Root cause:** the 2026-07-20 batch stopped the frontend from *offering* invalid `entry_type` values, but the raw API still accepted any string and relied entirely on the `ck_note_type` SQLite CHECK constraint to reject it — surfacing as an unhandled `IntegrityError` → generic 500, not a clean client error.
+- **Fix:** added `NoteEntryType = Literal["diary", "journal", "insight", "technical", "draft_blog", "public_blog"]` in `app/core/schemas.py` (the single canonical list, kept in sync with — but not duplicating logic around — the CHECK constraint) and typed `NoteIn.entry_type` with it. FastAPI/Pydantic now rejects any other value with a standard 422 before the request reaches the database. The CHECK constraint itself is untouched; it remains the DB-level backstop.
+- **Compatibility:** all six DB-supported values (including `diary`/`insight`/`technical`, which the frontend has never offered a picker for) still validate successfully, so legacy records stay fully readable and editable — verified with a seeded legacy `diary`/`insight`/`technical` row that gets other fields edited successfully while keeping its original `entry_type`.
+- Tests: `backend/tests/test_notes_entry_type.py`, expanded to 16 cases (was 7) — every canonical value on create, invalid/`None` values rejected with 422 (create and update), and legacy-value edit-without-corruption.
+
+---
+
 ## [2026-07-20] - Workspace Content Batch: Task Outcome, Timebox Backlog Sections, Notes Quick Fixes
 
 Branch: `claude/workspace-content-backlog-batch` (fresh clone from `origin/main` @ `1c0260879856d3c331661d390bd4d489968f19bf`). NOT DEPLOYED — production untouched, no n8n calls made.

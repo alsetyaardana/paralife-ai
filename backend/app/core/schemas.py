@@ -1,8 +1,14 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
+
+# Canonical Note.entry_type values — must stay in sync with the ck_note_type
+# CHECK constraint in app/models.py. This is the single app-level source of
+# truth; do not duplicate this list elsewhere in the backend.
+NoteEntryType = Literal["diary", "journal", "insight", "technical", "draft_blog", "public_blog"]
 
 
 class ReportArchiveItem(BaseModel):
@@ -153,7 +159,7 @@ class NoteCategoryIn(BaseModel):
 
 class NoteIn(BaseModel):
     category_id: int | None = None
-    entry_type: str = "journal"
+    entry_type: NoteEntryType = "journal"
     title: str = Field(min_length=1, max_length=240)
     slug: str = ""
     content: str = ""
