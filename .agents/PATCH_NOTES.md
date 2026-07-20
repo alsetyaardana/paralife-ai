@@ -4,6 +4,27 @@
 
 ---
 
+## [2026-07-20] - Workspace Status Filter Label + Project Edit Hydration Fixes
+
+Branch: `claude/fix-workspace-filter-and-project-hydration` (from `main` @ `d312c0c`). NOT DEPLOYED — production remains on the same commit; no deployment performed. Frontend-only; no backend files changed, no backend tests required.
+
+### Fix 1 — clarify active status filter
+- `WorkspaceItemsPage.tsx`'s default status filter option was labeled "Semua status" even though the underlying request (and pagination) already always excluded archived items — the label made it look like archived records were counted, prompting a false "pagination is broken" report. Relabeled to "Semua aktif"; predicate, query params, and pagination math are unchanged. "Diarsipkan" remains the only way to request `status=archived`.
+- Applies to both Workspace and Ardspace (shared component, module-scoped via `ModuleContext`).
+
+### Fix 2 — hydrate Project selection on Task edit
+- **Root cause:** `RelationCombobox` opened its dropdown on any `focus` event. `EditModal` autofocuses the first focusable element in its body on open; when the Project combobox happened to be that element (e.g. `TaskDetail.tsx`'s edit modal, which has no preceding "buka detail" link unlike the inline list-page modal), the *programmatic* focus alone cleared the displayed label to an empty search box and opened the dropdown — even though `project_id` and the already-hydrated `project_name` (returned by `GET /api/tasks/{id}`, unchanged) were both correct.
+- **Fix:** `RelationCombobox` now opens on mouse interaction (`onMouseDown`) instead of `onFocus`. A modal's `.focus()` call never fires a mousedown, so it no longer disturbs the combobox; real clicks still open it (mousedown precedes focus/click). Keyboard access (ArrowDown/Enter to open, Arrow navigation, Enter to select, Escape to close) is unchanged. Also guards against re-opening (and losing in-progress search text) when the dropdown is already open.
+- No backend change was needed — the API already returned `project_name`; the bug was purely the open-on-focus trigger. Shared-component fix, benefits `TaskForm` and `ActivityForm` identically.
+- Verified live (local, disposable DB): archived-but-linked Project renders as the selected value in the edit modal (`include_archived=true` requested only in edit mode); changing Project sends the new `project_id` and persists; Workspace and Ardspace module isolation both hold.
+
+### Verification
+- Frontend: `npm ci`, `npm run lint`, `npm run typecheck`, `npx vitest run` (193/193, 21 files — 21 new tests added), `npm run build`, `npm audit --omit=dev` (0 vulnerabilities) — all PASS.
+- Browser-verified on both Workspace and Ardspace against a locally built SPA + local disposable SQLite DB: default filter shows "Semua aktif" and sends no `status` param; selecting "Diarsipkan" sends `status=archived` and shows only archived rows; switching back removes the param; pagination still works over the active dataset; Task edit (including an archived-but-linked Project) hydrates correctly without opening the dropdown; changing and saving a new Project persists correctly. Console/network clean throughout.
+- No Docker run — frontend-only change, all frontend gates passed.
+
+---
+
 ## [2026-07-17] - Emergency Workspace/Ardspace Regression Hotfix
 
 Branch: `codex/hotfix-workspace-ardspace-regressions`. NOT DEPLOYED — production remains on `491728e3c2953b4c15e63ee642a51ab7ca2775b3`.
