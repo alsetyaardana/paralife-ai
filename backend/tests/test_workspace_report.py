@@ -137,6 +137,196 @@ def test_updated_date_does_not_affect_period(auth_client):
     assert t["id"] in [i["id"] for i in res.json()["items"] if i["item_type"] == "task"]
 
 
+# ── Deterministic completed_at boundary coverage ────────────────────────────
+#
+# These tests never read the real wall clock: completed_at (and, where needed,
+# updated_at) are set directly on the row after the normal "mark done" API
+# call, and date_from/date_to are literal ISO strings. This proves the report
+# period filter's actual semantics (completed_at, business-timezone day
+# boundaries) independently of what day/month/weekday the suite happens to
+# run on.
+#
+# Business timezone is fixed Asia/Jakarta (UTC+7, no DST), so a business day
+# D's UTC bounds are always [D-1 17:00:00.000000, D 16:59:59.999999]. FIXED_DAY
+# (2026-03-17, a Tuesday) is deliberately mid-month/mid-week so the "far
+# outside the period" fixtures below don't accidentally land back inside it.
+
+from datetime import date, datetime, timedelta  # noqa: E402
+
+FIXED_DAY = date(2026, 3, 17)
+FIXED_DAY_START_UTC = datetime(2026, 3, 16, 17, 0, 0)
+FIXED_DAY_END_UTC = datetime(2026, 3, 17, 16, 59, 59, 999999)
+FAR_OUTSIDE_UTC = datetime(2020, 1, 1, 0, 0, 0)
+
+
+def _set_row_timestamps(db_session, item_type, item_id, *, completed_at=None, updated_at=None):
+    from app.models import Activity, Task
+
+    model = Task if item_type == "task" else Activity
+    item = db_session.get(model, item_id)
+    if completed_at is not None:
+        item.completed_at = completed_at
+    if updated_at is not None:
+        item.updated_at = updated_at
+    db_session.commit()
+
+
+def test_far_scheduled_date_with_completed_at_inside_period_is_included(auth_client, db_session):
+    client, csrf = auth_client
+    _, make_task, _, mark_done = _setup(client, csrf)
+    t = make_task("T", "todo", timebox_date="2099-12-31")
+    mark_done("task", t["id"])
+    _set_row_timestamps(db_session, "task", t["id"], completed_at=FIXED_DAY_START_UTC + timedelta(hours=6))
+
+    res = client.get("/api/workspace/report", params={
+        "date_from": FIXED_DAY.isoformat(), "date_to": FIXED_DAY.isoformat(), "page_size": 100,
+    })
+    assert t["id"] in [i["id"] for i in res.json()["items"] if i["item_type"] == "task"]
+
+
+def test_scheduled_date_inside_period_with_completed_at_outside_is_excluded(auth_client, db_session):
+    client, csrf = auth_client
+    _, make_task, _, mark_done = _setup(client, csrf)
+    t = make_task("T", "todo", timebox_date=FIXED_DAY.isoformat())
+    mark_done("task", t["id"])
+    _set_row_timestamps(db_session, "task", t["id"], completed_at=FAR_OUTSIDE_UTC)
+
+    res = client.get("/api/workspace/report", params={
+        "date_from": FIXED_DAY.isoformat(), "date_to": FIXED_DAY.isoformat(), "page_size": 100,
+    })
+    assert t["id"] not in [i["id"] for i in res.json()["items"] if i["item_type"] == "task"]
+
+
+def test_updated_at_inside_period_with_completed_at_outside_is_excluded(auth_client, db_session):
+    client, csrf = auth_client
+    _, make_task, _, mark_done = _setup(client, csrf)
+    t = make_task("T", "todo")
+    mark_done("task", t["id"])
+    _set_row_timestamps(
+        db_session, "task", t["id"],
+        completed_at=FAR_OUTSIDE_UTC,
+        updated_at=FIXED_DAY_START_UTC + timedelta(hours=6),
+    )
+
+    res = client.get("/api/workspace/report", params={
+        "date_from": FIXED_DAY.isoformat(), "date_to": FIXED_DAY.isoformat(), "page_size": 100,
+    })
+    assert t["id"] not in [i["id"] for i in res.json()["items"] if i["item_type"] == "task"]
+
+
+def test_custom_range_multi_day_follows_completed_at_only(auth_client, db_session):
+    client, csrf = auth_client
+    _, make_task, _, mark_done = _setup(client, csrf)
+    inside = make_task("Inside", "todo")
+    outside = make_task("Outside", "todo")
+    mark_done("task", inside["id"])
+    mark_done("task", outside["id"])
+    _set_row_timestamps(db_session, "task", inside["id"], completed_at=FIXED_DAY_START_UTC + timedelta(days=1))
+    _set_row_timestamps(db_session, "task", outside["id"], completed_at=FAR_OUTSIDE_UTC)
+
+    res = client.get("/api/workspace/report", params={
+        "date_from": (FIXED_DAY - timedelta(days=2)).isoformat(),
+        "date_to": (FIXED_DAY + timedelta(days=2)).isoformat(),
+        "page_size": 100,
+    })
+    ids = [i["id"] for i in res.json()["items"] if i["item_type"] == "task"]
+    assert inside["id"] in ids
+    assert outside["id"] not in ids
+
+
+def test_completed_at_exactly_at_date_from_boundary_is_included(auth_client, db_session):
+    client, csrf = auth_client
+    _, make_task, _, mark_done = _setup(client, csrf)
+    t = make_task("T", "todo")
+    mark_done("task", t["id"])
+    _set_row_timestamps(db_session, "task", t["id"], completed_at=FIXED_DAY_START_UTC)
+
+    res = client.get("/api/workspace/report", params={
+        "date_from": FIXED_DAY.isoformat(), "date_to": FIXED_DAY.isoformat(), "page_size": 100,
+    })
+    assert t["id"] in [i["id"] for i in res.json()["items"] if i["item_type"] == "task"]
+
+
+def test_completed_at_exactly_at_date_to_boundary_is_included(auth_client, db_session):
+    client, csrf = auth_client
+    _, make_task, _, mark_done = _setup(client, csrf)
+    t = make_task("T", "todo")
+    mark_done("task", t["id"])
+    _set_row_timestamps(db_session, "task", t["id"], completed_at=FIXED_DAY_END_UTC)
+
+    res = client.get("/api/workspace/report", params={
+        "date_from": FIXED_DAY.isoformat(), "date_to": FIXED_DAY.isoformat(), "page_size": 100,
+    })
+    assert t["id"] in [i["id"] for i in res.json()["items"] if i["item_type"] == "task"]
+
+
+def test_completed_at_one_microsecond_before_range_is_excluded(auth_client, db_session):
+    client, csrf = auth_client
+    _, make_task, _, mark_done = _setup(client, csrf)
+    t = make_task("T", "todo")
+    mark_done("task", t["id"])
+    _set_row_timestamps(db_session, "task", t["id"], completed_at=FIXED_DAY_START_UTC - timedelta(microseconds=1))
+
+    res = client.get("/api/workspace/report", params={
+        "date_from": FIXED_DAY.isoformat(), "date_to": FIXED_DAY.isoformat(), "page_size": 100,
+    })
+    assert t["id"] not in [i["id"] for i in res.json()["items"] if i["item_type"] == "task"]
+
+
+def test_completed_at_one_microsecond_after_range_is_excluded(auth_client, db_session):
+    client, csrf = auth_client
+    _, make_task, _, mark_done = _setup(client, csrf)
+    t = make_task("T", "todo")
+    mark_done("task", t["id"])
+    _set_row_timestamps(db_session, "task", t["id"], completed_at=FIXED_DAY_END_UTC + timedelta(microseconds=1))
+
+    res = client.get("/api/workspace/report", params={
+        "date_from": FIXED_DAY.isoformat(), "date_to": FIXED_DAY.isoformat(), "page_size": 100,
+    })
+    assert t["id"] not in [i["id"] for i in res.json()["items"] if i["item_type"] == "task"]
+
+
+def test_module_isolation_holds_within_deterministic_period(auth_client, db_session):
+    client, csrf = auth_client
+    _, _, make_activity, mark_done = _setup(client, csrf)
+    workspace_item = make_activity("Work Done", "todo", act_module="workspace")
+    personal_item = make_activity("Personal Done", "todo", act_module="ardspace")
+    mark_done("activity", workspace_item["id"])
+    mark_done("activity", personal_item["id"])
+    _set_row_timestamps(db_session, "activity", workspace_item["id"], completed_at=FIXED_DAY_START_UTC + timedelta(hours=6))
+    _set_row_timestamps(db_session, "activity", personal_item["id"], completed_at=FIXED_DAY_START_UTC + timedelta(hours=6))
+
+    period = {"date_from": FIXED_DAY.isoformat(), "date_to": FIXED_DAY.isoformat(), "page_size": 100}
+    workspace_res = client.get("/api/workspace/report", params={**period, "module": "workspace"})
+    ardspace_res = client.get("/api/workspace/report", params={**period, "module": "ardspace"})
+
+    assert "Work Done" in [i["title"] for i in workspace_res.json()["items"]]
+    assert "Personal Done" not in [i["title"] for i in workspace_res.json()["items"]]
+    assert "Personal Done" in [i["title"] for i in ardspace_res.json()["items"]]
+    assert "Work Done" not in [i["title"] for i in ardspace_res.json()["items"]]
+
+
+def test_completed_at_across_month_boundary_is_correctly_included(auth_client, db_session):
+    # Feb 2026 has 28 days (not a leap year) — completed_at lands on the last
+    # business day of February (2026-02-28), with a range that spans into March.
+    month_boundary_start_utc = datetime(2026, 2, 27, 17, 0, 0)
+    client, csrf = auth_client
+    _, make_task, _, mark_done = _setup(client, csrf)
+    t = make_task("T", "todo")
+    mark_done("task", t["id"])
+    _set_row_timestamps(db_session, "task", t["id"], completed_at=month_boundary_start_utc + timedelta(hours=3))
+
+    res = client.get("/api/workspace/report", params={
+        "date_from": "2026-02-27", "date_to": "2026-03-02", "page_size": 100,
+    })
+    assert t["id"] in [i["id"] for i in res.json()["items"] if i["item_type"] == "task"]
+
+    excluded_res = client.get("/api/workspace/report", params={
+        "date_from": "2026-03-01", "date_to": "2026-03-02", "page_size": 100,
+    })
+    assert t["id"] not in [i["id"] for i in excluded_res.json()["items"] if i["item_type"] == "task"]
+
+
 # ── Period presets (frontend computes the range; backend just filters) ─────
 
 def test_this_week_range(auth_client):
