@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useApiData } from '../../../hooks/useApiData'
+import type { ApiDataState } from '../../../hooks/useApiData'
 import { commandDayApi, timeboxApi } from '../../../api/command'
 import type { TimeboxItem } from '../../../api/command'
-import { tasksApi } from '../../../api/workspace'
-import type { Task } from '../../../api/workspace'
+import { tasksApi, activitiesApi } from '../../../api/workspace'
+import type { Task, Activity } from '../../../api/workspace'
 import { Table } from '../../../components/Table/Table'
 import { Button } from '../../../components/Button/Button'
 import { Badge } from '../../../components/Badge/Badge'
@@ -24,6 +25,21 @@ function shiftDate(iso: string, days: number): string {
   d.setDate(d.getDate() + days)
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/** Backlog sections merge two status queries (todo + doing) into one list —
+ * this folds their independent loading/error states into a single view so
+ * each section shows one skeleton/error, not two. */
+type CombinedState =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ok' }
+
+function combineStates(a: ApiDataState<unknown>, b: ApiDataState<unknown>): CombinedState {
+  if (a.status === 'error') return { status: 'error', message: a.message }
+  if (b.status === 'error') return { status: 'error', message: b.message }
+  if (a.status === 'loading' || b.status === 'loading') return { status: 'loading' }
+  return { status: 'ok' }
 }
 
 interface TimeboxFormState {
@@ -68,12 +84,20 @@ export function TimeboxPage() {
     (sig) => commandDayApi.get(date, sig),
     [date, rev],
   )
-  const [backlogState] = useApiData(
+  const [backlogState, reloadBacklog] = useApiData(
     (sig) => tasksApi.list({ module, status: 'todo' }, sig),
     [rev, module],
   )
-  const [doingState] = useApiData(
+  const [doingState, reloadDoing] = useApiData(
     (sig) => tasksApi.list({ module, status: 'doing' }, sig),
+    [rev, module],
+  )
+  const [backlogActivitiesState, reloadBacklogActivities] = useApiData(
+    (sig) => activitiesApi.list({ module, status: 'todo' }, sig),
+    [rev, module],
+  )
+  const [doingActivitiesState, reloadDoingActivities] = useApiData(
+    (sig) => activitiesApi.list({ module, status: 'doing' }, sig),
     [rev, module],
   )
 
@@ -85,9 +109,17 @@ export function TimeboxPage() {
   const overdueItems = (dayData?.overdue ?? []).filter(item => item.module === module)
   const backlogTasks = backlogState.status === 'ok' ? backlogState.data.tasks : []
   const doingTasks = doingState.status === 'ok' ? doingState.data.tasks : []
+  const backlogActivities = backlogActivitiesState.status === 'ok' ? backlogActivitiesState.data.activities : []
+  const doingActivities = doingActivitiesState.status === 'ok' ? doingActivitiesState.data.activities : []
 
-  // Backlog = tasks with no timebox_date
-  const backlog = [...backlogTasks, ...doingTasks].filter(t => !t.timebox_date)
+  // Backlog = todo/doing items with no timebox_date (already excludes done/archived,
+  // which are never fetched here).
+  const taskBacklog = [...backlogTasks, ...doingTasks].filter(t => !t.timebox_date)
+  const activityBacklog = [...backlogActivities, ...doingActivities].filter(a => !a.timebox_date)
+  const taskBacklogState = combineStates(backlogState, doingState)
+  const activityBacklogState = combineStates(backlogActivitiesState, doingActivitiesState)
+  function reloadTaskBacklog() { reloadBacklog(); reloadDoing() }
+  function reloadActivityBacklog() { reloadBacklogActivities(); reloadDoingActivities() }
 
   function openTimeboxForm(entity_type: 'task' | 'activity', id: number, title: string) {
     setTimeboxTarget({ entity_type, id, title })
@@ -175,7 +207,7 @@ export function TimeboxPage() {
     },
   ]
 
-  const backlogColumns = [
+  const taskBacklogColumns = [
     {
       key: 'title',
       header: 'Judul',
@@ -208,6 +240,47 @@ export function TimeboxPage() {
           onClick={e => {
             e.stopPropagation()
             openTimeboxForm('task', row.id, row.title)
+          }}
+        >
+          Atur Timebox
+        </Button>
+      ),
+    },
+  ]
+
+  const activityBacklogColumns = [
+    {
+      key: 'title',
+      header: 'Judul',
+      render: (row: Activity) => <span style={{ fontWeight: 500 }}>{row.title}</span>,
+    },
+    {
+      key: 'category',
+      header: 'Kategori',
+      width: '150px',
+      render: (row: Activity) => (
+        <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>
+          {row.category_name ?? '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      width: '110px',
+      render: (row: Activity) => <TaskStatusBadge status={row.status} />,
+    },
+    {
+      key: 'actions',
+      header: '',
+      width: '100px',
+      render: (row: Activity) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={e => {
+            e.stopPropagation()
+            openTimeboxForm('activity', row.id, row.title)
           }}
         >
           Atur Timebox
@@ -302,20 +375,47 @@ export function TimeboxPage() {
       )}
 
       <div className={styles.sectionBlock}>
-        <h3 className={styles.sectionTitle}>Backlog (belum ada timebox)</h3>
-        {backlogState.status === 'loading' && (
+        <h3 className={styles.sectionTitle}>Task Belum Dijadwalkan ({taskBacklog.length})</h3>
+        {taskBacklogState.status === 'loading' && (
           <div>{Array.from({ length: 3 }).map((_, i) => <SkeletonRow key={i} cols={4} />)}</div>
         )}
-        {backlogState.status === 'ok' && (
+        {taskBacklogState.status === 'error' && (
+          <ErrorState message={taskBacklogState.message} onRetry={reloadTaskBacklog} />
+        )}
+        {taskBacklogState.status === 'ok' && (
           <Table
-            columns={backlogColumns}
-            rows={backlog}
+            columns={taskBacklogColumns}
+            rows={taskBacklog}
             rowKey={r => r.id}
             onRowClick={row => navigate(`${base}/tasks/${row.id}`)}
             emptyState={
               <EmptyState
-                title="Tidak ada backlog"
+                title="Tidak ada backlog task"
                 description="Semua task sudah memiliki timebox."
+              />
+            }
+          />
+        )}
+      </div>
+
+      <div className={styles.sectionBlock}>
+        <h3 className={styles.sectionTitle}>Activity Belum Dijadwalkan ({activityBacklog.length})</h3>
+        {activityBacklogState.status === 'loading' && (
+          <div>{Array.from({ length: 3 }).map((_, i) => <SkeletonRow key={i} cols={4} />)}</div>
+        )}
+        {activityBacklogState.status === 'error' && (
+          <ErrorState message={activityBacklogState.message} onRetry={reloadActivityBacklog} />
+        )}
+        {activityBacklogState.status === 'ok' && (
+          <Table
+            columns={activityBacklogColumns}
+            rows={activityBacklog}
+            rowKey={r => r.id}
+            onRowClick={row => navigate(`${base}/activities/${row.id}`)}
+            emptyState={
+              <EmptyState
+                title="Tidak ada backlog activity"
+                description="Semua aktivitas sudah memiliki timebox."
               />
             }
           />
