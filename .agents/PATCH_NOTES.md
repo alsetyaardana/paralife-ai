@@ -4,6 +4,36 @@
 
 ---
 
+## [2026-07-20] - Workspace Content Batch: Task Outcome, Timebox Backlog Sections, Notes Quick Fixes
+
+Branch: `claude/workspace-content-backlog-batch` (fresh clone from `origin/main` @ `1c0260879856d3c331661d390bd4d489968f19bf`). NOT DEPLOYED — production untouched, no n8n calls made.
+
+### 1. Notes quick fixes
+- **entry_type sync:** `Note.entry_type` CHECK constraint only ever supported `diary, journal, insight, technical, draft_blog, public_blog`, but `NoteForm`/`NoteList` also offered `reference` and `other`, which the DB has always rejected (an unhandled `IntegrityError` → 500, since only `HTTPException` has a global handler). Removed the two unsupported options from both components' option lists, filter dropdown, and the "Notes" tab's type set. Did not touch the CHECK constraint or add new frontend options for `diary`/`insight`/`technical` — no current UI need for them, and a prior lightweight migration (`notes_blog_migrated_at` marker, already in `migrations.py` before this batch) already collapsed all pre-existing non-blog notes to `draft_blog`, so no data migration was needed here.
+- **Dead public link removed:** `NoteDetail` linked to `/notes/{slug}`, a route that now returns 410 Gone. There is no stored external published URL on the `Note` model, so the link was removed outright (not replaced with a fake one) — publish status is still visible via the existing `status` badge and `published_at` timestamp. Publishing continues to go through n8n only, untouched by this batch.
+- Regression tests: `backend/tests/test_notes_entry_type.py` (7 cases: accepts journal/draft_blog/public_blog, rejects reference/other), `web/src/pages/ardnotes/NoteForm.test.tsx` and `NoteDetail.test.tsx` (option list assertion, dead-link-absence assertion).
+
+### 2. Task Outcome
+- Added `Task.outcome`: nullable `Text`, no default — mirrors Activity's *meaning* (final result/deliverable, distinct from `notes`) without copying Activity's `NOT NULL DEFAULT ''` shape, per the "optional nullable text" contract. Idempotent lightweight migration (`ALTER TABLE tasks ADD COLUMN outcome TEXT`, guarded by the existing "column not in existing" check). Verified against a DB built from the pre-batch model schema (git worktree at the starting SHA): migration adds the column, is safe to run twice, and a legacy row keeps its data with `outcome=NULL`.
+- Backend: `TaskIn.outcome: str | None = None`, `serialize_task()` now includes `outcome`, the unified Task/Activity projection and the Workspace Report projection both switched their Task `outcome_preview` column from `literal(None)` (a permanent NULL placeholder) to `Task.outcome`, and Global Search now matches and snippets on Task outcome the same way it already did for Activity outcome. `apply_lifecycle_transition` never touches `notes`/`outcome`, so it survives todo→done→archived unchanged (browser-verified).
+- Web: `TaskForm` gained a "Hasil / Outcome" textarea (same placement/pattern as `ActivityForm`), sent as `null` when empty rather than `""` to preserve true-nullable semantics. `TaskDetail` renders it under a "Hasil / Outcome" heading when present, mirroring `ActivityDetail`. `ReportPage`/`SearchPage` needed no changes — both already rendered `outcome_preview`/`content` generically and just stopped receiving `null` for Tasks.
+- Android: inspected `TaskDto` (Retrofit + Gson) — Gson silently ignores unknown JSON fields by default, so the new `outcome` key in `GET /api/tasks*` responses cannot break existing parsing. No DTO field or UI added; Android app unmodified.
+- Tests: `backend/tests/test_task_outcome.py` (7 cases — default null, create/persist, update set/clear, done+archived preservation, Report projection, Search, unified projection), `web/src/pages/workspace/tasks/TaskForm.test.tsx` (4 new cases), plus existing `Task` fixture literals updated across `WorkspaceItemsPage.test.tsx`.
+
+### 3. Timebox Backlog — Activity section (Option C)
+- Previous behavior: Backlog only queried Task (`status=todo`/`doing`, filtered client-side to `!timebox_date`); Activity never appeared — an implementation gap, not a documented domain decision.
+- Added a second, independent section: fetches `activitiesApi.list({module, status:'todo'})` + `status:'doing'`, filtered to `!timebox_date`, mirroring the exact Task predicate (same status set, same field) rather than redesigning either predicate. Both sections render under their own heading with a live count, and a small `combineStates()` helper folds each section's two independent `useApiData` results into one loading/error/ok view (applied to both Task and Activity sections for consistency). No duplication is possible against Scheduled — Scheduled/Overdue come from a same-day `command-day` query keyed on presence of `timebox_date`, which Backlog explicitly excludes. No new backend endpoint was introduced; both sections reuse the existing per-status list endpoints, matching the already-accepted unbounded-fetch pattern the Task backlog used before this change.
+- Tests: `web/src/pages/workspace/timebox/TimeboxPage.test.tsx` (9 cases — Task/Activity backlog membership, scheduled exclusion, done/archived exclusion, module scoping, independent empty states, independent error states, no duplication with Scheduled).
+
+### Verification
+- Backend: `pytest` 353/353 PASS (2 pre-existing `test_auth.py` failures on a from-scratch checkout are the SPA-not-yet-built `/health` 503 case — gone once `npm run build` populates `backend/app/static/web-app`, confirmed identical on `origin/main` before any of this batch's changes), `compileall` clean, `pip check` clean, `pip-audit` 0 vulnerabilities.
+- Frontend: `npm ci`, `npm run lint` (0 warnings), `npm run typecheck` clean, `vitest run` 209/209 across 25 files, `npm run build` succeeds, `npm audit --omit=dev` 0 vulnerabilities.
+- Android: `gradlew test` (JBR 21) — `BUILD SUCCESSFUL`, all variants; no source changes.
+- Browser-verified against a local disposable SQLite DB + built SPA (separate port, separate DB/uploads dir, no proxy-net, no production n8n): created/edited a Task with Catatan+Hasil via Save and Save & Close; reload preserved Outcome; done then archived transitions preserved Outcome; Global Search found the Task by an outcome-only keyword with a correct snippet; a second done (non-archived) Task's Outcome appeared in Report; Workspace vs. Ardspace isolation held for both the new Task field and the Backlog sections; Notes create form only offered journal/draft_blog/public_blog; a published Note's detail page had no `/notes/{slug}` link anywhere in the DOM. Console and network were clean throughout (no 4xx/5xx, no console errors).
+- No Docker run performed (local disposable-DB verification covered the same surface; Docker was optional per the task and time was spent on the broader gate instead).
+
+---
+
 ## [2026-07-20] - Workspace Status Filter Label + Project Edit Hydration Fixes
 
 Branch: `claude/fix-workspace-filter-and-project-hydration` (from `main` @ `d312c0c`). NOT DEPLOYED — production remains on the same commit; no deployment performed. Frontend-only; no backend files changed, no backend tests required.
