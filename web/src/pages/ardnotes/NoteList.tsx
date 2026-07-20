@@ -15,7 +15,7 @@ import { fmtDate } from '../domainUtils'
 import styles from './ardnotes.module.css'
 
 const BLOG_TYPES = new Set(['draft_blog', 'public_blog'])
-const NOTE_TYPES = new Set(['journal', 'reference', 'other'])
+const NOTE_TYPES = new Set(['journal'])
 
 type TabView = 'all' | 'notes' | 'blog'
 
@@ -24,8 +24,6 @@ const ENTRY_TYPE_OPTIONS = [
   { value: 'journal', label: 'Jurnal' },
   { value: 'draft_blog', label: 'Blog Draft' },
   { value: 'public_blog', label: 'Blog Publik' },
-  { value: 'reference', label: 'Referensi' },
-  { value: 'other', label: 'Lainnya' },
 ]
 
 const STATUS_OPTIONS = [

@@ -17,8 +17,6 @@ const ENTRY_TYPE_OPTIONS = [
   { value: 'journal', label: 'Jurnal' },
   { value: 'draft_blog', label: 'Blog Draft' },
   { value: 'public_blog', label: 'Blog Publik' },
-  { value: 'reference', label: 'Referensi' },
-  { value: 'other', label: 'Lainnya' },
 ]
 
 const STATUS_OPTIONS = [

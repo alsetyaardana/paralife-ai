@@ -164,16 +164,6 @@ export function NoteDetail() {
             Dipublikasikan: {fmtDate(note.published_at)}
           </span>
         )}
-        {note.visibility === 'public' && note.slug && (
-          <a
-            href={`/notes/${note.slug}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ fontSize: 'var(--font-size-sm)' }}
-          >
-            Lihat publik ↗
-          </a>
-        )}
       </div>
 
       {previewHtml !== null ? (
