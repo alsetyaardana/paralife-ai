@@ -91,7 +91,7 @@ export const RelationCombobox = forwardRef<HTMLInputElement, RelationComboboxPro
   }, [open])
 
   function openDropdown() {
-    if (disabled) return
+    if (disabled || open) return
     setSearchInput('')
     setOpen(true)
   }
@@ -135,7 +135,13 @@ export const RelationCombobox = forwardRef<HTMLInputElement, RelationComboboxPro
         aria-label={rest['aria-label']}
         placeholder={placeholder}
         value={open ? searchInput : displayLabel}
-        onFocus={openDropdown}
+        // Opens on mouse interaction, not on every `focus` event — a bare
+        // `focus` also fires from a wrapping modal's initial
+        // autofocus-first-element behavior, which would otherwise blow away
+        // the hydrated selected label the instant the modal opens (before
+        // the user has done anything). Keyboard users can still open it
+        // explicitly via ArrowDown/Enter, handled in onKeyDown below.
+        onMouseDown={openDropdown}
         onChange={e => setSearchInput(e.target.value)}
         onKeyDown={onKeyDown}
         disabled={disabled}
