@@ -38,6 +38,7 @@ class TaskIn(BaseModel):
     activity_type: str = "unknown_task"
     title: str = Field(min_length=1, max_length=240)
     notes: str = ""
+    outcome: str | None = None
     quadrant: str = "Q2"
     status: str = "todo"
     progress: int = Field(default=0, ge=0, le=100)

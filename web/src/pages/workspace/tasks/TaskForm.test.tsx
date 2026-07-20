@@ -20,7 +20,7 @@ const projects: Project[] = [
 
 const created: Task = {
   id: 42, project_id: 1, project_name: 'Launch Project', module: 'workspace', activity_type: 'task',
-  title: 'Review deck', notes: '', quadrant: 'Q2', status: 'todo', progress: 0, deadline: null,
+  title: 'Review deck', notes: '', outcome: null, quadrant: 'Q2', status: 'todo', progress: 0, deadline: null,
   timebox_date: null, timebox_start: null, timebox_end: null, estimate_minutes: 0, actual_minutes: 0,
   original_scheduled_date: null, deferred_at: null, rescheduled_date: null, completed_at: null,
   created_at: '', updated_at: '',
@@ -308,5 +308,90 @@ describe('TaskForm project hydration on edit', () => {
     await user.click(screen.getByRole('button', { name: 'Simpan' }))
     expect(await screen.findByText('Proyek wajib dipilih')).toBeInTheDocument()
     expect(tasksApi.create).not.toHaveBeenCalled()
+  })
+})
+
+describe('TaskForm outcome field', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(projectsApi.options).mockResolvedValue({
+      items: [{ id: 1, name: 'Launch Project' }],
+      page: 1,
+      page_size: 20,
+      total: 1,
+      total_pages: 1,
+      has_more: false,
+    })
+  })
+
+  it('renders Catatan and Hasil as separate fields', () => {
+    render(
+      <TaskForm
+        projects={projects}
+        saveAndClose
+        onSuccess={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    expect(screen.getByPlaceholderText('Catatan (opsional)')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Hasil yang dicapai (opsional)')).toBeInTheDocument()
+  })
+
+  it('sends outcome as null when left empty on create', async () => {
+    vi.mocked(tasksApi.create).mockResolvedValue(created)
+    const user = userEvent.setup()
+    render(
+      <TaskForm
+        projects={projects}
+        saveAndClose
+        onSuccess={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    await user.type(screen.getByPlaceholderText('Judul task'), 'Review pipeline')
+    await user.click(screen.getByRole('button', { name: 'Simpan' }))
+    await waitFor(() => expect(tasksApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: null }),
+    ))
+  })
+
+  it('sends the typed outcome text on create', async () => {
+    vi.mocked(tasksApi.create).mockResolvedValue({ ...created, outcome: 'Deliverable shipped' })
+    const user = userEvent.setup()
+    render(
+      <TaskForm
+        projects={projects}
+        saveAndClose
+        onSuccess={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    await user.type(screen.getByPlaceholderText('Judul task'), 'Review pipeline')
+    await user.type(screen.getByPlaceholderText('Hasil yang dicapai (opsional)'), 'Deliverable shipped')
+    await user.click(screen.getByRole('button', { name: 'Simpan' }))
+    await waitFor(() => expect(tasksApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: 'Deliverable shipped' }),
+    ))
+  })
+
+  it('preloads existing outcome text when editing and preserves it if untouched', async () => {
+    const existingTask: Task = { ...created, id: 5, outcome: 'Already done' }
+    vi.mocked(tasksApi.update).mockResolvedValue(existingTask)
+    const user = userEvent.setup()
+    render(
+      <TaskForm
+        projects={projects}
+        initial={existingTask}
+        saveAndClose
+        onSuccess={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    expect(screen.getByPlaceholderText('Hasil yang dicapai (opsional)')).toHaveValue('Already done')
+    await user.click(screen.getByRole('button', { name: 'Simpan' }))
+    await waitFor(() => expect(tasksApi.update).toHaveBeenCalledWith(
+      5,
+      expect.objectContaining({ outcome: 'Already done' }),
+    ))
   })
 })

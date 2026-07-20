@@ -20,6 +20,7 @@ def serialize_task(item: Task) -> dict:
         "activity_type": item.activity_type,
         "title": item.title,
         "notes": item.notes,
+        "outcome": item.outcome,
         "quadrant": item.quadrant,
         "status": item.status,
         "progress": item.progress,

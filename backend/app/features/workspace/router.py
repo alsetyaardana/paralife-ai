@@ -249,7 +249,7 @@ def _task_items_query(*, module: str | None, status: str | None, status_group: s
             Task.deferred_at.label("deferred_at"),
             Task.rescheduled_date.label("rescheduled_date"),
             Task.notes.label("notes_preview"),
-            literal(None).label("outcome_preview"),
+            Task.outcome.label("outcome_preview"),
             Task.created_at.label("created_at"),
             Task.updated_at.label("updated_at"),
         )
@@ -281,7 +281,7 @@ def _task_items_query(*, module: str | None, status: str | None, status_group: s
         q = q.where(Task.timebox_date <= date_to)
     if search:
         like = f"%{search}%"
-        q = q.where(or_(Task.title.ilike(like), Task.notes.ilike(like), Project.name.ilike(like)))
+        q = q.where(or_(Task.title.ilike(like), Task.notes.ilike(like), Task.outcome.ilike(like), Project.name.ilike(like)))
     return q
 
 
@@ -630,7 +630,7 @@ def _report_task_query(*, module: str | None, project_id: int | None, search: st
             Task.timebox_date.label("scheduled_date"),
             Task.completed_at.label("completed_at"),
             Task.notes.label("notes_preview"),
-            literal(None).label("outcome_preview"),
+            Task.outcome.label("outcome_preview"),
             Task.created_at.label("created_at"),
             Task.updated_at.label("updated_at"),
         )
@@ -647,7 +647,7 @@ def _report_task_query(*, module: str | None, project_id: int | None, search: st
         q = q.where(func.date(Task.completed_at) <= date_to)
     if search:
         like = f"%{search}%"
-        q = q.where(or_(Task.title.ilike(like), Task.notes.ilike(like), Project.name.ilike(like)))
+        q = q.where(or_(Task.title.ilike(like), Task.notes.ilike(like), Task.outcome.ilike(like), Project.name.ilike(like)))
     return q
 
 

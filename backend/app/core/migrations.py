@@ -24,6 +24,7 @@ def ensure_lightweight_migrations() -> None:
             "deferred_at": "DATETIME",
             "rescheduled_date": "DATE",
             "completed_at": "DATETIME",
+            "outcome": "TEXT",
         },
         "activities": {
             "deadline": "DATE",

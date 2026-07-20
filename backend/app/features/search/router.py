@@ -56,6 +56,7 @@ def search(
             or_(
                 func.lower(Task.title).like(pattern),
                 func.lower(Task.notes).like(pattern),
+                func.lower(Task.outcome).like(pattern),
             )
         )
         if not include_archived:
@@ -64,8 +65,11 @@ def search(
             q_task = q_task.where(Task.status != "done")
         for t in db.scalars(q_task.order_by(Task.updated_at.desc())).all():
             snippet = t.title
-            if q.lower() not in t.title.lower() and t.notes:
-                snippet = t.notes[:120]
+            if q.lower() not in t.title.lower():
+                if t.outcome and q.lower() in t.outcome.lower():
+                    snippet = t.outcome[:120]
+                elif t.notes:
+                    snippet = t.notes[:120]
             results.append({
                 "entity_type": "task",
                 "id": t.id,

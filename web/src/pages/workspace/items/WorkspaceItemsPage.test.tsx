@@ -85,7 +85,7 @@ function renderPage(initialEntries = ['/app/workspace/items']) {
 
 const fullTask: Task = {
   id: 1, project_id: 5, project_name: 'Launch Project', module: 'workspace', activity_type: 'task',
-  title: 'Review deck', notes: '', quadrant: 'Q1', status: 'todo', progress: 0, deadline: null,
+  title: 'Review deck', notes: '', outcome: null, quadrant: 'Q1', status: 'todo', progress: 0, deadline: null,
   timebox_date: null, timebox_start: null, timebox_end: null, estimate_minutes: 0, actual_minutes: 0,
   original_scheduled_date: null, deferred_at: null, rescheduled_date: null, completed_at: null,
   created_at: '2026-07-01T00:00:00', updated_at: '2026-07-01T00:00:00',

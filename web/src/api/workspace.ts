@@ -18,6 +18,7 @@ export interface Task {
   activity_type: string
   title: string
   notes: string
+  outcome: string | null
   quadrant: string
   status: string
   progress: number

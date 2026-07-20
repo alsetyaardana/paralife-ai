@@ -41,6 +41,7 @@ interface FormState {
   estimate_minutes: string
   actual_minutes: string
   notes: string
+  outcome: string
 }
 
 function toFormState(initial: Task | undefined, defaultProjectId: number | undefined, projects: Project[]): FormState {
@@ -56,6 +57,7 @@ function toFormState(initial: Task | undefined, defaultProjectId: number | undef
     estimate_minutes: initial?.estimate_minutes ? String(initial.estimate_minutes) : '',
     actual_minutes: initial?.actual_minutes ? String(initial.actual_minutes) : '',
     notes: initial?.notes ?? '',
+    outcome: initial?.outcome ?? '',
   }
 }
 
@@ -103,6 +105,7 @@ export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCan
         actual_minutes: form.actual_minutes ? Math.max(0, Number(form.actual_minutes)) : 0,
         progress: initial?.progress ?? 0,
         notes: form.notes,
+        outcome: form.outcome.trim() ? form.outcome : null,
       }
       const saved = isEdit ? await tasksApi.update(savedId!, payload) : await tasksApi.create(payload)
       setSavedId(saved.id)
@@ -246,16 +249,29 @@ export function TaskForm({ projects, initial, defaultProjectId, onSuccess, onCan
   )
 
   const contextFields = (
-    <div className={styles.formField}>
-      <label className={styles.formLabel}>Catatan</label>
-      <textarea
-        className={styles.textArea}
-        value={form.notes}
-        onChange={e => set('notes', e.target.value)}
-        placeholder="Catatan (opsional)"
-        rows={twoColumn ? 12 : 3}
-      />
-    </div>
+    <>
+      <div className={styles.formField}>
+        <label className={styles.formLabel}>Catatan</label>
+        <textarea
+          className={styles.textArea}
+          value={form.notes}
+          onChange={e => set('notes', e.target.value)}
+          placeholder="Catatan (opsional)"
+          rows={twoColumn ? 6 : 3}
+        />
+      </div>
+
+      <div className={styles.formField}>
+        <label className={styles.formLabel}>Hasil / Outcome</label>
+        <textarea
+          className={styles.textArea}
+          value={form.outcome}
+          onChange={e => set('outcome', e.target.value)}
+          placeholder="Hasil yang dicapai (opsional)"
+          rows={twoColumn ? 6 : 3}
+        />
+      </div>
+    </>
   )
 
   return (

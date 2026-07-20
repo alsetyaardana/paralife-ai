@@ -182,6 +182,15 @@ export function TaskDetail() {
             </div>
           )}
 
+          {task.outcome && (
+            <div style={{ marginTop: 16 }}>
+              <p style={{ margin: '0 0 6px', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
+                Hasil / Outcome
+              </p>
+              <p className={styles.detailDescription}>{task.outcome}</p>
+            </div>
+          )}
+
           <AttachmentPanel entityType="task" entityId={task.id} />
         </div>
       )}

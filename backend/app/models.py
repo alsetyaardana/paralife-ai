@@ -91,6 +91,7 @@ class Task(Base):
     activity_type: Mapped[str] = mapped_column(String(40), default="unknown_task", nullable=False)
     title: Mapped[str] = mapped_column(String(240), nullable=False)
     notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    outcome: Mapped[str | None] = mapped_column(Text)
     quadrant: Mapped[str] = mapped_column(String(2), default="Q2", nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="todo", nullable=False)
     progress: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
