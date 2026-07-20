@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from ...core.auth import AuthContext, get_auth_context, require_csrf
 from ...core.database import get_db
-from ...core.dates import business_today, utcnow
+from ...core.dates import business_day_bounds_utc, business_today, parse_business_date, utcnow
 from ...core.helpers import apply_lifecycle_transition, d, delete_entity_attachments, dt, ensure_category, validate_module
 from ...core.schemas import ActivityIn, CategoryIn, ProjectIn, ReportArchiveIn, TaskIn
 from ...core.serializers import (
@@ -617,6 +617,28 @@ def preview_activity(item_id: int, _auth: AuthContext = Depends(get_auth_context
 REPORT_SORT_COLUMNS = {"completed_at", "title"}
 
 
+def _apply_report_period_filter(q, completed_at_column, date_from: str | None, date_to: str | None):
+    # completed_at is stored as naive UTC (see utcnow()), while date_from/date_to are
+    # business-timezone (Asia/Jakarta) calendar dates — the same "today" the rest of the
+    # app uses via business_today(). Comparing completed_at's raw UTC calendar date against
+    # a business date (e.g. via SQL date()) is wrong for part of every day (the UTC-to-
+    # business-timezone offset window); convert the business day boundaries to UTC instants
+    # instead and filter the UTC timestamp against those.
+    if date_from:
+        try:
+            start_utc, _ = business_day_bounds_utc(parse_business_date(date_from))
+            q = q.where(completed_at_column >= start_utc)
+        except ValueError:
+            pass
+    if date_to:
+        try:
+            _, end_utc = business_day_bounds_utc(parse_business_date(date_to))
+            q = q.where(completed_at_column <= end_utc)
+        except ValueError:
+            pass
+    return q
+
+
 def _report_task_query(*, module: str | None, project_id: int | None, search: str | None, date_from: str | None, date_to: str | None):
     q = (
         select(
@@ -641,10 +663,7 @@ def _report_task_query(*, module: str | None, project_id: int | None, search: st
         q = q.where(Task.project_id == project_id)
     if module:
         q = q.where(Project.module == module)
-    if date_from:
-        q = q.where(func.date(Task.completed_at) >= date_from)
-    if date_to:
-        q = q.where(func.date(Task.completed_at) <= date_to)
+    q = _apply_report_period_filter(q, Task.completed_at, date_from, date_to)
     if search:
         like = f"%{search}%"
         q = q.where(or_(Task.title.ilike(like), Task.notes.ilike(like), Task.outcome.ilike(like), Project.name.ilike(like)))
@@ -672,10 +691,7 @@ def _report_activity_query(*, module: str | None, project_id: int | None, search
     ).where(Activity.status == "done", Activity.completed_at.is_not(None))
     if module:
         q = q.where(Activity.module == module)
-    if date_from:
-        q = q.where(func.date(Activity.completed_at) >= date_from)
-    if date_to:
-        q = q.where(func.date(Activity.completed_at) <= date_to)
+    q = _apply_report_period_filter(q, Activity.completed_at, date_from, date_to)
     if search:
         like = f"%{search}%"
         q = q.where(or_(Activity.title.ilike(like), Activity.notes.ilike(like), Activity.outcome.ilike(like)))
