@@ -35,8 +35,14 @@ const ITEM_TYPE_OPTIONS = [
 // "Terbuka" (status_group=open) sits alongside the exact statuses — picking
 // it clears exact `status`, picking an exact status clears `status_group`.
 // They're mutually exclusive by construction, never sent together.
+//
+// The default ('') option is labeled "Semua aktif", not "Semua status" —
+// it never includes archived items (the backend excludes archived from the
+// default predicate; see workspace/router.py `_task_items_query`/
+// `_activity_items_query`). "Diarsipkan" below remains the only way to see
+// archived items, via an exact status=archived request.
 const STATUS_SELECT_OPTIONS = [
-  { value: '', label: 'Semua status' },
+  { value: '', label: 'Semua aktif' },
   { value: 'open', label: 'Terbuka' },
   ...TASK_STATUS_OPTIONS.filter(o => o.value !== ''),
 ]

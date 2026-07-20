@@ -182,12 +182,70 @@ describe('WorkspaceItemsPage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Review deck')
-    const statusSelect = screen.getByDisplayValue('Semua status')
+    const statusSelect = screen.getByDisplayValue('Semua aktif')
     await user.selectOptions(statusSelect, 'pending')
     await waitFor(() => {
       const lastCall = lastCallArgs()
       expect(lastCall).toMatchObject({ status: 'pending' })
     })
+  })
+
+  it('labels the default status option "Semua aktif", not "Semua status"', async () => {
+    renderPage()
+    await screen.findByText('Review deck')
+    expect(screen.getByDisplayValue('Semua aktif')).toBeInTheDocument()
+    expect(screen.queryByText('Semua status')).not.toBeInTheDocument()
+  })
+
+  it('does not send status=archived on the default request', async () => {
+    renderPage()
+    await screen.findByText('Review deck')
+    const lastCall = lastCallArgs()
+    expect(lastCall?.status).toBeUndefined()
+    expect(lastCall?.status).not.toBe('archived')
+  })
+
+  it('sends status=archived only when Diarsipkan is explicitly selected', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Review deck')
+    const statusSelect = screen.getByDisplayValue('Semua aktif')
+    await user.selectOptions(statusSelect, 'archived')
+    await waitFor(() => {
+      expect(lastCallArgs()).toMatchObject({ status: 'archived' })
+    })
+    expect(screen.getByTestId('location').textContent).toContain('status=archived')
+  })
+
+  it('removes the exact status from the URL when switching back to Semua aktif', async () => {
+    const user = userEvent.setup()
+    renderPage(['/app/workspace/items?status=archived'])
+    await screen.findByText('Review deck')
+    const statusSelect = screen.getByDisplayValue('Diarsipkan')
+    await user.selectOptions(statusSelect, '')
+    await waitFor(() => {
+      const lastCall = lastCallArgs()
+      expect(lastCall?.status).toBeUndefined()
+    })
+    const url = screen.getByTestId('location').textContent ?? ''
+    expect(url).not.toContain('status=')
+    expect(screen.getByDisplayValue('Semua aktif')).toBeInTheDocument()
+  })
+
+  it('paginates correctly over the active (non-archived) dataset at default filters', async () => {
+    vi.mocked(workspaceItemsApi.list).mockImplementation(async (filters) => (
+      filters?.page === 2
+        ? mockResponse([{ ...taskItem, id: 2, title: 'Active page two' }], { page: 2, total: 30, total_pages: 2 })
+        : mockResponse([taskItem], { page: 1, total: 30, total_pages: 2 })
+    ))
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Review deck')
+    expect(lastCallArgs()?.status).toBeUndefined()
+    expect(screen.getByRole('button', { name: /Berikutnya/ })).not.toBeDisabled()
+    await user.click(screen.getByRole('button', { name: /Berikutnya/ }))
+    expect(await screen.findByText('Active page two')).toBeInTheDocument()
+    expect(lastCallArgs()).toMatchObject({ page: 2, status: undefined })
   })
 
   it('requests the selected project filter', async () => {
@@ -206,7 +264,7 @@ describe('WorkspaceItemsPage', () => {
     const user = userEvent.setup()
     renderPage(['/app/workspace/items?page=3'])
     await screen.findByText('Review deck')
-    const statusSelect = screen.getByDisplayValue('Semua status')
+    const statusSelect = screen.getByDisplayValue('Semua aktif')
     await user.selectOptions(statusSelect, 'done')
     await waitFor(() => {
       const lastCall = lastCallArgs()
@@ -246,7 +304,7 @@ describe('WorkspaceItemsPage', () => {
     await screen.findByText('Review deck')
 
     await user.selectOptions(screen.getByDisplayValue('Semua Tipe'), 'task')
-    await user.selectOptions(screen.getByDisplayValue('Semua status'), 'pending')
+    await user.selectOptions(screen.getByDisplayValue('Semua aktif'), 'pending')
     await user.type(screen.getByPlaceholderText(/Cari task/), 'deck')
     await user.keyboard('{Enter}')
     await user.type(screen.getByLabelText('Dari tanggal'), '2026-08-01')
@@ -381,7 +439,7 @@ describe('WorkspaceItemsPage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Review deck')
-    const statusSelect = screen.getByDisplayValue('Semua status')
+    const statusSelect = screen.getByDisplayValue('Semua aktif')
     await user.selectOptions(statusSelect, 'pending')
     await waitFor(() => expect(lastCallArgs()).toMatchObject({ status: 'pending' }))
     await user.selectOptions(screen.getByDisplayValue('Menunggu'), 'open')
@@ -451,7 +509,7 @@ describe('WorkspaceItemsPage', () => {
     await screen.findByText('Review deck')
     expect(screen.getByPlaceholderText('Cari task, activity, atau proyek…')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Semua Tipe')).toBeInTheDocument()
-    expect(screen.getByDisplayValue('Semua status')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Semua aktif')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Semua Proyek')).toBeInTheDocument()
     expect(screen.getByLabelText('Dari tanggal')).toBeInTheDocument()
     expect(screen.getByLabelText('Sampai tanggal')).toBeInTheDocument()
