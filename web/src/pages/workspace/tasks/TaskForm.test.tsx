@@ -135,3 +135,178 @@ describe('TaskForm save failure', () => {
     ))
   })
 })
+
+describe('TaskForm project hydration on edit', () => {
+  const existingTask: Task = {
+    ...created,
+    id: 5, project_id: 1, project_name: 'Launch Project', title: 'Ship the deck',
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(projectsApi.options).mockResolvedValue({
+      items: [{ id: 1, name: 'Launch Project' }, { id: 2, name: 'Other Project' }],
+      page: 1,
+      page_size: 20,
+      total: 2,
+      total_pages: 1,
+      has_more: false,
+    })
+  })
+
+  it('shows the existing Project as selected immediately, without opening the dropdown', () => {
+    render(
+      <TaskForm
+        projects={projects}
+        initial={existingTask}
+        saveAndClose
+        onSuccess={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    const combo = screen.getByRole('combobox', { name: 'Proyek' })
+    expect(combo).toHaveValue('Launch Project')
+    expect(combo).toHaveAttribute('aria-expanded', 'false')
+    expect(projectsApi.options).not.toHaveBeenCalled()
+  })
+
+  it('preserves project_id on save when the Project is left untouched', async () => {
+    vi.mocked(tasksApi.update).mockResolvedValue(existingTask)
+    const user = userEvent.setup()
+    render(
+      <TaskForm
+        projects={projects}
+        initial={existingTask}
+        saveAndClose
+        onSuccess={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Simpan' }))
+    await waitFor(() => expect(tasksApi.update).toHaveBeenCalledWith(
+      5,
+      expect.objectContaining({ project_id: 1 }),
+    ))
+  })
+
+  it('opening the dropdown then Cancel does not clear the selection', async () => {
+    const user = userEvent.setup()
+    const onCancel = vi.fn()
+    render(
+      <TaskForm
+        projects={projects}
+        initial={existingTask}
+        saveAndClose
+        onSuccess={vi.fn()}
+        onCancel={onCancel}
+      />,
+    )
+    const combo = screen.getByRole('combobox', { name: 'Proyek' })
+    await user.click(combo)
+    expect(combo).toHaveAttribute('aria-expanded', 'true')
+    await user.keyboard('{Escape}')
+    expect(combo).toHaveValue('Launch Project')
+    await user.click(screen.getByRole('button', { name: 'Batal' }))
+    expect(onCancel).toHaveBeenCalled()
+  })
+
+  it('sends the new project_id when the Project is changed', async () => {
+    vi.mocked(tasksApi.update).mockResolvedValue({ ...existingTask, project_id: 2, project_name: 'Other Project' })
+    const user = userEvent.setup()
+    render(
+      <TaskForm
+        projects={projects}
+        initial={existingTask}
+        saveAndClose
+        onSuccess={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    await user.click(screen.getByRole('combobox', { name: 'Proyek' }))
+    expect(await screen.findByRole('option', { name: 'Other Project' })).toBeInTheDocument()
+    await user.click(screen.getByRole('option', { name: 'Other Project' }))
+    expect(screen.getByRole('combobox', { name: 'Proyek' })).toHaveValue('Other Project')
+
+    await user.click(screen.getByRole('button', { name: 'Simpan' }))
+    await waitFor(() => expect(tasksApi.update).toHaveBeenCalledWith(
+      5,
+      expect.objectContaining({ project_id: 2 }),
+    ))
+  })
+
+  it('renders an archived-but-linked Project as the selected value, requesting archived options only in edit mode', async () => {
+    const archivedLinkedTask: Task = { ...existingTask, project_id: 3, project_name: 'Retired Project' }
+    const user = userEvent.setup()
+    render(
+      <TaskForm
+        projects={projects}
+        initial={archivedLinkedTask}
+        saveAndClose
+        onSuccess={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    const combo = screen.getByRole('combobox', { name: 'Proyek' })
+    expect(combo).toHaveValue('Retired Project')
+
+    await user.click(combo)
+    await waitFor(() => expect(projectsApi.options).toHaveBeenCalledWith(
+      expect.objectContaining({ include_archived: true }),
+      expect.anything(),
+    ))
+  })
+
+  it('requests only active options (include_archived=false) when creating a new Task', async () => {
+    const user = userEvent.setup()
+    render(
+      <TaskForm
+        projects={projects}
+        saveAndClose
+        onSuccess={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    await user.click(screen.getByRole('combobox', { name: 'Proyek' }))
+    await waitFor(() => expect(projectsApi.options).toHaveBeenCalledWith(
+      expect.objectContaining({ include_archived: false }),
+      expect.anything(),
+    ))
+  })
+
+  it('keeps Project options module-scoped to Ardspace when editing an Ardspace Task', async () => {
+    const ardTask: Task = { ...existingTask, module: 'ardspace' }
+    const user = userEvent.setup()
+    render(
+      <ModuleContext.Provider value="ardspace">
+        <TaskForm
+          projects={projects}
+          initial={ardTask}
+          saveAndClose
+          onSuccess={vi.fn()}
+          onCancel={vi.fn()}
+        />
+      </ModuleContext.Provider>,
+    )
+    await user.click(screen.getByRole('combobox', { name: 'Proyek' }))
+    await waitFor(() => expect(projectsApi.options).toHaveBeenCalledWith(
+      expect.objectContaining({ module: 'ardspace' }),
+      expect.anything(),
+    ))
+  })
+
+  it('still requires selecting a Project when creating a new Task', async () => {
+    const user = userEvent.setup()
+    render(
+      <TaskForm
+        projects={[]}
+        saveAndClose
+        onSuccess={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    await user.type(screen.getByPlaceholderText('Judul task'), 'No project yet')
+    await user.click(screen.getByRole('button', { name: 'Simpan' }))
+    expect(await screen.findByText('Proyek wajib dipilih')).toBeInTheDocument()
+    expect(tasksApi.create).not.toHaveBeenCalled()
+  })
+})
