@@ -19,7 +19,7 @@ Paralife is a single-owner vault, not a multi-tenant service. Multiple login rec
 
 - Workspace and Ardspace projects, tasks, activities, lifecycle statuses, Matrix, Timebox, Overview, unified item lists, and completed-work reports with bulk archive.
 - Areas, routines, playbooks, focus sessions, Command Day, Quick Capture, AI-assisted planning, and global search.
-- Internal Ardnotes with authenticated attachment handling and optional n8n publishing.
+- Ardnotes split into Notes (internal, no publish surface) and Blog (publication-oriented, authenticated n8n publish/unpublish) — one shared entity, distinguished by `entry_type`, with an explicit "Jadikan Artikel" conversion from Note to Blog draft.
 - Work assets, shortcuts, JSON/full backup export, and ArdFinance accounts, transactions, transfers, reimbursements, categories, summary, and CSV/XLSX import.
 - Native Android flows for authentication, Today, tasks, planner, routines, focus, capture, search, finance, and more.
 

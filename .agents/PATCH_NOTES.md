@@ -4,6 +4,67 @@
 
 ---
 
+## [2026-07-21] - Batch 3: Separate Notes and Blog Workflows
+
+Branch: `claude/separate-notes-blog-workflows` (from `origin/main` @ `6ff388e`). NOT DEPLOYED — production remains untouched.
+
+### Architecture
+
+Notes and Blog remain one backend entity (`Note`); `entry_type` is the workflow discriminator. Notes group (`diary`, `journal`, `insight`, `technical`) is internal-only ("saya ingin menyimpan dan mengingat ini"). Blog group (`draft_blog`, `public_blog`) is publication-oriented ("saya ingin orang lain membaca ini"). No new table, no data migration.
+
+### Routes and navigation
+
+- `/app/ardnotes/notes` and `/app/ardnotes/blog` — separate lists, separate "Tambah Catatan"/"Tambah Artikel" actions, separate forms.
+- `/app/ardnotes` redirects to `/app/ardnotes/notes` (index redirect).
+- `/app/ardnotes/{id}` (pre-split deep link) is resolved once via `GET /api/notes/{id}` and forwarded (`replace`) to the correct `/notes/{id}` or `/blog/{id}` based on the record's `entry_type` — no redirect loop, works on refresh.
+- Opening a record's detail route under the wrong section (e.g. a Note via a `/blog/` URL) redirects to its canonical route, so Blog-only controls (publish/unpublish) can never render on a Note regardless of how the URL was reached.
+- Chose nested tabs inside the existing `ArdnotesLayout` (consistent with `WorkspaceLayout`/`AreasRoutinesLayout`'s existing tab pattern) over two separate top-level sidebar entries — the prompt allowed either ("Sidebar boleh menampilkan dua entry terpisah"); the sidebar keeps a single "Ardnotes" entry, and the in-page Notes/Blog tabs directly satisfy "user dapat langsung memilih antara membuat Catatan atau Artikel".
+
+### Notes workflow
+
+- List (`NoteList mode="notes"`) only shows Notes-group records; type/status filters exclude Blog values entirely; no Visibility filter.
+- Form (`NoteForm mode="notes"`) never renders Slug, Status, or Visibility. New Notes always submit `entry_type=journal`; editing an existing legacy `diary`/`insight`/`technical` record preserves its entry_type unchanged (shown as a secondary "Tipe catatan: …" line) — never force-converted to `journal`.
+- No publish/unpublish button ever renders on a Note. "Jadikan Artikel" is the only cross-workflow action available, and only here.
+- Existing attachment panel (`AttachmentPanel entityType="note"`) reused unchanged.
+
+### Blog workflow
+
+- List (`NoteList mode="blog"`) only shows Blog-group records, with Status and Visibility columns/filters shown (Notes list omits Visibility entirely).
+- Form (`NoteForm mode="blog"`) shows Slug, Status Editorial, and Visibilitas, plus explicit wording that local status is not the same as external publish success. New Blog entries submit `entry_type=draft_blog`.
+- Publish/unpublish buttons render only for Blog; local `status="published"` is only set after the n8n webhook call succeeds (unchanged prior behavior — `notes/router.py` already did this correctly).
+
+### Backend guardrails (new)
+
+- `NOTE_ENTRY_TYPES` / `BLOG_ENTRY_TYPES` constants added to `backend/app/core/schemas.py` as the single source of truth for the split, reused by `notes/router.py` and `search/router.py`.
+- `ensure_blog_note()` (existing, unchanged logic) still gates all four publish-family endpoints (`publish`, `unpublish`, `publish-images`, `publish-content`) to the Blog group with HTTP 400, before any webhook configuration is read or called.
+- New `ensure_note_stays_internal()` rejects a `POST`/`PUT /api/notes` payload that would set a Notes-group record to `status=published` or `visibility=public`, with HTTP 400 — verified this cannot be bypassed by a direct raw API request (curl test against a running local instance: `POST /api/notes/1/publish` with a `journal` record → `400 {"detail":"Publish hanya tersedia untuk Blog"}`, no webhook call). Legacy records that already hold that state (e.g. an old published diary) remain editable as long as the client doesn't try to change status/visibility further.
+
+### Conversion — "Jadikan Artikel"
+
+- New `POST /api/notes/{id}/make-blog`: auth + CSRF required, rejects an already-Blog record (409), sets `entry_type="draft_blog"` on the same row (no new record, id unchanged), never touches status/visibility/published_at, never calls a webhook. Frontend requires an explicit `window.confirm()` before calling it, then navigates (`replace`) to the Blog detail route.
+
+### Search
+
+- `GET /api/search` now returns `content_kind: "notes"|"blog"` for `entity_type: "note"` results, and `route` now points at `/app/ardnotes/notes/{id}` or `/app/ardnotes/blog/{id}` (previously `route: null`). Search result badge shows "Artikel" instead of "Catatan" for Blog-group hits.
+
+### Existing-data inspection (local/disposable only)
+
+No pre-existing local Note data was found in this environment's fresh disposable database. A representative dataset was seeded locally purely to exercise and verify the classification logic (not committed, not production data): 10 records across all 6 `entry_type` values, including 4 deliberately inconsistent combinations — a `journal` marked `published`/`public`, a `draft_blog` marked `published` without being `public`, a `public_blog` never marked `published`, and a `published` Blog with an empty slug. All four were left as-is (not auto-normalized), matching the requirement not to silently rewrite ambiguous records; the new backend guardrail only prevents *new* API writes from creating the Notes-group variant of this problem going forward. **Recommendation: run the same classification query against a read-only export of the real local/production database before any real cleanup, outside this batch.**
+
+### Pre-existing, unrelated bug fixed to unblock the build gate
+
+`npm run build` (`tsc -b`) failed on a pristine `origin/main` checkout (confirmed via `git stash`, unrelated to any Batch 3 change): `TimeboxItem extends Partial<Task & Activity>` collapses `outcome` to non-null `string` where `Task.outcome` is `string | null`, breaking `TimeboxPage.test.tsx`'s existing Task fixture. Fixed with a minimal, isolated type correction (`web/src/api/command.ts`: `Omit<Task & Activity, 'outcome'>` + explicit `outcome?: string | null` override). No behavior change; commit kept separate from the Notes/Blog work.
+
+### Verification
+
+- Backend: `pytest tests -q` → **404 passed** (374 prior + 30 new in `test_notes_blog_separation.py`). `python -m compileall app tests` PASS. `pip check` PASS. `pip-audit -r requirements.txt` → 0 known vulnerabilities.
+- Frontend: `npm ci`, `npm run lint` (0 warnings), `npm run typecheck` PASS, `npx vitest run` → **219 passed** (24 files — 206 prior + 13 new across `NoteForm.test.tsx`/`NoteDetail.test.tsx`, rewritten for the mode-based components), `npm run build` PASS, `npm audit --omit=dev` → 0 vulnerabilities.
+- Android: inspected only — no shared API DTO/response shape changed in a way Android consumes (Task/Activity contracts untouched; new `content_kind`/route fields are additive on the Search response, and `make-blog` is a new endpoint Android doesn't call). No Android code touched, `gradlew test` not run (not required — no compatibility risk identified).
+- Browser (local disposable SQLite + built SPA + a local Python `http.server` mock webhook, never production n8n): sidebar/tab separation; direct nav to `/app/ardnotes/notes` and `/app/ardnotes/blog`; old `/app/ardnotes` redirect; Note creation (no Blog fields present); Note edit + attachment upload panel present; Blog draft creation (editorial fields present); publish failure against an unreachable mock webhook → sanitized `502 {"detail":"Publikasi gagal dikirim. Silakan coba lagi."}`, note state unchanged (still draft/internal); publish success against a live local mock webhook → `200`, status flips to `published`/`public`; raw `curl` `POST /api/notes/{id}/publish` against a Notes-group record → `400`, rejected before any webhook call; "Jadikan Artikel" conversion → record moved from Notes list (5→5, i.e. removed) to Blog list (5→6), same id, no auto-publish; Search result for the converted record → "Artikel" badge, routes to `/app/ardnotes/blog/{id}`; `/notes` and `/notes/{slug}` → still `410`; unknown `/api/*` route → still JSON `404`; mobile (375×812) — no horizontal overflow; console/network clean throughout. One pre-existing, unrelated cosmetic bug noted but not fixed (out of scope): `NoteDetail`'s "Dipublikasikan: …" line renders "Invalid Date" because `fmtDate` doesn't parse full ISO datetime strings (only date strings) — affects the pre-existing `published_at` display, not introduced by this batch.
+- Docker: **not available in this environment** (`docker`/`docker compose` not found) — isolated Docker validation was not performed. Equivalent functional checks (health, static SPA, `/notes` 410, unknown-API 404, security headers) were instead verified against a direct local `uvicorn` run of the exact implementation commit, which is a weaker guarantee than a real container build. Recommend running the Docker validation checklist from a Docker-capable environment before production deployment.
+
+---
+
 ## [2026-07-21] - Fix: Workspace Report Period Filter Used the Wrong Timezone
 
 Branch: `claude/fix-deterministic-report-date-tests`. NOT DEPLOYED — production untouched.
