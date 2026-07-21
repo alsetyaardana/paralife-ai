@@ -16,7 +16,7 @@ from ...core.helpers import (
     ai_settings_row, attachment_path, delete_entity_attachments,
     slugify, unique_slug, validate_webhook_url, d
 )
-from ...core.schemas import NoteCategoryIn, NoteIn
+from ...core.schemas import BLOG_ENTRY_TYPES, NOTE_ENTRY_TYPES, NoteCategoryIn, NoteIn
 from ...core.serializers import attachment_json, serialize_note, serialize_note_category
 from ...models import Attachment, Note, NoteCategory
 
@@ -67,8 +67,24 @@ def note_or_404(db: Session, item_id: int) -> Note:
 
 
 def ensure_blog_note(item: Note) -> None:
-    if item.entry_type not in {"draft_blog", "public_blog"}:
+    # Publishing is Blog-only. This runs before any webhook configuration is
+    # read, so a rejected Note never triggers an n8n call or state change.
+    if item.entry_type not in BLOG_ENTRY_TYPES:
         raise HTTPException(400, "Publish hanya tersedia untuk Blog")
+
+
+def ensure_note_stays_internal(payload: NoteIn, existing: Note | None = None) -> None:
+    """Notes-group entries are internal-only: reject a create/update that sets
+    published status or public visibility on them. On update, values the
+    record already holds are allowed through unchanged so legacy records
+    (e.g. an old published diary) stay editable without silent normalization.
+    """
+    if payload.entry_type not in NOTE_ENTRY_TYPES:
+        return
+    wants_published = payload.status == "published" and (existing is None or existing.status != "published")
+    wants_public = payload.visibility == "public" and (existing is None or existing.visibility != "public")
+    if wants_published or wants_public:
+        raise HTTPException(400, "Catatan bersifat internal dan tidak dapat dipublikasikan. Jadikan Artikel terlebih dahulu.")
 
 
 def blog_category_name(item: Note) -> str:
@@ -192,6 +208,7 @@ def create_note_category(payload: NoteCategoryIn, _auth: AuthContext = Depends(r
 
 @router.post("/api/notes")
 def create_note(payload: NoteIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    ensure_note_stays_internal(payload)
     data = payload.model_dump()
     data["slug"] = unique_slug(db, payload.slug or payload.title)
     if payload.status == "published" and payload.visibility == "public":
@@ -208,6 +225,7 @@ def update_note(item_id: int, payload: NoteIn, _auth: AuthContext = Depends(requ
     item = db.get(Note, item_id)
     if not item:
         raise HTTPException(404, "Note tidak ditemukan")
+    ensure_note_stays_internal(payload, existing=item)
     data = payload.model_dump()
     data["slug"] = unique_slug(db, payload.slug or payload.title, ignore_id=item_id)
     if payload.status == "published" and payload.visibility == "public" and not item.published_at:

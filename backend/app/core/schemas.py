@@ -10,6 +10,13 @@ from pydantic import BaseModel, Field, field_validator
 # truth; do not duplicate this list elsewhere in the backend.
 NoteEntryType = Literal["diary", "journal", "insight", "technical", "draft_blog", "public_blog"]
 
+# Workflow classification over the same entity: Notes are internal-only
+# ("saya ingin menyimpan ini"), Blog entries are publication-oriented
+# ("saya ingin orang lain membaca ini"). Publishing endpoints accept the
+# Blog group only.
+NOTE_ENTRY_TYPES: frozenset[str] = frozenset({"diary", "journal", "insight", "technical"})
+BLOG_ENTRY_TYPES: frozenset[str] = frozenset({"draft_blog", "public_blog"})
+
 
 class ReportArchiveItem(BaseModel):
     item_type: str
