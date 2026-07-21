@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useApiData } from '../../hooks/useApiData'
 import { notesApi } from '../../api/notes'
 import type { NoteDetail as NoteDetailType } from '../../api/notes'
@@ -8,9 +8,13 @@ import { Badge } from '../../components/Badge/Badge'
 import { Drawer } from '../../components/Drawer/Drawer'
 import { ErrorState } from '../../components/ErrorState/ErrorState'
 import { SkeletonRow } from '../../components/Skeleton/Skeleton'
+import { AttachmentPanel } from '../../components/AttachmentPanel/AttachmentPanel'
 import { useToast } from '../../components/Toast/Toast'
 import { fmtDate } from '../domainUtils'
 import { NoteForm } from './NoteForm'
+import {
+  type ContentMode, contentModeOf, entryTypeLabel, listPath, detailPath,
+} from './notesShared'
 import styles from './ardnotes.module.css'
 
 function statusColor(status: string): 'default' | 'success' | 'info' | 'warning' | 'danger' {
@@ -20,13 +24,11 @@ function statusColor(status: string): 'default' | 'success' | 'info' | 'warning'
   return 'default'
 }
 
-function fmtSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+interface Props {
+  mode: ContentMode
 }
 
-export function NoteDetail() {
+export function NoteDetail({ mode }: Props) {
   const { noteId } = useParams<{ noteId: string }>()
   const navigate = useNavigate()
   const { showToast } = useToast()
@@ -35,6 +37,7 @@ export function NoteDetail() {
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [publishing, setPublishing] = useState(false)
+  const [converting, setConverting] = useState(false)
 
   const [noteState, reload] = useApiData(
     (sig) => notesApi.get(Number(noteId), sig),
@@ -48,17 +51,18 @@ export function NoteDetail() {
 
   const note: NoteDetailType | null = noteState.status === 'ok' ? noteState.data : null
   const categories = bootstrapState.status === 'ok' ? bootstrapState.data.note_categories : []
-  const isBlog = note?.entry_type === 'draft_blog' || note?.entry_type === 'public_blog'
+  const isBlog = mode === 'blog'
 
   async function handleDelete() {
     if (!note) return
-    if (!window.confirm(`Hapus catatan "${note.title}"? Tindakan ini tidak dapat dibatalkan.`)) return
+    const noun = isBlog ? 'artikel' : 'catatan'
+    if (!window.confirm(`Hapus ${noun} "${note.title}"? Tindakan ini tidak dapat dibatalkan.`)) return
     try {
       await notesApi.delete(note.id)
-      showToast('Catatan dihapus', 'success')
-      navigate('/app/ardnotes')
+      showToast(isBlog ? 'Artikel dihapus' : 'Catatan dihapus', 'success')
+      navigate(listPath(mode))
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Gagal menghapus catatan', 'error')
+      showToast(err instanceof Error ? err.message : 'Gagal menghapus', 'error')
     }
   }
 
@@ -80,10 +84,10 @@ export function NoteDetail() {
     setPublishing(true)
     try {
       await notesApi.publish(note.id)
-      showToast('Catatan berhasil dipublikasikan', 'success')
+      showToast('Artikel berhasil dipublikasikan', 'success')
       setRev(r => r + 1)
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Gagal mempublikasikan catatan', 'error')
+      showToast(err instanceof Error ? err.message : 'Gagal mempublikasikan artikel', 'error')
     } finally {
       setPublishing(false)
     }
@@ -94,12 +98,26 @@ export function NoteDetail() {
     setPublishing(true)
     try {
       await notesApi.unpublish(note.id)
-      showToast('Catatan berhasil di-unpublish', 'success')
+      showToast('Artikel berhasil di-unpublish', 'success')
       setRev(r => r + 1)
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Gagal unpublish catatan', 'error')
+      showToast(err instanceof Error ? err.message : 'Gagal unpublish artikel', 'error')
     } finally {
       setPublishing(false)
+    }
+  }
+
+  async function handleMakeBlog() {
+    if (!note || converting) return
+    if (!window.confirm(`Jadikan "${note.title}" sebagai Artikel? Catatan akan pindah ke Blog sebagai draft dan tidak akan dipublikasikan otomatis.`)) return
+    setConverting(true)
+    try {
+      const converted = await notesApi.makeBlog(note.id)
+      showToast('Catatan berhasil dijadikan draft Artikel', 'success')
+      navigate(detailPath('blog', converted.id), { replace: true })
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Gagal menjadikan Artikel', 'error')
+      setConverting(false)
     }
   }
 
@@ -113,9 +131,17 @@ export function NoteDetail() {
 
   if (!note) return null
 
+  // URL section must match the record's workflow — a journal opened via a
+  // /blog/ URL (or vice versa) is forwarded to its canonical route so Blog
+  // controls can never render on a Note.
+  const canonicalMode = contentModeOf(note.entry_type)
+  if (canonicalMode !== mode) {
+    return <Navigate to={detailPath(canonicalMode, note.id)} replace />
+  }
+
   return (
     <div className={styles.detailWrap}>
-      <a href="/app/ardnotes" onClick={e => { e.preventDefault(); navigate('/app/ardnotes') }} className={styles.backLink}>
+      <a href={listPath(mode)} onClick={e => { e.preventDefault(); navigate(listPath(mode)) }} className={styles.backLink}>
         ← Kembali ke daftar
       </a>
 
@@ -126,6 +152,11 @@ export function NoteDetail() {
         </div>
         <div className={styles.actionBar}>
           <Button variant="secondary" size="sm" onClick={() => setEditOpen(true)}>Edit</Button>
+          {!isBlog && (
+            <Button variant="secondary" size="sm" onClick={handleMakeBlog} disabled={converting}>
+              {converting ? 'Memproses…' : 'Jadikan Artikel'}
+            </Button>
+          )}
           {isBlog && note.status !== 'published' && (
             <Button variant="primary" size="sm" onClick={handlePublish} disabled={publishing}>
               {publishing ? 'Memproses…' : 'Publikasikan'}
@@ -149,17 +180,23 @@ export function NoteDetail() {
       </div>
 
       <div className={styles.detailMeta}>
-        <Badge color={statusColor(note.status)}>{note.status}</Badge>
-        <Badge color={note.visibility === 'public' ? 'success' : 'default'}>{note.visibility}</Badge>
+        {isBlog ? (
+          <>
+            <Badge color={statusColor(note.status)}>{note.status}</Badge>
+            <Badge color={note.visibility === 'public' ? 'success' : 'default'}>{note.visibility}</Badge>
+          </>
+        ) : (
+          note.status !== 'draft' && <Badge color={statusColor(note.status)}>{note.status}</Badge>
+        )}
         <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>
-          {note.entry_type}
+          {entryTypeLabel(note.entry_type)}
         </span>
         {note.keywords && (
           <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>
             {note.keywords}
           </span>
         )}
-        {note.published_at && (
+        {isBlog && note.published_at && (
           <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>
             Dipublikasikan: {fmtDate(note.published_at)}
           </span>
@@ -187,35 +224,16 @@ export function NoteDetail() {
         </div>
       )}
 
-      {note.attachments.length > 0 && (
-        <div>
-          <p className={styles.sectionTitle}>Lampiran ({note.attachments.length})</p>
-          <div className={styles.attachmentList}>
-            {note.attachments.map(a => (
-              <div key={a.id} className={styles.attachmentItem}>
-                <span className={styles.attachmentName}>{a.original_name}</span>
-                <span className={styles.attachmentSize}>{fmtSize(a.file_size)}</span>
-                {a.previewable && (
-                  <a href={a.preview_url} target="_blank" rel="noopener noreferrer">
-                    <Button variant="ghost" size="sm">Preview</Button>
-                  </a>
-                )}
-                <a href={a.download_url} download>
-                  <Button variant="ghost" size="sm">Unduh</Button>
-                </a>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <AttachmentPanel entityType="note" entityId={note.id} />
 
-      <Drawer open={editOpen} title="Edit Catatan" onClose={() => setEditOpen(false)} width="720px">
+      <Drawer open={editOpen} title={isBlog ? 'Edit Artikel' : 'Edit Catatan'} onClose={() => setEditOpen(false)} width="720px">
         <NoteForm
+          mode={mode}
           categories={categories}
           initial={note}
           onSuccess={() => {
             setEditOpen(false)
-            showToast('Catatan berhasil diperbarui', 'success')
+            showToast(isBlog ? 'Artikel berhasil diperbarui' : 'Catatan berhasil diperbarui', 'success')
             setRev(r => r + 1)
           }}
           onCancel={() => setEditOpen(false)}

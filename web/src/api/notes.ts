@@ -86,6 +86,11 @@ export const notesApi = {
   unpublish(id: number) {
     return apiPost<{ ok: boolean }>(`/api/notes/${id}/unpublish`, {})
   },
+  // Konversi eksplisit Catatan -> Artikel (entry_type=draft_blog) pada
+  // record yang sama. Tidak pernah memanggil webhook/publikasi.
+  makeBlog(id: number) {
+    return apiPost<Note>(`/api/notes/${id}/make-blog`, {})
+  },
   preview(id: number, signal?: AbortSignal) {
     return apiGet<{ id: number; title: string; content_html: string }>(`/api/notes/${id}/preview`, signal)
   },

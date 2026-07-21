@@ -4,11 +4,17 @@ import { notesApi } from '../../api/notes'
 import type { Note } from '../../api/notes'
 import { NoteForm } from './NoteForm'
 import { useToast } from '../../components/Toast/Toast'
+import { type ContentMode, MODE_COPY, listPath, detailPath } from './notesShared'
 import styles from './ardnotes.module.css'
 
-export function NoteNew() {
+interface Props {
+  mode: ContentMode
+}
+
+export function NoteNew({ mode }: Props) {
   const navigate = useNavigate()
   const { showToast } = useToast()
+  const copy = MODE_COPY[mode]
 
   const [bootstrapState] = useApiData(
     (sig) => notesApi.listCategories(sig),
@@ -17,22 +23,23 @@ export function NoteNew() {
   const categories = bootstrapState.status === 'ok' ? bootstrapState.data.note_categories : []
 
   function onSuccess(note: Note) {
-    showToast('Catatan berhasil disimpan', 'success')
-    navigate(`/app/ardnotes/${note.id}`)
+    showToast(mode === 'blog' ? 'Artikel berhasil disimpan' : 'Catatan berhasil disimpan', 'success')
+    navigate(detailPath(mode, note.id))
   }
 
   return (
     <div className={styles.detailWrap}>
-      <a href="/app/ardnotes" onClick={e => { e.preventDefault(); navigate('/app/ardnotes') }} className={styles.backLink}>
+      <a href={listPath(mode)} onClick={e => { e.preventDefault(); navigate(listPath(mode)) }} className={styles.backLink}>
         ← Kembali ke daftar
       </a>
       <div className={styles.pageHeader}>
-        <h2 className={styles.pageTitle}>Tulis Catatan Baru</h2>
+        <h2 className={styles.pageTitle}>{copy.newTitle}</h2>
       </div>
       <NoteForm
+        mode={mode}
         categories={categories}
         onSuccess={onSuccess}
-        onCancel={() => navigate('/app/ardnotes')}
+        onCancel={() => navigate(listPath(mode))}
       />
     </div>
   )
