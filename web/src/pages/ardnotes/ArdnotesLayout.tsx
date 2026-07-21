@@ -13,19 +13,18 @@ export function ArdnotesLayout() {
 
   return (
     <div className={styles.layout}>
-      <nav className={styles.tabs}>
+      <nav className={styles.tabs} aria-label="Ardnotes navigation">
         <NavLink
-          to="/app/ardnotes"
-          end
+          to="/app/ardnotes/notes"
           className={({ isActive }) => [styles.tab, isActive ? styles.active : ''].join(' ')}
         >
-          Semua Catatan
+          Notes
         </NavLink>
         <NavLink
-          to="/app/ardnotes/new"
+          to="/app/ardnotes/blog"
           className={({ isActive }) => [styles.tab, isActive ? styles.active : ''].join(' ')}
         >
-          Tulis Baru
+          Blog
         </NavLink>
       </nav>
       <Outlet />

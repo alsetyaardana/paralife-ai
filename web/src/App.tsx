@@ -42,6 +42,7 @@ import { ArdnotesLayout } from './pages/ardnotes/ArdnotesLayout'
 import { NoteList } from './pages/ardnotes/NoteList'
 import { NoteDetail } from './pages/ardnotes/NoteDetail'
 import { NoteNew } from './pages/ardnotes/NoteNew'
+import { LegacyNoteRedirect } from './pages/ardnotes/LegacyNoteRedirect'
 import { WorkknowledgePage } from './pages/worknowledge/WorkknowledgePage'
 import { WorkAssetDetail } from './pages/worknowledge/WorkAssetDetail'
 import { ToolsPage } from './pages/tools/ToolsPage'
@@ -140,11 +141,20 @@ export function App() {
                     <Route path="reports" element={<ReportsPlaceholder />} />
                   </Route>
 
-                  {/* Ardnotes */}
+                  {/* Ardnotes — one Note entity, two workflows split by
+                      entry_type: Notes (internal) and Blog (publication). */}
                   <Route path="ardnotes" element={<ArdnotesLayout />}>
-                    <Route index element={<NoteList />} />
-                    <Route path="new" element={<NoteNew />} />
-                    <Route path=":noteId" element={<NoteDetail />} />
+                    <Route index element={<Navigate to="notes" replace />} />
+                    <Route path="notes" element={<NoteList mode="notes" />} />
+                    <Route path="notes/new" element={<NoteNew mode="notes" />} />
+                    <Route path="notes/:noteId" element={<NoteDetail mode="notes" />} />
+                    <Route path="blog" element={<NoteList mode="blog" />} />
+                    <Route path="blog/new" element={<NoteNew mode="blog" />} />
+                    <Route path="blog/:noteId" element={<NoteDetail mode="blog" />} />
+                    {/* Legacy deep links (pre-split). Static segments above
+                        outrank :noteId, so /notes, /blog, /new never land here. */}
+                    <Route path="new" element={<Navigate to="../notes/new" replace />} />
+                    <Route path=":noteId" element={<LegacyNoteRedirect />} />
                   </Route>
 
                   {/* Areas & Routines — nested under AreasRoutinesLayout */}
