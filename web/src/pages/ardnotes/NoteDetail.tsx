@@ -196,9 +196,15 @@ export function NoteDetail({ mode }: Props) {
             {note.keywords}
           </span>
         )}
-        {isBlog && note.published_at && (
+        {isBlog && (
           <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>
-            Dipublikasikan: {fmtDate(note.published_at)}
+            {note.published_at
+              // published_at is a full ISO datetime (e.g. from the backend's
+              // dt() serializer); fmtDate expects a plain date, matching the
+              // slice(0, 10) convention already used for completed_at
+              // elsewhere (WorkspaceItemsPage, ReportPage, SearchPage).
+              ? `Dipublikasikan: ${fmtDate(note.published_at.slice(0, 10))}`
+              : 'Belum dipublikasikan'}
           </span>
         )}
       </div>

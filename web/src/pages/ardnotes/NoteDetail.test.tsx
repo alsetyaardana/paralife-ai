@@ -73,6 +73,42 @@ describe('NoteDetail dead public link removal', () => {
   })
 })
 
+describe('NoteDetail published_at formatting', () => {
+  it('formats a valid full ISO datetime without "Invalid Date"', async () => {
+    vi.mocked(notesApi.get).mockResolvedValue(publishedBlog) // published_at: '2026-07-11T00:00:00'
+    renderDetail('/app/ardnotes/blog/1')
+
+    const line = await screen.findByText(/Dipublikasikan:/)
+    expect(line.textContent).toContain('11 Jul 2026')
+    expect(line.textContent).not.toContain('Invalid Date')
+  })
+
+  it('shows a clear fallback instead of a blank/broken line when published_at is null', async () => {
+    vi.mocked(notesApi.get).mockResolvedValue({ ...publishedBlog, entry_type: 'draft_blog', published_at: null })
+    renderDetail('/app/ardnotes/blog/1')
+
+    expect(await screen.findByText('Belum dipublikasikan')).toBeInTheDocument()
+    expect(screen.queryByText(/Invalid Date/)).not.toBeInTheDocument()
+  })
+
+  it('never renders "Invalid Date" for a malformed published_at value', async () => {
+    vi.mocked(notesApi.get).mockResolvedValue({ ...publishedBlog, published_at: 'not-a-real-timestamp' })
+    renderDetail('/app/ardnotes/blog/1')
+
+    await screen.findByText('Launch post')
+    expect(screen.queryByText(/Invalid Date/)).not.toBeInTheDocument()
+  })
+
+  it('does not mutate published_at or publishing state while rendering', async () => {
+    vi.mocked(notesApi.get).mockResolvedValue(publishedBlog)
+    renderDetail('/app/ardnotes/blog/1')
+
+    await screen.findByText(/Dipublikasikan:/)
+    expect(notesApi.publish).not.toHaveBeenCalled()
+    expect(notesApi.unpublish).not.toHaveBeenCalled()
+  })
+})
+
 describe('NoteDetail workflow separation', () => {
   it('never renders publish controls on a Note, but offers Jadikan Artikel', async () => {
     vi.mocked(notesApi.get).mockResolvedValue(journalNote)

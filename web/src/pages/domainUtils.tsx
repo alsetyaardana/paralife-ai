@@ -107,10 +107,16 @@ export const QUADRANT_OPTIONS = [
 export function fmtDate(d: string | null | undefined): string {
   if (!d) return '—'
   try {
-    return new Date(d + 'T00:00:00').toLocaleDateString('id-ID', {
+    const parsed = new Date(d + 'T00:00:00')
+    // toLocaleDateString() never throws on an unparseable date — it silently
+    // returns the literal string "Invalid Date" instead. Callers passing a
+    // full ISO datetime (e.g. published_at) rather than a plain YYYY-MM-DD
+    // date would otherwise render that string verbatim to the user.
+    if (Number.isNaN(parsed.getTime())) return '—'
+    return parsed.toLocaleDateString('id-ID', {
       day: 'numeric', month: 'short', year: 'numeric',
     })
-  } catch { return d }
+  } catch { return '—' }
 }
 
 export function fmtMinutes(m: number): string {

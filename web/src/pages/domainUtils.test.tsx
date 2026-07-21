@@ -1,6 +1,29 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { DeferredInfo, TASK_STATUS_LABELS, TASK_STATUS_OPTIONS, TASK_STATUS_HELPER } from './domainUtils'
+import { DeferredInfo, TASK_STATUS_LABELS, TASK_STATUS_OPTIONS, TASK_STATUS_HELPER, fmtDate } from './domainUtils'
+
+describe('fmtDate', () => {
+  it('formats a plain YYYY-MM-DD date', () => {
+    expect(fmtDate('2026-07-11')).toBe('11 Jul 2026')
+  })
+
+  it('formats a full ISO datetime by taking its date portion', () => {
+    // Callers are expected to slice(0, 10) full datetimes (e.g. published_at)
+    // before calling fmtDate — this documents that contract at the unit level.
+    expect(fmtDate('2026-07-11T00:00:00'.slice(0, 10))).toBe('11 Jul 2026')
+  })
+
+  it('returns the placeholder for null/undefined instead of throwing', () => {
+    expect(fmtDate(null)).toBe('—')
+    expect(fmtDate(undefined)).toBe('—')
+  })
+
+  it('never renders the literal "Invalid Date" for a malformed value', () => {
+    expect(fmtDate('not-a-date')).not.toBe('Invalid Date')
+    expect(fmtDate('not-a-date')).toBe('—')
+    expect(fmtDate('2026-07-11T00:00:00T00:00:00')).not.toContain('Invalid Date')
+  })
+})
 
 describe('DeferredInfo', () => {
   it('renders nothing when there is no original scheduled date', () => {
