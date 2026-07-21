@@ -2,9 +2,12 @@ import { apiGet, apiPatch } from './client'
 import type { Task, Activity } from './workspace'
 import type { Routine, RoutineLog } from './ardspace'
 
-export interface TimeboxItem extends Partial<Task & Activity> {
+export interface TimeboxItem extends Partial<Omit<Task & Activity, 'outcome'>> {
   entity_type: 'task' | 'activity'
   project_name?: string
+  // Task.outcome is `string | null`, Activity.outcome is `string` — omitted
+  // from the base above and re-declared here so both shapes are assignable.
+  outcome?: string | null
 }
 
 export interface CommandDayResponse {

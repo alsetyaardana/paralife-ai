@@ -30,7 +30,7 @@ const emptyDay = {
 
 const baseTask: Task = {
   id: 1, project_id: 1, project_name: 'Proj', module: 'workspace', activity_type: 'task',
-  title: 'Unscheduled task', notes: '', outcome: null, quadrant: 'Q2', status: 'todo', progress: 0,
+  title: 'Unscheduled task', notes: '', outcome: '', quadrant: 'Q2', status: 'todo', progress: 0,
   deadline: null, timebox_date: null, timebox_start: null, timebox_end: null, estimate_minutes: 0,
   actual_minutes: 0, original_scheduled_date: null, deferred_at: null, rescheduled_date: null,
   completed_at: null, created_at: '', updated_at: '',
