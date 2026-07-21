@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from ...core.auth import AuthContext, get_auth_context
 from ...core.database import get_db
 from ...core.helpers import dt
+from ...core.schemas import BLOG_ENTRY_TYPES
 from ...models import Activity, Area, Note, Playbook, Project, Routine, Task, WorkAsset
 
 router = APIRouter(tags=["search"])
@@ -171,6 +172,9 @@ def search(
         if not include_archived:
             q_note = q_note.where(Note.status != "archived")
         for n in db.scalars(q_note.order_by(Note.updated_at.desc())).all():
+            # entry_type decides the workflow: Blog entries open the Blog
+            # detail route, everything else opens the internal Notes route.
+            section = "blog" if n.entry_type in BLOG_ENTRY_TYPES else "notes"
             results.append({
                 "entity_type": "note",
                 "id": n.id,
@@ -179,7 +183,8 @@ def search(
                 "content": (n.content or "")[:200],
                 "module": "ardnotes",
                 "status": n.status,
-                "route": None,
+                "content_kind": section,
+                "route": f"/app/ardnotes/{section}/{n.id}",
                 "updated_at": n.updated_at,
             })
 

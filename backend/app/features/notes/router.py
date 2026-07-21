@@ -250,6 +250,24 @@ def preview_note(item_id: int, _auth: AuthContext = Depends(get_auth_context), d
     }
 
 
+@router.post("/api/notes/{item_id}/make-blog")
+def make_blog(item_id: int, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    """Konversi eksplisit Catatan → Artikel (draft_blog).
+
+    Mengubah entry_type pada record yang sama — tidak menduplikasi, tidak
+    menyentuh status/visibility/published_at, tidak memanggil webhook, dan
+    tidak pernah mempublikasikan otomatis. Attachment tetap terhubung karena
+    relasinya memakai note id yang tidak berubah.
+    """
+    item = note_or_404(db, item_id)
+    if item.entry_type in BLOG_ENTRY_TYPES:
+        raise HTTPException(409, "Catatan ini sudah menjadi Artikel")
+    item.entry_type = "draft_blog"
+    db.commit()
+    db.refresh(item)
+    return serialize_note(item)
+
+
 @router.post("/api/notes/{item_id}/publish")
 async def publish_note(
     item_id: int,

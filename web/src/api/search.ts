@@ -11,6 +11,8 @@ export interface SearchResult {
   project_id?: number
   content?: string
   completed_at?: string | null
+  /** Note results only: 'notes' (internal Catatan) or 'blog' (Artikel). */
+  content_kind?: 'notes' | 'blog'
 }
 
 export interface SearchResponse {

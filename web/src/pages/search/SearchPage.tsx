@@ -229,7 +229,11 @@ export function SearchPage() {
                         )}
                       </div>
                       <div className={styles.resultMeta}>
-                        <Badge color="default">{ENTITY_LABELS[r.entity_type] ?? r.entity_type}</Badge>
+                        <Badge color="default">
+                          {r.entity_type === 'note' && r.content_kind === 'blog'
+                            ? 'Artikel'
+                            : (ENTITY_LABELS[r.entity_type] ?? r.entity_type)}
+                        </Badge>
                         {r.module && r.module !== 'ardnotes' && (
                           <Badge color="default">{MODULE_LABELS[r.module] ?? r.module}</Badge>
                         )}
