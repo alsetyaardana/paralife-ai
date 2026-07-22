@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
 interface ShellTitleValue {
   title: string
@@ -16,10 +16,10 @@ export function ShellTitleProvider({ children }: { children: React.ReactNode }) 
   const [title, setTitle] = useState('Paralife')
   const [subtitle, setSubtitle] = useState<string | undefined>(undefined)
 
-  const setShellTitle = (t: string, s?: string) => {
+  const setShellTitle = useCallback((t: string, s?: string) => {
     setTitle(t)
     setSubtitle(s)
-  }
+  }, [])
 
   return (
     <ShellTitleContext.Provider value={{ title, subtitle, setShellTitle }}>
@@ -32,15 +32,19 @@ export function useShellTitle() {
   return useContext(ShellTitleContext)
 }
 
-export function PageTitle({ title, subtitle }: { title: string; subtitle?: string }) {
+export function usePageTitle(title: string, subtitle?: string, documentTitle?: string) {
   const { setShellTitle } = useShellTitle()
   useEffect(() => {
     setShellTitle(title, subtitle)
-    document.title = `${title} — Paralife`
+    document.title = `${documentTitle ?? title} — Paralife`
     return () => {
       setShellTitle('Paralife')
       document.title = 'Paralife'
     }
-  }, [title, subtitle, setShellTitle])
+  }, [title, subtitle, documentTitle, setShellTitle])
+}
+
+export function PageTitle({ title, subtitle, documentTitle }: { title: string; subtitle?: string; documentTitle?: string }) {
+  usePageTitle(title, subtitle, documentTitle)
   return null
 }

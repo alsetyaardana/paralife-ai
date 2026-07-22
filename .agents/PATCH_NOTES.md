@@ -4,6 +4,28 @@
 
 ---
 
+## [2026-07-22] - Ardspace Project Module + Route-aware Browser Titles
+
+Branch: `codex/fix-ardspace-project-and-page-titles` (from `origin/main` @ `e8a8d3a`). NOT DEPLOYED; no production, Android, n8n, or production database access.
+
+### Fix 1 - Project module isolation
+- Root cause: the shared React `ProjectForm` always submitted `module: "workspace"`, even when opened from an Ardspace route. It now derives create context from `ModuleContext`, while edit uses the persisted Project module.
+- Ardspace payload changed from `{ module: "workspace", ... }` to `{ module: "ardspace", ... }`; Workspace remains `{ module: "workspace", ... }`.
+- Ardspace no longer renders the Workspace-only category field. Create stays on the originating module route, and module-filtered Project lists/options remain isolated.
+- Backend Project update now rejects module changes with HTTP 400 and excludes `module` from persisted edit fields. Invalid Project-create modules continue to return HTTP 400.
+
+### Fix 2 - route-aware browser titles
+- Extended the existing shell-title mechanism with reusable `usePageTitle(title, subtitle?, documentTitle?)`; `PageTitle` delegates to it and cleanup restores `Paralife`.
+- Covered Notes, Blog, Note/Blog create and detail titles, Workbook, Settings, and Tools. Loading/error detail states use stable workflow fallbacks, never record-derived undefined/blank/invalid values.
+- Browser verification confirmed direct navigation, refresh, Back, Forward, and cross-route cleanup.
+
+### Verification
+- Frontend: `npm ci`, ESLint, TypeScript, Vitest `245/245` across 26 files, production build, and `npm audit --omit=dev` (0 vulnerabilities) PASS.
+- Backend: Pytest `406/406`, compileall, `pip check`, and `pip-audit -r requirements.txt` (no known vulnerabilities) PASS against disposable local paths.
+- Browser: created one Workspace Project and one Ardspace Project in a disposable SQLite database; each remained on its originating route, persisted the correct module, and appeared only in its module list. Notes/Blog/Workbook/Settings/Tools titles, refresh, Back/Forward, and clean console were verified. No failed UI mutation/network response was observed.
+
+---
+
 ## [2026-07-22] - Batch 3 Final Closure: Publication Contract, Conversion Redirect Fix, Runtime Gates
 
 Branch: `claude/separate-notes-blog-workflows`, starting SHA `76073ae`. NOT DEPLOYED — production untouched. This is the closure pass before merge; it does not migrate or reclassify any production data.

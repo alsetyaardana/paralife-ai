@@ -6,6 +6,7 @@ import { Input } from '../../../components/Input/Input'
 import { Select } from '../../../components/Select/Select'
 import { Button } from '../../../components/Button/Button'
 import { PROJECT_STATUS_OPTIONS } from '../../domainUtils'
+import { useModule } from '../ModuleContext'
 import styles from '../workspace.module.css'
 
 interface Props {
@@ -24,6 +25,8 @@ interface FormState {
 
 export function ProjectForm({ initial, onSuccess, onCancel }: Props) {
   const isEdit = !!initial
+  const routeModule = useModule()
+  const module = initial?.module ?? routeModule
 
   const [form, setForm] = useState<FormState>({
     name: initial?.name ?? '',
@@ -35,7 +38,7 @@ export function ProjectForm({ initial, onSuccess, onCancel }: Props) {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
-  const [catsState] = useApiData((sig) => categoriesApi.list('workspace', sig), [])
+  const [catsState] = useApiData((sig) => categoriesApi.list(module, sig), [module])
   const categories = catsState.status === 'ok' ? catsState.data.categories : []
 
   function set<K extends keyof FormState>(k: K, v: FormState[K]) {
@@ -49,7 +52,7 @@ export function ProjectForm({ initial, onSuccess, onCancel }: Props) {
     setError('')
     try {
       const payload = {
-        module: 'workspace' as const,
+        module,
         name: form.name.trim(),
         description: form.description,
         deadline: form.deadline || null,
@@ -87,14 +90,16 @@ export function ProjectForm({ initial, onSuccess, onCancel }: Props) {
         />
       </div>
 
-      <div className={styles.formField}>
-        <label className={styles.formLabel}>Kategori</label>
-        <Select
-          options={catOptions}
-          value={form.category_id}
-          onChange={e => set('category_id', e.target.value)}
-        />
-      </div>
+      {module === 'workspace' && (
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>Kategori</label>
+          <Select
+            options={catOptions}
+            value={form.category_id}
+            onChange={e => set('category_id', e.target.value)}
+          />
+        </div>
+      )}
 
       <div className={styles.formField}>
         <label className={styles.formLabel}>Status</label>

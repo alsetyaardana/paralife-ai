@@ -46,6 +46,26 @@ def test_update_project(auth_client):
     assert res.status_code == 200
     assert res.json()["name"] == "Proj2"
 
+def test_project_modules_are_isolated_and_edit_cannot_move_module(auth_client):
+    client, csrf = auth_client
+    cat = client.post("/api/categories", json={"module": "workspace", "name": "Work", "color": "#000"}, headers={"X-CSRF-Token": csrf}).json()
+    workspace = client.post("/api/projects", json={"module": "workspace", "name": "Work project", "category_id": cat["id"]}, headers={"X-CSRF-Token": csrf})
+    ardspace = client.post("/api/projects", json={"module": "ardspace", "name": "Personal project"}, headers={"X-CSRF-Token": csrf})
+    assert workspace.status_code == ardspace.status_code == 200
+    assert workspace.json()["module"] == "workspace"
+    assert ardspace.json()["module"] == "ardspace"
+    assert [p["name"] for p in client.get("/api/projects", params={"module": "workspace"}).json()["projects"]] == ["Work project"]
+    assert [p["name"] for p in client.get("/api/projects", params={"module": "ardspace"}).json()["projects"]] == ["Personal project"]
+
+    moved = client.put(f"/api/projects/{ardspace.json()['id']}", json={"module": "workspace", "name": "Moved", "category_id": cat["id"]}, headers={"X-CSRF-Token": csrf})
+    assert moved.status_code == 400
+    assert client.get(f"/api/projects/{ardspace.json()['id']}").json()["module"] == "ardspace"
+
+def test_project_create_rejects_invalid_module(auth_client):
+    client, csrf = auth_client
+    response = client.post("/api/projects", json={"module": "invalid", "name": "Bad"}, headers={"X-CSRF-Token": csrf})
+    assert response.status_code == 400
+
 def test_delete_task(auth_client):
     client, csrf = auth_client
     cat_res = client.post("/api/categories", json={"module": "workspace", "name": "Cat1", "color": "#000"}, headers={"X-CSRF-Token": csrf})

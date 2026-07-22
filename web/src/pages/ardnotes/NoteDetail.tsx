@@ -16,6 +16,7 @@ import {
   type ContentMode, contentModeOf, entryTypeLabel, listPath, detailPath,
 } from './notesShared'
 import styles from './ardnotes.module.css'
+import { usePageTitle } from '../../shell/ShellTitleContext'
 
 function statusColor(status: string): 'default' | 'success' | 'info' | 'warning' | 'danger' {
   if (status === 'published') return 'success'
@@ -59,6 +60,8 @@ export function NoteDetail({ mode }: Props) {
   const note: NoteDetailType | null = noteState.status === 'ok' ? noteState.data : null
   const categories = bootstrapState.status === 'ok' ? bootstrapState.data.note_categories : []
   const isBlog = mode === 'blog'
+  const documentTitle = note?.title?.trim() || (isBlog ? 'Blog' : 'Notes')
+  usePageTitle('Ardnotes', undefined, `${documentTitle} — Ardnotes`)
 
   async function handleDelete() {
     if (!note) return

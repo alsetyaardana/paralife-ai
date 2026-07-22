@@ -6,6 +6,7 @@ import { NoteForm } from './NoteForm'
 import { useToast } from '../../components/Toast/Toast'
 import { type ContentMode, MODE_COPY, listPath, detailPath } from './notesShared'
 import styles from './ardnotes.module.css'
+import { usePageTitle } from '../../shell/ShellTitleContext'
 
 interface Props {
   mode: ContentMode
@@ -15,6 +16,7 @@ export function NoteNew({ mode }: Props) {
   const navigate = useNavigate()
   const { showToast } = useToast()
   const copy = MODE_COPY[mode]
+  usePageTitle('Ardnotes', undefined, `${copy.newTitle} — Ardnotes`)
 
   const [bootstrapState] = useApiData(
     (sig) => notesApi.listCategories(sig),

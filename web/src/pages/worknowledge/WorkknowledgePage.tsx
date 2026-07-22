@@ -15,6 +15,7 @@ import { SkeletonRow } from '../../components/Skeleton/Skeleton'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
 import { useToast } from '../../components/Toast/Toast'
 import styles from './worknowledge.module.css'
+import { usePageTitle } from '../../shell/ShellTitleContext'
 
 const ASSET_TYPE_OPTIONS = [
   { value: '', label: 'Semua tipe' },
@@ -56,6 +57,7 @@ interface UploadFormState {
 }
 
 export function WorkknowledgePage() {
+  usePageTitle('Workbook')
   const navigate = useNavigate()
   const { showToast } = useToast()
   const [assetType, setAssetType] = useState('')

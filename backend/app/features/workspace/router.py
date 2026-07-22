@@ -464,10 +464,12 @@ def update_project(item_id: int, payload: ProjectIn, _auth: AuthContext = Depend
     if not item:
         raise HTTPException(404, "Project tidak ditemukan")
     validate_module(payload.module)
-    ensure_category(db, payload.module, payload.category_id)
-    for key, value in payload.model_dump().items():
+    if payload.module != item.module:
+        raise HTTPException(400, "Module Project tidak dapat diubah")
+    ensure_category(db, item.module, payload.category_id)
+    for key, value in payload.model_dump(exclude={"module"}).items():
         setattr(item, key, value)
-    if payload.module == "ardspace":
+    if item.module == "ardspace":
         item.category_id = None
     db.commit()
     return serialize_project(item)

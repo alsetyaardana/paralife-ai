@@ -1,6 +1,6 @@
 # Web Client - Current State
 
-Last verified: 2026-07-21 Notes/Blog workflow separation batch.
+Last verified: 2026-07-22 Ardspace Project module and route-aware page-title regressions.
 
 Status: React/Vite is the only active Web UI. Login is React, the backend has no Jinja dependency or templates, `/notes` returns 410, and authenticated API routes are the only application data surface.
 
@@ -14,6 +14,7 @@ Status: React/Vite is the only active Web UI. Login is React, the backend has no
 - Task/Activity forms support duplicate-submit protection, Save, Save & Close, recoverable errors, and unsaved-change confirmation.
 - The unified item page keeps search/type/status/status-group/project/date/overdue/page state in the URL. Filter changes reset to page 1; pagination pushes history and stale responses cannot replace the latest request.
 - Workspace and Ardspace navigation links are generated from the active module base. Task Project lookups use that same module, and the backend rejects a Project whose module conflicts with the Task request.
+- Project creation inherits the active Workspace/Ardspace route module; Project edit preserves the stored module, and the backend rejects attempts to move an existing Project between modules.
 - Task derives module from its required Project. Projectless Tasks are unsupported by the schema/API; Activity owns its module directly and has no Project relation.
 - Task has an optional nullable `outcome` field (Hasil), mirroring Activity's outcome semantics (final result/deliverable, distinct from `notes` which covers process/context). It survives done/archived transitions, appears in Task detail, Workspace Report (`outcome_preview`, previously always `NULL` for Task), and Global Search (title/notes/outcome).
 - Timebox's Backlog is two independent sections — "Task Belum Dijadwalkan" and "Activity Belum Dijadwalkan" — each fetching its own todo+doing items with no `timebox_date`, excluding done/archived. Loading/error/empty states are independent per section.
@@ -22,6 +23,7 @@ Status: React/Vite is the only active Web UI. Login is React, the backend has no
 - Existing Task/Activity attachments are managed inside the editor using the authenticated attachment API. New-item attachment controls activate only after the first successful Save supplies an entity ID; attachment refreshes do not remount or discard the form.
 - Relation comboboxes load paginated options on demand and support clearing where the domain permits it. They open on mouse interaction (or ArrowDown/Enter), not on a bare `focus` event, so a wrapping modal's initial autofocus never clears an already-hydrated selection (e.g. Task's Project field on Edit).
 - Search includes completed and archived items by default; its toggles are independent and URL-backed. Note results carry `content_kind` (`notes`/`blog`) and route to the corresponding Notes or Blog detail page, labeled "Catatan" or "Artikel".
+- Browser titles use the shared `usePageTitle`/`PageTitle` mechanism. Ardnotes child routes include their workflow context (`Notes — Ardnotes — Paralife`, `Blog — Ardnotes — Paralife`, create/detail equivalents); Workbook, Settings, and Tools use `<Route> — Paralife`. Client navigation, refresh, and browser history replace rather than retain the previous route title.
 
 ## Security boundary
 

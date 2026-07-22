@@ -11,6 +11,7 @@ import { SkeletonRow } from '../../components/Skeleton/Skeleton'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
 import { useToast } from '../../components/Toast/Toast'
 import styles from './tools.module.css'
+import { usePageTitle } from '../../shell/ShellTitleContext'
 
 interface FormState {
   title: string
@@ -30,6 +31,7 @@ function isValidUrl(url: string): boolean {
 }
 
 export function ToolsPage() {
+  usePageTitle('Tools')
   const { showToast } = useToast()
   const [rev, setRev] = useState(0)
   const [drawerOpen, setDrawerOpen] = useState(false)

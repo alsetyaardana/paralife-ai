@@ -1,16 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { useShellTitle } from '../../shell/ShellTitleContext'
-import { useEffect } from 'react'
 import styles from './ardnotes.module.css'
 
 export function ArdnotesLayout() {
-  const { setShellTitle: setTitle } = useShellTitle()
-
-  useEffect(() => {
-    setTitle('Ardnotes')
-    return () => setTitle('')
-  }, [setTitle])
-
   return (
     <div className={styles.layout}>
       <nav className={styles.tabs} aria-label="Ardnotes navigation">

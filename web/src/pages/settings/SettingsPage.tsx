@@ -9,6 +9,7 @@ import { useToast } from '../../components/Toast/Toast'
 import { ErrorState } from '../../components/ErrorState/ErrorState'
 import { SkeletonRow } from '../../components/Skeleton/Skeleton'
 import styles from './settings.module.css'
+import { usePageTitle } from '../../shell/ShellTitleContext'
 
 const AI_MODE_OPTIONS = [
   { value: 'deepseek', label: 'DeepSeek' },
@@ -60,6 +61,7 @@ function buildForm(s: AISettings): FormState {
 }
 
 export function SettingsPage() {
+  usePageTitle('Settings')
   const { session } = useSession()
   const { showToast } = useToast()
   const [aiSettings, setAiSettings] = useState<AISettings | null>(null)

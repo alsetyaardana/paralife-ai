@@ -17,6 +17,7 @@ import {
   entryTypeLabel, MODE_COPY, newPath, detailPath,
 } from './notesShared'
 import styles from './ardnotes.module.css'
+import { usePageTitle } from '../../shell/ShellTitleContext'
 
 // Type filter only offers values that belong to the active workflow.
 const NOTE_TYPE_FILTER_OPTIONS = [
@@ -70,6 +71,7 @@ export function NoteList({ mode }: Props) {
   const navigate = useNavigate()
   const copy = MODE_COPY[mode]
   const isBlog = mode === 'blog'
+  usePageTitle('Ardnotes', undefined, `${isBlog ? 'Blog' : 'Notes'} — Ardnotes`)
   const groupTypes = isBlog ? BLOG_ENTRY_TYPES : NOTE_ENTRY_TYPES
 
   const [entryType, setEntryType] = useState('')
