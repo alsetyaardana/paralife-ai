@@ -4,6 +4,34 @@
 
 ---
 
+## [2026-07-22] - Batch 3 Final Closure: Publication Contract, Conversion Redirect Fix, Runtime Gates
+
+Branch: `claude/separate-notes-blog-workflows`, starting SHA `76073ae`. NOT DEPLOYED — production untouched. This is the closure pass before merge; it does not migrate or reclassify any production data.
+
+### Publication-state contract (decision, documented — no data change)
+
+`entry_type` only selects content family (Notes: `diary`/`journal`/`insight`/`technical`; Blog: `draft_blog`/`public_blog`). Whether an entry is published is determined solely by `status` + `visibility` + `published_at`, never by `entry_type` alone. `draft_blog` with `status=published` is a valid, expected combination — production has 14 Blog posts recorded this way, and they are **deliberately not migrated or reclassified** to `public_blog` by this or any prior batch. `public_blog` remains supported for backward compatibility but must not be read as the sole "is this published" signal. Converting a Note to Blog ("Jadikan Artikel") and publishing/unpublishing never change `entry_type`. Documented in `README.md` and `docs/web/CURRENT_STATE.md`.
+
+### Bug fix: post-conversion redirect bounced back to the Notes route
+
+- **Symptom:** after "Jadikan Artikel" succeeded (DB updated to `entry_type=draft_blog`, success toast shown), the browser stayed on `/app/ardnotes/notes/{id}` instead of moving to `/app/ardnotes/blog/{id}`.
+- **Root cause:** `/app/ardnotes/notes/:noteId` and `/app/ardnotes/blog/:noteId` render the same `NoteDetail` component instance for the same `noteId` — React Router does not remount it across that transition, only the `mode` prop changes. `NoteDetail`'s data-fetch (`useApiData`) had deps `[noteId, rev]`, which did not include `mode`, so after `navigate(detailPath('blog', id), { replace: true })` the component kept showing the pre-conversion cached record (`entry_type: 'journal'`), its own canonical-route check saw `canonicalMode='notes' !== mode='blog'`, and self-redirected straight back to the Notes route.
+- **Fix:** `web/src/pages/ardnotes/NoteDetail.tsx` — added `mode` to the `useApiData` deps (`[noteId, mode, rev]`), so any mode transition (including the post-conversion navigation, and any deep link that lands on the wrong workflow's URL) always fetches fresh data before the canonical-route check runs. `handleMakeBlog` continues to navigate using the conversion API response as the destination source of truth, not a subsequent refetch.
+- **Trade-off accepted:** this makes the canonical self-correction re-fetch on every mode transition, which can show a brief loading skeleton between the wrong-URL render and the corrected one (visible when opening a stale deep link, not on the normal conversion flow). Correctness over a rare-path flicker was chosen; no production `n8n` contract or unrelated behavior was touched.
+
+### Runtime gates (real local processes, never production n8n)
+
+- **Mock webhook** (`http.server.HTTPServer` on `127.0.0.1:8998`, not mocked `httpx`): publish success → `200`, payload received by the mock matched the existing contract exactly (`{"action":"publish","title","date","category","keyword","slug","content","images"}`), local status/visibility only flipped after the HTTP call succeeded. Mock `500`/`400` → both surfaced to the client as sanitized `502 {"detail":"Publikasi gagal dikirim. Silakan coba lagi."}`; the mock's raw body (deliberately containing marker strings) never appeared in the client response; the Note's local status/visibility/`published_at` were unchanged after both failures. A Notes-group record's publish attempt was rejected with `400` before the mock ever received a request. No change made to the n8n contract or `raise_webhook_error()` — no real bug found there.
+- **Attachments** (disposable local DB): create Note → upload (authenticated API — native file-chooser upload is not scriptable by this environment's browser tooling since programmatic `input[type=file].value` writes are blocked by browsers) → list/preview/download verified via curl (200 with auth, 401 without) and via the app UI → convert Note to Blog → attachment relation confirmed unchanged (`entity_id` unchanged, no orphan) both via API and rendered in the Blog detail UI → delete via a real UI click through the confirm popover, verified by the `DELETE .../attachments/{id}` network call and the panel updating to the empty state. Console/network clean throughout.
+
+### Verification
+
+- Backend: `pytest tests -q` → 404 passed. `python -m compileall app tests`, `python -m pip check`, `pip-audit -r requirements.txt` → all clean, 0 known vulnerabilities.
+- Frontend: `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test -- --run` → 232 passed (24 files, +6 net new in `NoteDetail.test.tsx`: 5 new conversion-navigation regression tests, 1 pre-existing test updated to assert against the settled render instead of a single mid-transition frame — a direct, in-scope consequence of the `mode`-deps fix, not unrelated churn), `npm run build`, `npm audit --omit=dev` → 0 vulnerabilities (the 1 high-severity finding from plain `npm audit` is dev-only tooling, excluded by `--omit=dev`).
+- Browser (disposable local backend + disposable SQLite, freshly rebuilt SPA bundle, real local mock webhook — never production): conversion → lands on and stays at `/app/ardnotes/blog/{id}`, Back does not return to the non-canonical Notes URL; old `/app/ardnotes/notes/{id}` deep link for an already-converted record self-corrects to `/app/ardnotes/blog/{id}` without looping; attachment lifecycle above; console/network clean.
+
+---
+
 ## [2026-07-21] - Batch 3: Separate Notes and Blog Workflows
 
 Branch: `claude/separate-notes-blog-workflows` (from `origin/main` @ `6ff388e`). NOT DEPLOYED — production remains untouched.
