@@ -39,9 +39,16 @@ export function NoteDetail({ mode }: Props) {
   const [publishing, setPublishing] = useState(false)
   const [converting, setConverting] = useState(false)
 
+  // `mode` is included here deliberately: /notes/:id and /blog/:id share this
+  // same component, and React Router does not remount it when the URL moves
+  // between the two for the *same* noteId (only the `mode` prop changes) —
+  // without `mode` in the deps, this would keep the pre-conversion note in
+  // state, make the canonical-mode check below misread it as stale, and
+  // bounce straight back to the Notes route right after "Jadikan Artikel"
+  // successfully navigated to the Blog route.
   const [noteState, reload] = useApiData(
     (sig) => notesApi.get(Number(noteId), sig),
-    [noteId, rev],
+    [noteId, mode, rev],
   )
 
   const [bootstrapState] = useApiData(
@@ -114,6 +121,10 @@ export function NoteDetail({ mode }: Props) {
     try {
       const converted = await notesApi.makeBlog(note.id)
       showToast('Catatan berhasil dijadikan draft Artikel', 'success')
+      // Navigate using the mutation response as source of truth, not a
+      // subsequent refetch — detailPath('blog', ...) is hardcoded to the
+      // known-correct destination regardless of what the destination
+      // component's own query later resolves to.
       navigate(detailPath('blog', converted.id), { replace: true })
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : 'Gagal menjadikan Artikel', 'error')
