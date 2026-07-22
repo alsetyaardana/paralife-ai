@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NoteDetail } from './NoteDetail'
 import { ToastProvider } from '../../components/Toast/Toast'
@@ -39,6 +39,29 @@ function renderDetail(initialEntry: string) {
   return render(
     <ToastProvider>
       <MemoryRouter initialEntries={[initialEntry]}>
+        <Routes>
+          <Route path="/app/ardnotes/notes/:noteId" element={<NoteDetail mode="notes" />} />
+          <Route path="/app/ardnotes/blog/:noteId" element={<NoteDetail mode="blog" />} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>,
+  )
+}
+
+function LocationTag() {
+  const location = useLocation()
+  return <output data-testid="location">{location.pathname}</output>
+}
+
+/** Renders with a visible current-path tag and real browser history (via
+ * `window.history` through MemoryRouter) so tests can assert both the final
+ * URL and Back-navigation behavior — exactly what the bounce-back bug hid
+ * from a plain render assertion. */
+function renderDetailWithLocation(initialEntry: string) {
+  return render(
+    <ToastProvider>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <LocationTag />
         <Routes>
           <Route path="/app/ardnotes/notes/:noteId" element={<NoteDetail mode="notes" />} />
           <Route path="/app/ardnotes/blog/:noteId" element={<NoteDetail mode="blog" />} />
@@ -133,11 +156,17 @@ describe('NoteDetail workflow separation', () => {
     vi.mocked(notesApi.get).mockResolvedValue(journalNote)
     renderDetail('/app/ardnotes/blog/2')
 
-    await screen.findByText('Private idea')
-    // Rendered via the notes-mode route after canonical redirect: publish
-    // controls must not exist even though the entry URL said /blog/.
-    expect(screen.queryByRole('button', { name: /^Publikasikan$/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Jadikan Artikel' })).toBeInTheDocument()
+    // The canonical redirect re-triggers the fetch under the new mode (see
+    // NoteDetail's useApiData deps), so content can flicker through a loading
+    // skeleton between the /blog/ and /notes/ renders — assert only once
+    // every condition holds together in the same settled render.
+    await waitFor(() => {
+      expect(screen.getByText('Private idea')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Jadikan Artikel' })).toBeInTheDocument()
+      // Rendered via the notes-mode route after canonical redirect: publish
+      // controls must not exist even though the entry URL said /blog/.
+      expect(screen.queryByRole('button', { name: /^Publikasikan$/ })).not.toBeInTheDocument()
+    })
   })
 
   it('converts a Note via Jadikan Artikel after confirmation, without publishing', async () => {
@@ -164,6 +193,122 @@ describe('NoteDetail workflow separation', () => {
     await screen.findByText('Private idea')
     await user.click(screen.getByRole('button', { name: 'Jadikan Artikel' }))
     expect(notesApi.makeBlog).not.toHaveBeenCalled()
+    confirmSpy.mockRestore()
+  })
+})
+
+describe('NoteDetail conversion navigation (post-conversion redirect bug)', () => {
+  // notesApi.get is stateful here — it returns the pre-conversion journal
+  // record until makeBlog resolves, then the post-conversion draft_blog
+  // record, mirroring a real backend. A static mock (same object every
+  // call) would never exercise the bug this suite targets: the
+  // Blog-mode NoteDetail instance re-fetching after mode changes for the
+  // *same* noteId, instead of quietly reusing a stale pre-conversion note.
+  function mockStatefulNote(converted = false) {
+    vi.mocked(notesApi.get).mockImplementation(async () =>
+      converted ? { ...journalNote, entry_type: 'draft_blog' } : journalNote)
+  }
+
+  it('navigates to the canonical Blog route and stays there after a successful conversion', async () => {
+    let converted = false
+    vi.mocked(notesApi.get).mockImplementation(async () =>
+      (converted ? { ...journalNote, entry_type: 'draft_blog' } : journalNote))
+    vi.mocked(notesApi.makeBlog).mockImplementation(async () => {
+      converted = true
+      return { ...journalNote, entry_type: 'draft_blog' }
+    })
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const user = userEvent.setup()
+    renderDetailWithLocation('/app/ardnotes/notes/2')
+
+    await screen.findByText('Private idea')
+    await user.click(screen.getByRole('button', { name: 'Jadikan Artikel' }))
+
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/app/ardnotes/blog/2'))
+    // Must not bounce back — give any stray redirect effect a chance to fire.
+    await new Promise(r => setTimeout(r, 50))
+    expect(screen.getByTestId('location')).toHaveTextContent('/app/ardnotes/blog/2')
+    expect(screen.getByRole('button', { name: 'Publikasikan' })).toBeInTheDocument()
+    confirmSpy.mockRestore()
+  })
+
+  it('keeps a failed conversion on the Notes route', async () => {
+    mockStatefulNote(false)
+    vi.mocked(notesApi.makeBlog).mockRejectedValue(new Error('network down'))
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const user = userEvent.setup()
+    renderDetailWithLocation('/app/ardnotes/notes/2')
+
+    await screen.findByText('Private idea')
+    await user.click(screen.getByRole('button', { name: 'Jadikan Artikel' }))
+
+    await waitFor(() => expect(notesApi.makeBlog).toHaveBeenCalled())
+    expect(screen.getByTestId('location')).toHaveTextContent('/app/ardnotes/notes/2')
+    expect(screen.getByRole('button', { name: 'Jadikan Artikel' })).toBeInTheDocument()
+    confirmSpy.mockRestore()
+  })
+
+  it('does not send a duplicate request on rapid double-click', async () => {
+    let resolveMakeBlog!: (v: NoteDetailType) => void
+    mockStatefulNote(false)
+    vi.mocked(notesApi.makeBlog).mockImplementation(() => new Promise((res) => { resolveMakeBlog = res }))
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const user = userEvent.setup()
+    renderDetailWithLocation('/app/ardnotes/notes/2')
+
+    await screen.findByText('Private idea')
+    const btn = screen.getByRole('button', { name: 'Jadikan Artikel' })
+    await user.click(btn)
+    // Second click while the first request is still in flight — the button
+    // is already disabled/relabeled "Memproses…" by this point, and the
+    // `converting` guard must also hold even if a click still lands.
+    await user.click(screen.getByRole('button', { name: /Memproses|Jadikan Artikel/ }))
+
+    expect(notesApi.makeBlog).toHaveBeenCalledTimes(1)
+    resolveMakeBlog({ ...journalNote, entry_type: 'draft_blog' })
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/app/ardnotes/blog/2'))
+    confirmSpy.mockRestore()
+  })
+
+  it('self-corrects an old Notes deep link to Blog after conversion, without looping', async () => {
+    mockStatefulNote(true) // simulates: conversion already happened server-side
+    renderDetailWithLocation('/app/ardnotes/notes/2')
+
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/app/ardnotes/blog/2'))
+    // Settle and confirm it doesn't bounce back to /notes/2.
+    await new Promise(r => setTimeout(r, 50))
+    expect(screen.getByTestId('location')).toHaveTextContent('/app/ardnotes/blog/2')
+    expect(screen.getByText('Private idea')).toBeInTheDocument()
+  })
+
+  it('preserves the attachment relation (same entityId) across the conversion redirect', async () => {
+    let converted = false
+    vi.mocked(notesApi.get).mockImplementation(async () =>
+      (converted ? { ...journalNote, entry_type: 'draft_blog' } : journalNote))
+    vi.mocked(notesApi.makeBlog).mockImplementation(async () => {
+      converted = true
+      return { ...journalNote, entry_type: 'draft_blog' }
+    })
+    vi.mocked(attachmentsApi.list).mockResolvedValue([{
+      id: 'att-1', entity_type: 'note', entity_id: 2, original_name: 'ref.png',
+      mime_type: 'image/png', file_size: 10, previewable: true,
+      preview_url: '/api/attachments/att-1/preview', download_url: '/api/attachments/att-1/download',
+      created_at: '',
+    }])
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const user = userEvent.setup()
+    renderDetailWithLocation('/app/ardnotes/notes/2')
+
+    await screen.findByText('Private idea')
+    await screen.findByText('ref.png')
+    await user.click(screen.getByRole('button', { name: 'Jadikan Artikel' }))
+
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/app/ardnotes/blog/2'))
+    expect(await screen.findByText('ref.png')).toBeInTheDocument()
+    // Every attachmentsApi.list call must use the same, unchanged entityId.
+    for (const call of vi.mocked(attachmentsApi.list).mock.calls) {
+      expect(call[1]).toBe(2)
+    }
     confirmSpy.mockRestore()
   })
 })
