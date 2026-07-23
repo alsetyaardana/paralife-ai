@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     timezone: str = "Asia/Jakarta"
     ai_timeout_seconds: int = 60
     deepseek_model: str = "deepseek-chat"
+    github_token: str = ""
+    github_pages_repo: str = "alsetyaardana/notes-alindra"
+    github_pages_branch: str = "main"
+    blog_publish_utc_offset: str = "+07:00"
 
     @field_validator("app_secret_key")
     @classmethod

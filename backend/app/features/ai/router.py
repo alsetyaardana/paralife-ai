@@ -8,7 +8,7 @@ from ...core.auth import AuthContext, get_auth_context, require_csrf
 from ...core.config import get_settings
 from ...core.crypto import encrypt_text
 from ...core.database import get_db
-from ...core.helpers import ai_settings_row, ensure_category, unique_slug, validate_module, validate_webhook_url
+from ...core.helpers import ai_settings_row, ensure_category, unique_slug, validate_module
 from ...core.schemas import AIApplyIn, AIApplyPlanIn, AICaptureIn, AIPlanIn, AISettingsIn, ActivityIn, NoteIn, ProjectIn, TaskIn
 from ...models import Activity, Note, Project, Task
 
@@ -21,7 +21,6 @@ router = APIRouter(tags=["ai"])
 def get_ai_settings(_auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
     row = ai_settings_row(db)
     return {
-        "ardnotes_blog_webhook_url": row.publish_content_webhook_url,
         "token_configured": bool(row.encrypted_bearer_token),
         "deepseek_configured": bool(row.encrypted_deepseek_key),
         "masked_deepseek_key": mask_key(row.encrypted_deepseek_key),
@@ -39,12 +38,9 @@ def get_ai_settings(_auth: AuthContext = Depends(get_auth_context), db: Session 
 
 @router.put("/api/ai/settings")
 def put_ai_settings(payload: AISettingsIn, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
-    validate_webhook_url(payload.ardnotes_blog_webhook_url)
     if payload.ai_capture_mode not in {"deepseek", "gemini", "chatgpt", "custom"}:
         raise HTTPException(400, "Mode AI Provider tidak valid")
     row = ai_settings_row(db)
-    row.publish_content_webhook_url = payload.ardnotes_blog_webhook_url.strip()
-    row.publish_image_webhook_url = payload.ardnotes_blog_webhook_url.strip()
     row.ai_capture_mode = payload.ai_capture_mode
 
     if payload.clear_token:

@@ -34,23 +34,34 @@ def _make_note(db_session, entry_type="journal", **overrides):
     return note
 
 
-def _configure_webhooks(db_session):
-    from app.core.helpers import ai_settings_row
+def _configure_github(monkeypatch):
+    from app.core.config import get_settings
 
-    row = ai_settings_row(db_session)
-    row.publish_content_webhook_url = "https://n8n.example.test/publish"
-    row.publish_image_webhook_url = "https://n8n.example.test/image"
-    db_session.commit()
+    settings = get_settings()
+    monkeypatch.setattr(settings, "github_token", "fake-test-token")
+    monkeypatch.setattr(settings, "github_pages_repo", "alsetyaardana/notes-alindra")
 
 
-def _forbid_webhooks(monkeypatch):
+def _forbid_github_publish(monkeypatch):
+    from app.features.notes import github_publish
+
     calls = []
 
-    async def fail_post(self, url, **kwargs):
-        calls.append(url)
-        raise AssertionError(f"webhook must not be called, got POST {url}")
+    async def fail_publish_content(*args, **kwargs):
+        calls.append("publish_content")
+        raise AssertionError("github publish must not be called")
 
-    monkeypatch.setattr(httpx.AsyncClient, "post", fail_post)
+    async def fail_publish_images(*args, **kwargs):
+        calls.append("publish_images")
+        raise AssertionError("github publish must not be called")
+
+    async def fail_unpublish(*args, **kwargs):
+        calls.append("unpublish")
+        raise AssertionError("github publish must not be called")
+
+    monkeypatch.setattr(github_publish, "publish_content", fail_publish_content)
+    monkeypatch.setattr(github_publish, "publish_images", fail_publish_images)
+    monkeypatch.setattr(github_publish, "unpublish", fail_unpublish)
     return calls
 
 
@@ -83,8 +94,8 @@ def test_classification_constants_cover_all_canonical_types():
 @pytest.mark.parametrize("endpoint", ["publish", "unpublish", "publish-images", "publish-content"])
 def test_publish_endpoints_reject_notes_group_without_webhook_call(auth_client, db_session, monkeypatch, entry_type, endpoint):
     client, csrf_token = auth_client
-    _configure_webhooks(db_session)
-    calls = _forbid_webhooks(monkeypatch)
+    _configure_github(monkeypatch)
+    calls = _forbid_github_publish(monkeypatch)
     note = _make_note(db_session, entry_type=entry_type)
 
     response = client.post(f"/api/notes/{note.id}/{endpoint}", headers={"X-CSRF-Token": csrf_token})
@@ -99,15 +110,20 @@ def test_publish_endpoints_reject_notes_group_without_webhook_call(auth_client, 
 
 
 def test_publish_still_works_for_draft_blog(auth_client, db_session, monkeypatch):
+    from app.features.notes import github_publish
+
     client, csrf_token = auth_client
-    _configure_webhooks(db_session)
+    _configure_github(monkeypatch)
     note = _make_note(db_session, entry_type="draft_blog")
 
-    async def fake_post(self, url, **kwargs):
-        request = httpx.Request("POST", url)
-        return httpx.Response(200, request=request, json={"ok": True, "url": "https://cdn.example.test/x.png"})
+    async def fake_publish_images(slug, images, filename_fn):
+        return [], []
 
-    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    async def fake_publish_content(*args, **kwargs):
+        return {"slug": "x", "path": "content/posts/x.md", "content": ""}
+
+    monkeypatch.setattr(github_publish, "publish_images", fake_publish_images)
+    monkeypatch.setattr(github_publish, "publish_content", fake_publish_content)
     response = client.post(f"/api/notes/{note.id}/publish", headers={"X-CSRF-Token": csrf_token})
     assert response.status_code == 200
     db_session.refresh(note)
@@ -170,7 +186,7 @@ def test_create_blog_group_still_accepts_editorial_state(auth_client):
 
 def test_make_blog_converts_note_in_place(auth_client, db_session, monkeypatch, test_user):
     client, csrf_token = auth_client
-    calls = _forbid_webhooks(monkeypatch)
+    calls = _forbid_github_publish(monkeypatch)
     note = _make_note(db_session, entry_type="journal", title="Ide bagus")
     attachment = Attachment(
         id="att-conv-1", entity_type="note", entity_id=note.id,

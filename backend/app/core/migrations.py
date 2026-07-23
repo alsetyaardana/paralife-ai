@@ -42,11 +42,11 @@ def ensure_lightweight_migrations() -> None:
             for column, ddl in columns.items():
                 if column not in existing:
                     connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
-        connection.execute(
-            "UPDATE ai_settings SET publish_content_webhook_url=? "
-            "WHERE id=1 AND (publish_content_webhook_url='' OR publish_content_webhook_url='https://n8n.alindra.my.id/webhook/publish-now')",
-            ("https://n8n.alindra.my.id/webhook/publish-blog",),
-        )
+        # n8n webhook publish was replaced by native GitHub Contents API
+        # publish (see backend/app/features/notes/github_publish.py); this
+        # migration no longer seeds a stale n8n URL into publish_content_webhook_url.
+        # The column itself is left in place (unused) rather than dropped,
+        # per migration-safety rules — no destructive schema change.
         rebuild_status_constraint(connection, "tasks", "ck_task_status")
         rebuild_status_constraint(connection, "activities", "ck_activity_status")
         add_deferred_status(connection, "tasks")

@@ -13,35 +13,19 @@ from ...core.auth import AuthContext, get_auth_context, require_csrf
 from ...core.config import get_settings
 from ...core.database import get_db
 from ...core.helpers import (
-    ai_settings_row, attachment_path, delete_entity_attachments,
-    slugify, unique_slug, validate_webhook_url, d
+    attachment_path, delete_entity_attachments,
+    slugify, unique_slug, d
 )
 from ...core.schemas import BLOG_ENTRY_TYPES, NOTE_ENTRY_TYPES, NoteCategoryIn, NoteIn
 from ...core.serializers import attachment_json, serialize_note, serialize_note_category
 from ...models import Attachment, Note, NoteCategory
+from . import github_publish
 
 settings = get_settings()
 router = APIRouter(tags=["notes"])
 logger = logging.getLogger(__name__)
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 md = MarkdownIt("commonmark", {"html": False, "linkify": True, "typographer": True, "breaks": True})
-WEBHOOK_SAFE_ERROR = "Publikasi gagal dikirim. Silakan coba lagi."
-
-
-def raise_webhook_error(note_id: int, action: str, error: httpx.HTTPStatusError | httpx.RequestError) -> None:
-    # Logs the failure category for operators without leaking the upstream n8n
-    # response body (which may contain internal details) back to the client.
-    if isinstance(error, httpx.HTTPStatusError):
-        logger.warning(
-            "n8n webhook failure note_id=%s action=%s category=http_status status=%s",
-            note_id, action, error.response.status_code,
-        )
-    else:
-        logger.warning(
-            "n8n webhook failure note_id=%s action=%s category=request_error error_type=%s",
-            note_id, action, type(error).__name__,
-        )
-    raise HTTPException(502, WEBHOOK_SAFE_ERROR) from error
 
 
 def note_attachment_payloads(db: Session, note_id: int, base_url: str) -> list[dict]:
@@ -67,8 +51,8 @@ def note_or_404(db: Session, item_id: int) -> Note:
 
 
 def ensure_blog_note(item: Note) -> None:
-    # Publishing is Blog-only. This runs before any webhook configuration is
-    # read, so a rejected Note never triggers an n8n call or state change.
+    # Publishing is Blog-only. This runs before any GitHub API call, so a
+    # rejected Note never triggers a publish call or state change.
     if item.entry_type not in BLOG_ENTRY_TYPES:
         raise HTTPException(400, "Publish hanya tersedia untuk Blog")
 
@@ -122,10 +106,14 @@ def publish_image_filename(slug: str, index: int, image: Attachment) -> str:
 
 
 def sync_markdown_image_alt(content: str, image: Attachment, filename: str) -> str:
-    # n8n replaces image links by matching the Markdown alt text against the uploaded filename.
+    # Rewrites image links by matching the Markdown alt text against the uploaded filename.
     pattern = re.compile(r"!\[[^\]]*]\(([^)]*" + re.escape(image.id) + r"[^)]*)\)")
     content = pattern.sub(lambda match: f"![{filename}]({match.group(1)})", content)
     return content.replace(f"![{image.original_name}](", f"![{filename}](")
+
+
+def blog_tags(item: Note) -> list[str]:
+    return [part.strip() for part in (item.keywords or "").split(",") if part.strip()]
 
 
 def publish_payload(item: Note, slug: str, content: str, image_urls: list[str]) -> dict:
@@ -139,26 +127,6 @@ def publish_payload(item: Note, slug: str, content: str, image_urls: list[str]) 
         "content": content,
         "images": image_urls,
     }
-
-
-async def publish_images_to_n8n(client: httpx.AsyncClient, webhook_url: str, slug: str, images: list[Attachment]) -> tuple[list[str], list[str]]:
-    uploaded_urls: list[str] = []
-    filenames: list[str] = []
-    for index, image in enumerate(images, 1):
-        filename = publish_image_filename(slug, index, image)
-        filenames.append(filename)
-        with attachment_path(image).open("rb") as handle:
-            response = await client.post(
-                webhook_url,
-                params={"type": "image", "slug": slug},
-                files={"file": (filename, handle, image.mime_type)},
-            )
-        response.raise_for_status()
-        data = response.json()
-        if not data.get("url"):
-            raise HTTPException(502, f"n8n image response tidak mengembalikan url untuk {filename}")
-        uploaded_urls.append(str(data["url"]))
-    return uploaded_urls, filenames
 
 
 @router.get("/api/notes")
@@ -276,26 +244,19 @@ async def publish_note(
 ):
     item = note_or_404(db, item_id)
     ensure_blog_note(item)
-    row = ai_settings_row(db)
-    validate_webhook_url(row.publish_content_webhook_url)
-    if not row.publish_content_webhook_url:
-        raise HTTPException(409, "Blog Publish Content Webhook URL belum dikonfigurasi")
-    validate_webhook_url(row.publish_image_webhook_url)
-    if not row.publish_image_webhook_url:
-        raise HTTPException(409, "Blog Publish Image Webhook URL belum dikonfigurasi")
     slug = blog_slug(db, item)
     images = note_image_attachments(db, item.id)
     content = item.content or ""
     try:
-        async with httpx.AsyncClient(timeout=settings.ai_timeout_seconds) as client:
-            image_urls, image_filenames = await publish_images_to_n8n(client, row.publish_image_webhook_url, slug, images)
-            for image, filename in zip(images, image_filenames, strict=False):
-                content = sync_markdown_image_alt(content, image, filename)
-            payload = publish_payload(item, slug, content, image_urls)
-            response = await client.post(row.publish_content_webhook_url, json=payload)
-        response.raise_for_status()
+        image_urls, image_filenames = await github_publish.publish_images(slug, images, publish_image_filename)
+        for image, filename in zip(images, image_filenames, strict=False):
+            content = sync_markdown_image_alt(content, image, filename)
+        payload = publish_payload(item, slug, content, image_urls)
+        await github_publish.publish_content(
+            slug, item.title, item.note_date, [blog_category_name(item)] if blog_category_name(item) else [], blog_tags(item), content,
+        )
     except (httpx.HTTPStatusError, httpx.RequestError) as error:
-        raise_webhook_error(item.id, "publish", error)
+        github_publish.raise_publish_error(item.id, "publish", error)
     item.status = "published"
     item.visibility = "public"
     if not item.published_at:
@@ -313,23 +274,21 @@ async def unpublish_note(
 ):
     item = note_or_404(db, item_id)
     ensure_blog_note(item)
-    row = ai_settings_row(db)
-    validate_webhook_url(row.publish_content_webhook_url)
-    if not row.publish_content_webhook_url:
-        raise HTTPException(409, "Blog Publish Webhook URL belum dikonfigurasi")
     slug = blog_slug(db, item)
     images = note_image_attachments(db, item.id)
+    image_filenames = [publish_image_filename(slug, index, image) for index, image in enumerate(images, 1)]
     payload = {
         "action": "unpublish",
         "slug": slug,
-        "image_filenames": [publish_image_filename(slug, index, image) for index, image in enumerate(images, 1)],
+        "image_filenames": image_filenames,
     }
     try:
-        async with httpx.AsyncClient(timeout=settings.ai_timeout_seconds) as client:
-            response = await client.post(row.publish_content_webhook_url, json=payload)
-        response.raise_for_status()
+        # Assumption: unpublishing a post also removes its hosted images,
+        # since they are not referenced by anything else once the post is
+        # gone. See report for this assumption.
+        await github_publish.unpublish(slug, image_filenames, delete_images=True)
     except (httpx.HTTPStatusError, httpx.RequestError) as error:
-        raise_webhook_error(item.id, "unpublish", error)
+        github_publish.raise_publish_error(item.id, "unpublish", error)
     item.status = "ready"
     item.visibility = "internal"
     item.published_at = None
@@ -346,17 +305,12 @@ async def publish_note_images(
 ):
     item = note_or_404(db, item_id)
     ensure_blog_note(item)
-    row = ai_settings_row(db)
-    validate_webhook_url(row.publish_image_webhook_url)
-    if not row.publish_image_webhook_url:
-        raise HTTPException(409, "Blog Publish Image Webhook URL belum dikonfigurasi")
     slug = blog_slug(db, item)
     images = note_image_attachments(db, item.id)
     try:
-        async with httpx.AsyncClient(timeout=settings.ai_timeout_seconds) as client:
-            image_urls, image_filenames = await publish_images_to_n8n(client, row.publish_image_webhook_url, slug, images)
+        image_urls, image_filenames = await github_publish.publish_images(slug, images, publish_image_filename)
     except (httpx.HTTPStatusError, httpx.RequestError) as error:
-        raise_webhook_error(item.id, "image", error)
+        github_publish.raise_publish_error(item.id, "image", error)
     return {"ok": True, "images": image_urls, "image_filenames": image_filenames}
 
 
@@ -368,10 +322,6 @@ async def publish_note_content(
 ):
     item = note_or_404(db, item_id)
     ensure_blog_note(item)
-    row = ai_settings_row(db)
-    validate_webhook_url(row.publish_content_webhook_url)
-    if not row.publish_content_webhook_url:
-        raise HTTPException(409, "Blog Publish Webhook URL belum dikonfigurasi")
     slug = blog_slug(db, item)
     images = note_image_attachments(db, item.id)
     content = item.content or ""
@@ -380,11 +330,11 @@ async def publish_note_content(
         content = sync_markdown_image_alt(content, image, filename)
     payload = publish_payload(item, slug, content, [])
     try:
-        async with httpx.AsyncClient(timeout=settings.ai_timeout_seconds) as client:
-            response = await client.post(row.publish_content_webhook_url, json=payload)
-        response.raise_for_status()
+        await github_publish.publish_content(
+            slug, item.title, item.note_date, [blog_category_name(item)] if blog_category_name(item) else [], blog_tags(item), content,
+        )
     except (httpx.HTTPStatusError, httpx.RequestError) as error:
-        raise_webhook_error(item.id, "publish", error)
+        github_publish.raise_publish_error(item.id, "publish", error)
     item.status = "published"
     item.visibility = "public"
     if not item.published_at:
@@ -407,8 +357,9 @@ def delete_note(item_id: int, _auth: AuthContext = Depends(require_csrf), db: Se
 
 @router.get("/notes")
 def public_notes_removed():
-    # Public Notes are no longer rendered by Paralife; publishing now hands off
-    # to n8n, which generates the static site on GitHub Pages.
+    # Public Notes are no longer rendered by Paralife; publishing commits
+    # directly to the GitHub Pages blog repo via the Contents API, whose own
+    # GitHub Actions workflow builds and deploys the static site.
     raise HTTPException(410, "Public Notes tidak lagi disajikan oleh Paralife.")
 
 

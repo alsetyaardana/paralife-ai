@@ -177,7 +177,6 @@ class NoteIn(BaseModel):
 
 
 class AISettingsIn(BaseModel):
-    ardnotes_blog_webhook_url: str = ""
     bearer_token: str = ""
     deepseek_api_key: str = ""
     gemini_api_key: str = ""

@@ -1,3 +1,5 @@
+> **Superseded (2026-07-23):** Notes -> Blog publishing no longer uses n8n webhooks; the backend calls the GitHub Contents API directly (see `backend/app/features/notes/github_publish.py`). This document is kept only as a historical record of the old contract.
+
 # 11 — n8n Contract Draft
 
 ## Capture request

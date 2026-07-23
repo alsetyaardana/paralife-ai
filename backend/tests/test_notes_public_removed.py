@@ -51,31 +51,36 @@ def test_notes_publish_requires_configured_webhook(auth_client, db_session):
     assert response.status_code == 409
 
 
-def _configure_webhooks(db_session, content_url="https://n8n.example.test/publish", image_url="https://n8n.example.test/image"):
-    from app.core.helpers import ai_settings_row
+def _configure_github(monkeypatch, token="fake-test-token"):
+    from app.core.config import get_settings
 
-    row = ai_settings_row(db_session)
-    row.publish_content_webhook_url = content_url
-    row.publish_image_webhook_url = image_url
-    db_session.commit()
+    settings = get_settings()
+    monkeypatch.setattr(settings, "github_token", token)
+    monkeypatch.setattr(settings, "github_pages_repo", "alsetyaardana/notes-alindra")
 
 
 def test_notes_publish_timeout_returns_safe_error(auth_client, db_session, monkeypatch):
     import httpx
 
+    from app.features.notes import github_publish
+
     client, csrf_token = auth_client
     note = _make_blog_note(db_session)
-    _configure_webhooks(db_session)
+    _configure_github(monkeypatch)
 
-    async def fake_post(self, url, **kwargs):
+    async def fake_publish_images(slug, images, filename_fn):
+        return [], []
+
+    async def fake_publish_content(*args, **kwargs):
         raise httpx.ConnectTimeout("timed out")
 
-    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    monkeypatch.setattr(github_publish, "publish_images", fake_publish_images)
+    monkeypatch.setattr(github_publish, "publish_content", fake_publish_content)
 
     response = client.post(f"/api/notes/{note.id}/publish", headers={"X-CSRF-Token": csrf_token})
     assert response.status_code == 502
     assert response.json()["detail"] == "Publikasi gagal dikirim. Silakan coba lagi."
-    # Note must not be marked published locally when the webhook fails.
+    # Note must not be marked published locally when the publish fails.
     unchanged = client.get(f"/api/notes/{note.id}").json()
     assert unchanged["status"] == "draft"
     assert unchanged["visibility"] == "internal"
@@ -84,15 +89,22 @@ def test_notes_publish_timeout_returns_safe_error(auth_client, db_session, monke
 def test_notes_publish_non_2xx_returns_safe_error_without_leaking_body(auth_client, db_session, monkeypatch):
     import httpx
 
+    from app.features.notes import github_publish
+
     client, csrf_token = auth_client
     note = _make_blog_note(db_session)
-    _configure_webhooks(db_session)
+    _configure_github(monkeypatch)
 
-    async def fake_post(self, url, **kwargs):
-        request = httpx.Request("POST", url)
-        return httpx.Response(500, request=request, text="internal n8n stack trace secret-detail")
+    async def fake_publish_images(slug, images, filename_fn):
+        return [], []
 
-    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    async def fake_publish_content(*args, **kwargs):
+        request = httpx.Request("PUT", "https://api.github.com/repos/alsetyaardana/notes-alindra/contents/content/posts/test-post.md")
+        response = httpx.Response(500, request=request, text="internal github stack trace secret-detail")
+        raise httpx.HTTPStatusError("server error", request=request, response=response)
+
+    monkeypatch.setattr(github_publish, "publish_images", fake_publish_images)
+    monkeypatch.setattr(github_publish, "publish_content", fake_publish_content)
 
     response = client.post(f"/api/notes/{note.id}/publish", headers={"X-CSRF-Token": csrf_token})
     assert response.status_code == 502
@@ -102,17 +114,20 @@ def test_notes_publish_non_2xx_returns_safe_error_without_leaking_body(auth_clie
 
 
 def test_notes_publish_success_does_not_expose_raw_webhook_response(auth_client, db_session, monkeypatch):
-    import httpx
+    from app.features.notes import github_publish
 
     client, csrf_token = auth_client
     note = _make_blog_note(db_session)
-    _configure_webhooks(db_session)
+    _configure_github(monkeypatch)
 
-    async def fake_post(self, url, **kwargs):
-        request = httpx.Request("POST", url)
-        return httpx.Response(200, request=request, text="upstream-secret-response")
+    async def fake_publish_images(slug, images, filename_fn):
+        return [], []
 
-    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    async def fake_publish_content(*args, **kwargs):
+        return {"slug": "test-post", "path": "content/posts/test-post.md", "content": "upstream-secret-response"}
+
+    monkeypatch.setattr(github_publish, "publish_images", fake_publish_images)
+    monkeypatch.setattr(github_publish, "publish_content", fake_publish_content)
 
     response = client.post(f"/api/notes/{note.id}/publish", headers={"X-CSRF-Token": csrf_token})
     assert response.status_code == 200

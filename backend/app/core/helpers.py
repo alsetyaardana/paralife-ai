@@ -1,8 +1,6 @@
 import re
 from datetime import datetime, timezone, date
 from pathlib import Path
-from urllib.parse import urlparse
-
 from fastapi import HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -165,11 +163,3 @@ def apply_lifecycle_transition(item, previous_status: str, previous_timebox_date
             item.completed_at = now
     elif item.status != "archived":
         item.completed_at = None
-
-
-def validate_webhook_url(url: str) -> None:
-    if not url:
-        return
-    parsed = urlparse(url)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-        raise HTTPException(400, "Webhook URL tidak valid")

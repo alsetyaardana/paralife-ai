@@ -27,7 +27,6 @@ interface KeyField {
 }
 
 interface FormState {
-  ardnotes_blog_webhook_url: string
   ai_capture_mode: string
   bearer_token: string
   deepseek_api_key: string
@@ -44,7 +43,6 @@ interface FormState {
 
 function buildForm(s: AISettings): FormState {
   return {
-    ardnotes_blog_webhook_url: s.ardnotes_blog_webhook_url,
     ai_capture_mode: s.ai_capture_mode,
     bearer_token: '',
     deepseek_api_key: '',
@@ -99,7 +97,6 @@ export function SettingsPage() {
     setSaveError('')
     try {
       const payload: AISettingsIn = {
-        ardnotes_blog_webhook_url: form.ardnotes_blog_webhook_url,
         ai_capture_mode: form.ai_capture_mode,
         custom_api_url: form.custom_api_url,
         clear_token: form.clear_token,
@@ -228,16 +225,6 @@ export function SettingsPage() {
             <span className={styles.hint}>
               Mode AI yang digunakan untuk Quick Capture. Model aktif: {aiSettings.deepseek_model}
             </span>
-          </div>
-
-          <div className={styles.formField}>
-            <label className={styles.formLabel}>Ardnotes Blog Webhook URL</label>
-            <Input
-              value={form.ardnotes_blog_webhook_url}
-              onChange={e => set('ardnotes_blog_webhook_url', e.target.value)}
-              placeholder="https://n8n.example.com/webhook/..."
-            />
-            <span className={styles.hint}>URL n8n webhook untuk publish konten blog.</span>
           </div>
 
           <div className={styles.formField}>

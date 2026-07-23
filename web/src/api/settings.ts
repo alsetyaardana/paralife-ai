@@ -1,7 +1,6 @@
 import { apiGet, apiPost, apiPut } from './client'
 
 export interface AISettings {
-  ardnotes_blog_webhook_url: string
   token_configured: boolean
   deepseek_configured: boolean
   masked_deepseek_key: string
@@ -17,7 +16,6 @@ export interface AISettings {
 }
 
 export interface AISettingsIn {
-  ardnotes_blog_webhook_url?: string
   bearer_token?: string
   deepseek_api_key?: string
   gemini_api_key?: string

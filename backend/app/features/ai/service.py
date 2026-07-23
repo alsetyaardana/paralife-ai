@@ -29,30 +29,6 @@ def mask_key(encrypted_text: str) -> str:
         return "***"
 
 
-async def call_n8n(url: str, token: str, payload: dict) -> dict:
-    from ...core.helpers import validate_webhook_url
-    validate_webhook_url(url)
-    if not url:
-        raise HTTPException(409, "Webhook belum dikonfigurasi")
-    headers = {"Content-Type": "application/json"}
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    try:
-        async with httpx.AsyncClient(timeout=settings.ai_timeout_seconds) as client:
-            response = await client.post(url, json=payload, headers=headers)
-        response.raise_for_status()
-    except httpx.TimeoutException as error:
-        raise HTTPException(504, "Webhook n8n timeout") from error
-    except httpx.HTTPStatusError as error:
-        raise HTTPException(502, f"n8n merespons HTTP {error.response.status_code}: {error.response.text[:500]}") from error
-    except httpx.RequestError as error:
-        raise HTTPException(502, f"Tidak dapat terhubung ke n8n: {error}") from error
-    try:
-        return response.json()
-    except ValueError:
-        return {"message": response.text}
-
-
 def default_workspace_category_id(db: Session) -> int | None:
     category = db.scalar(select(Category).where(Category.module == "workspace").order_by(Category.sort_order, Category.id))
     return category.id if category else None

@@ -4,6 +4,30 @@
 
 ---
 
+## [2026-07-23] - Native GitHub Publish (n8n removed from Notes -> Blog)
+
+Branch: `feature/native-github-publish` (from `main`). NOT MERGED, NOT DEPLOYED, no production or real GitHub-repo access.
+
+### 🔧 Refactor
+- Notes -> Blog publish/unpublish no longer calls n8n webhooks. The backend now talks directly to GitHub's Contents API via a new `backend/app/features/notes/github_publish.py` module: `publish_content` (create/update `content/posts/{slug}.md` with Hugo frontmatter), `publish_images` (create `static/images/posts/{filename}`), and `unpublish` (delete the post markdown and, by default, its images). Target repo/branch (`alsetyaardana/notes-alindra` @ `main`) and the GitHub token now come from server-side config (`GITHUB_TOKEN`, `GITHUB_PAGES_REPO`, `GITHUB_PAGES_BRANCH`, `BLOG_PUBLISH_UTC_OFFSET`) — see `backend/.env.example` / `.env.production.example`. That target repo's own `.github/workflows/gh-pages.yml` builds and deploys on every push to `main`, so no separate deploy trigger was added.
+- `POST /api/notes/{id}/publish`, `/unpublish`, `/publish-images`, `/publish-content` keep their existing response shape; only the transport under the hood changed.
+- Removed dead code: `call_n8n()` in `backend/app/features/ai/service.py` (never called) and `validate_webhook_url()` in `backend/app/core/helpers.py` (only used by the removed webhook flow).
+- Removed the user-editable "Ardnotes Blog Webhook URL" field from Settings (`web/src/pages/settings/SettingsPage.tsx`) and from `GET/PUT /api/ai/settings` (`ardnotes_blog_webhook_url`) — publish target is now server-side config, not per-installation user input.
+- `AISettings.publish_content_webhook_url` / `publish_image_webhook_url` DB columns are left in place (unused, harmless) rather than dropped, per migration-safety rules — no destructive schema change in this patch.
+- Assumption: unpublishing a post also deletes its hosted images from the repo (nothing else references them once the post is gone). Flagged for Owner review, not blocking.
+
+### ✅ Verification
+- Backend: `pytest` 411 passed / 2 pre-existing unrelated failures (`test_health_endpoint`, `test_login_page_serves_spa` — fail identically on `main` before this change, due to missing built frontend static assets in this dev environment, not caused by this patch); `compileall`, `pip check`, `pip-audit` all clean.
+- New test coverage: `backend/tests/test_github_publish.py` (create vs update `sha` handling, idempotent delete, 401/timeout/connection-error mapped to safe 502 without leaking token or upstream body). Updated `test_notes_blog_separation.py` and `test_notes_public_removed.py` to mock `github_publish` instead of raw n8n webhook posts.
+- Frontend: NOT RUN — Node.js/npm was not available in this execution environment (`node` binary missing despite an `npm` wrapper script on `PATH`). The `SettingsPage.tsx` / `api/settings.ts` diff was reviewed by hand (removed field is not referenced anywhere else — checked with a repo-wide grep) but lint/typecheck/test/build were not executed. Flagged for a follow-up frontend gate run before merge.
+
+### 📚 Documentation
+- `docs/web/CURRENT_STATE.md` publish/security notes updated to describe native GitHub publish instead of n8n.
+- `backend/docs/archive_v1/12_N8N_CONTRACT_DRAFT.md` left as an archived historical record (noted as superseded, not rewritten).
+
+### 🔧 Follow-up fix (QA finding, same branch)
+- QA found two remaining n8n remnants that were misleading even though the columns themselves were intentionally kept: `backend/app/core/migrations.py` was still re-seeding a stale `https://n8n.alindra.my.id/webhook/publish-blog` value into `ai_settings.publish_content_webhook_url` on every startup, and `backend/app/main.py`'s bootstrap payload was still returning `publish_content_webhook_url` / `publish_image_webhook_url` to the web client. Removed the seeding step from `migrations.py` (column itself still left in place, unused — no destructive schema change) and removed both fields from the `main.py` bootstrap payload. Re-ran the backend gate: same 411 passed / 2 pre-existing unrelated failures baseline.
+
 ## [2026-07-22] - Ardspace Project Module + Route-aware Browser Titles
 
 Branch: `codex/fix-ardspace-project-and-page-titles` (from `origin/main` @ `e8a8d3a`). NOT DEPLOYED; no production, Android, n8n, or production database access.
