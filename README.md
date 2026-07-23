@@ -1,5 +1,11 @@
 # 🧠 Paralife AI
 
+[![Status](https://img.shields.io/badge/status-active-brightgreen)](#-whats-implemented)
+[![Backend](https://img.shields.io/badge/backend-FastAPI-009485)](backend)
+[![Web](https://img.shields.io/badge/web-React%20%2B%20Vite-61DAFB)](web)
+[![Android](https://img.shields.io/badge/android-Kotlin%20%2B%20Compose-3DDC84)](android)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-purple)](LICENSE)
+
 **Rigid structure. Fluid execution.**
 
 Paralife is a unified personal operating system for structured work and life management — one shared backend and domain model powering two connected but distinguishable worlds:
