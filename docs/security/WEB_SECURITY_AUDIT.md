@@ -36,7 +36,7 @@ Paralife is a single-owner/shared-data vault. Domain entities do not carry `user
 
 The audit found Vite 5 development-server advisories (one high, one moderate). Vite and the React plugin were upgraded to patched compatible versions and the full frontend gate passed. The unused coverage plugin was removed. `npm audit` and `npm audit --omit=dev` then reported zero vulnerabilities.
 
-Python runtime pins are direct and used. Pydantic remains explicit. `pip-audit`, `pip check`, tests, and container build are final merge gates; dated results are recorded in `.agents/PATCH_NOTES.md`.
+Python runtime pins are direct and used. Pydantic remains explicit. `pip-audit`, `pip check`, tests, and container build are final merge gates; dated results are recorded in [PATCH_NOTES.md](../repository/PATCH_NOTES.md).
 
 ## Functional security/reliability fixes in this audit
 

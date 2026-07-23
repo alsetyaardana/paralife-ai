@@ -41,7 +41,6 @@ Public Notes and public attachment delivery are disabled. `GET /notes` and `GET 
 - `android/`: native Android client.
 - `docs/`: current architecture, security, operations, domain contracts, and historical milestone records.
 - `design/`: approved visual references.
-- `.agents/`: project rules, skills, and dated patch history.
 
 See [Repository Structure](docs/repository/REPOSITORY_STRUCTURE.md) for the maintained map.
 
@@ -88,7 +87,7 @@ npm run build
 npm audit --omit=dev
 ```
 
-Commands are canonical; dated pass counts belong in `.agents/PATCH_NOTES.md`, not this README.
+Commands are canonical; dated pass counts belong in [docs/repository/PATCH_NOTES.md](docs/repository/PATCH_NOTES.md), not this README.
 
 ## Docker
 
@@ -130,4 +129,4 @@ See [Security Audit](docs/security/WEB_SECURITY_AUDIT.md), [Backup and Restore](
 - [Android Current State](docs/android/CURRENT_STATE.md)
 - [Finance API Contract](docs/finance/API_CONTRACT.md)
 - [Production Readiness](docs/deployment/PRODUCTION_READINESS.md)
-- [Dependency Security](docs/SECURITY_DEPENDENCIES.md)
+- [Dependency Security](docs/security/SECURITY_DEPENDENCIES.md)

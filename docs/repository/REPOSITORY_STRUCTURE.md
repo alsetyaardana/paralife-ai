@@ -12,9 +12,8 @@ Last verified: 2026-07-17 emergency regression hotfix.
 |   |-- tests/      pytest suite
 |   `-- docs/archive_v1/ explicitly historical v1 documentation
 |-- web/            React/TypeScript/Vite SPA and Vitest tests
-|-- docs/           current docs plus dated milestone/discovery records
-|-- design/         approved design references
-`-- .agents/        project rules, skills, and historical patch notes
+|-- docs/           current docs plus dated milestone/discovery records and PATCH_NOTES.md
+`-- design/         approved design references
 ```
 
 ## Generated and local-only paths

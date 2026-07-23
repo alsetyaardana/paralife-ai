@@ -6,7 +6,7 @@ Android is the daily-execution client and shares the FastAPI domain model with W
 
 Architecture follows DTO -> Retrofit API -> Repository -> ViewModel -> Compose UI. Session cookies persist through the configured cookie jar; CSRF is returned by login/bootstrap, attached to mutations, and cleared on logout/unauthorized handling.
 
-This final repository audit did not run Gradle, an emulator, ADB, or a physical device, so no new BUILD/DEVICE/PHYSICALLY VERIFIED claim is made here. Dated evidence remains in `.agents/PATCH_NOTES.md` and historical milestone docs.
+This final repository audit did not run Gradle, an emulator, ADB, or a physical device, so no new BUILD/DEVICE/PHYSICALLY VERIFIED claim is made here. Dated evidence remains in [PATCH_NOTES.md](../repository/PATCH_NOTES.md) and historical milestone docs.
 
 Known limitations:
 
