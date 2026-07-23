@@ -28,7 +28,7 @@ The tracked Compose file binds locally by default. Production routing is supplie
 
 ## Routing and modules
 
-`web/src/App.tsx` defines authenticated routes for Dashboard, Workspace, Ardspace, Matrix, Timebox, Reports, ArdFinance, Ardnotes, Areas/Routines/Playbooks, Search, Workknowledge, Tools, Settings, and Backup. Task and Activity list routes redirect to the unified items page while detail routes remain entity-specific.
+`web/src/App.tsx` defines authenticated routes for Dashboard, Workspace, Ardspace, Matrix, Timebox, Reports, Ardfinance, Ardnotes, Areas/Routines/Playbooks, Search, Workknowledge, Tools, Settings, and Backup. Task and Activity list routes redirect to the unified items page while detail routes remain entity-specific.
 
 API modules under `web/src/api/` use the shared typed `apiFetch` wrapper. CSS Modules contain component/page styling; `tokens.css` contains design tokens. Reusable modal, form, table, relation-combobox, feedback, and attachment components live under `web/src/components/`.
 

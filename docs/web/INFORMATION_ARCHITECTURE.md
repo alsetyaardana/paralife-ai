@@ -12,7 +12,7 @@ The implemented information architecture now follows these stable boundaries:
   and reports
 - `/app/finance` — accounts, transactions, reimbursements, categories, import,
   and reports
-- `/app/ardnotes` — internal note authoring and n8n publishing
+- `/app/ardnotes` — internal note authoring and native GitHub Contents API publishing
 - `/app/areas-routines` — areas, routines, and playbooks
 - `/app/search`, `/app/worknowledge`, `/app/tools`, `/app/settings`, and
   `/app/backup` — supporting management modules

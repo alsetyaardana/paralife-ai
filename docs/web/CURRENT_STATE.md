@@ -10,7 +10,7 @@ Status: React/Vite is the only active Web UI. Login is React, the backend has no
 - Dashboard/Command Day and Quick Capture.
 - Workspace and Ardspace Overview, Projects, unified Task & Activity, Matrix, Timebox, and Report/bulk archive.
 - Task/Activity lifecycle: `todo`, `pending`, `doing`, `deferred`, `done`, `archived`, with `completed_at` preserved through archive.
-- Areas, Routines, Playbooks, Focus, Search, Ardnotes (Notes + Blog), Workknowledge, Tools, Settings, Backup, and ArdFinance.
+- Areas, Routines, Playbooks, Focus, Search, Ardnotes (Notes + Blog), Workknowledge, Tools, Settings, Backup, and Ardfinance.
 - Task/Activity forms support duplicate-submit protection, Save, Save & Close, recoverable errors, and unsaved-change confirmation.
 - The unified item page keeps search/type/status/status-group/project/date/overdue/page state in the URL. Filter changes reset to page 1; pagination pushes history and stale responses cannot replace the latest request.
 - Workspace and Ardspace navigation links are generated from the active module base. Task Project lookups use that same module, and the backend rejects a Project whose module conflicts with the Task request.
@@ -30,7 +30,7 @@ Status: React/Vite is the only active Web UI. Login is React, the backend has no
 - All application data APIs require a session; mutations require CSRF.
 - Public Notes and public attachment delivery are absent.
 - Attachment list/preview/download require authentication; upload/delete additionally require CSRF. Delete requires an explicit editor confirmation.
-- Notes -> Blog publishing talks directly to GitHub's Contents API (no n8n); it is authenticated and CSRF protected, the GitHub token is server-side config only (never returned to the UI), logs exclude upstream response bodies, and client errors use sanitized messages.
+- Notes -> Blog publishing uses a native GitHub Contents API publish (no n8n); it is authenticated and CSRF protected, the GitHub token is server-side config only (never returned to the UI), logs exclude upstream response bodies, and client errors use sanitized messages.
 - This is a single-owner vault. Domain rows are not scoped by user id, so accounts are not tenant boundaries.
 
 ## Verified source map
@@ -42,7 +42,7 @@ Status: React/Vite is the only active Web UI. Login is React, the backend has no
 - Module-scoped layout: `web/src/pages/workspace/WorkspaceModuleLayout.tsx`.
 - Unified URL query state: `web/src/pages/workspace/items/workspaceItemsQuery.ts`.
 - In-editor attachments: `web/src/components/AttachmentPanel/`.
-- ArdFinance: `web/src/pages/finance/`.
+- Ardfinance: `web/src/pages/finance/`.
 - Ardnotes: `web/src/pages/ardnotes/`. Shared classification helper: `web/src/pages/ardnotes/notesShared.ts`.
 - Backend SPA/auth boundary: `backend/app/main.py`.
 

@@ -14,8 +14,8 @@ The enduring scope decisions are:
   bulk operations over decoration.
 - Authentication, CSRF, deep links, recoverable form input, and destructive
   confirmations must remain intact throughout UI changes.
-- Public Notes rendering is outside Paralife; authenticated publishing delegates
-  to configured n8n webhooks.
+- Public Notes rendering is outside Paralife; authenticated publishing commits
+  directly to a GitHub Pages repo via the native GitHub Contents API.
 
 The redesign is implemented as a React/Vite application. Current routes,
 components, verification state, and known limits are documented in:

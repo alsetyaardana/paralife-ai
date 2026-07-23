@@ -13,3 +13,13 @@ Known limitations:
 - Production release signing is external to the repository.
 - Instrumented Compose tests require a device/emulator and are not equivalent to JVM tests.
 - Some flows intentionally expose a smaller daily-execution subset than Web; full Finance administration/import remains Web-focused.
+
+## Working rules for agents
+
+- `CLAUDE.md` is authoritative; inspect current source rather than relying on historical branch/worktree instructions, which are obsolete.
+- Follow DTO -> Repository -> ViewModel -> Compose UI and preserve lifecycle, navigation, insets, accessibility, gestures, cookie session, and CSRF behavior.
+- Use isolated local/test backend data. Never point automated tests at production or a valued local database.
+- Label JVM tests, builds, device checks, and physical validation accurately.
+- Review backend contract changes for compatibility across both clients.
+
+Historical milestone details remain in Git history and [PATCH_NOTES.md](../repository/PATCH_NOTES.md).

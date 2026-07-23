@@ -218,7 +218,7 @@ Branch: `codex/hotfix-workspace-ardspace-regressions`. NOT DEPLOYED — producti
 
 ### Production data protection and diagnosis
 
-- Created a new online production SQLite backup at `/app/backups/paralife-ai-emergency-triage-20260717T140439.674018Z.db`; `PRAGMA integrity_check=ok`, SHA-256 `c21befa84a111ffd67e2d8dc56b682b6c81717eb1d71216aa29c9cde069ee46c`.
+- Created a new online production SQLite backup at `/app/backups/paralife-ai-emergency-triage-20260717T140439.674018Z.db`; `PRAGMA integrity_check=ok`, SHA-256 `<redacted-sha256>`.
 - Authoritative counts: 59 Tasks, 695 Activities, 19 Projects. Task module is derived through Project: 43 Workspace Tasks and 16 Ardspace Tasks; no orphan Tasks were found.
 - All 16 Ardspace Tasks still exist, remain linked to Ardspace Projects, and currently have `status=archived`. Production API preserves `module=ardspace`; the default active predicate returns 0, while `module=ardspace&item_type=task&status=archived` returns all 16. Incident classification: data exists but the default/UI path hides it; no restore is required.
 - Seven pre-existing `foreign_key_check` findings are limited to legacy Finance transaction category references, not Task/Project data. No production record, container, n8n workflow, or configuration was modified.
@@ -275,7 +275,7 @@ on `4fa6144`.
 - `npm audit --omit=dev`: 0 vulnerabilities.
 - Isolated Docker image built successfully:
   `paralife-ai:audit-14abce0`
-  (`sha256:15850978f0692bb8d6afecbb80a1ae324e67985f471ccf16c06ef3822836c88b`).
+  (`sha256:<redacted-sha256>`).
 - Isolated container `paralife-audit-14abce0-app` reached healthy state on
   `127.0.0.1:18380`.
 - Mock n8n validation passed for success, HTTP 400, HTTP 500, timeout, and
@@ -432,9 +432,9 @@ Branch: `codex/workspace-editing-speedrun` (from `main` @ `4fa6144`). NOT DEPLOY
 - Production URL: `https://hub.alindra.my.id`
 - Requested commit: `4fa6144`
 - Actual deployed source: `origin/main` at `4fa6144467b10be92024c494f1479adb27d4d182`
-- Previous production commit observed on host checkout: `f9d3ba3` on `codex/finance-import-upload-fix`; running image before deploy: `sha256:f5b5a2916401fb374333072626dca1b192a19ee4e3bc4be938e7658ef43deb3c`
-- Deploy method: built from exact `origin/main` archive in `/tmp/paralife-deploy-4fa6144` using compose project `backend`; preserved production `proxy-net` compose network.
-- Note: host checkout `/home/al/Workspace/paralife-ai` was not updated because SSH user `agent` could not write `.git` or read `.env.production`; `.env.production` for the temporary deploy source was generated from the active container environment without recording secrets.
+- Previous production commit observed on host checkout: `f9d3ba3` on `codex/finance-import-upload-fix`; running image before deploy: `sha256:<redacted-sha256>`
+- Deploy method: built from exact `origin/main` archive in `/tmp/paralife-deploy-<commit>` using compose project `backend`; preserved production `proxy-net` compose network.
+- Note: host checkout `<production-host-checkout-path>` was not updated because SSH user `<deploy-user>` could not write `.git` or read `.env.production`; `.env.production` for the temporary deploy source was generated from the active container environment without recording secrets.
 
 ### Verification
 - Local backend tests: `274 passed`
@@ -442,7 +442,7 @@ Branch: `codex/workspace-editing-speedrun` (from `main` @ `4fa6144`). NOT DEPLOY
 - Production compose config: PASS
 - Production image build: PASS
 - Health: `{"status":"ok","database":"ok","static":"ok"}`
-- Database backup: `/app/backups/paralife-predeploy-20260714-073609/paralife-predeploy-20260714-073609.sqlite3`, size `1290240`, SHA-256 `ed42f2cbea54b86943e2d2b7e47a7a4186c98beee8802c385e1075e0a3f1c467`, integrity `ok`
+- Database backup: `/app/backups/paralife-predeploy-20260714-073609/paralife-predeploy-20260714-073609.sqlite3`, size `1290240`, SHA-256 `<redacted-sha256>`, integrity `ok`
 - Post-deploy DB integrity: `ok`
 - Record counts: pre `tasks=55`, `activities=686`, `projects=17`, `users=3`; post after smoke-test records archived `tasks=56`, `activities=687`, `projects=17`, `users=3`
 - Migration result: `tasks` and `activities` now contain `original_scheduled_date`, `deferred_at`, `rescheduled_date`, `completed_at`; status constraints include `deferred`.
@@ -464,7 +464,7 @@ Branch: `codex/workspace-editing-speedrun` (from `main` @ `4fa6144`). NOT DEPLOY
 - Rollback path: rebuild/recreate from the retained previous image or previous commit, restoring the predeploy backup only if data corruption/loss is proven.
 
 ### Known Limitations
-- Production host checkout remains dirty/outdated due permission limits for SSH user `agent`; deploy source lives in `/tmp/paralife-deploy-4fa6144`.
+- Production host checkout remains dirty/outdated due permission limits for SSH user `<deploy-user>`; deploy source lives in `/tmp/paralife-deploy-<commit>`.
 - Cloudflare tunnel logs contain historical reconnect/origin stream errors from before this deployment; public health and app routes were reachable after deployment.
 - `npm ci` reports 1 moderate and 1 high audit finding; not changed in this deploy.
 
@@ -872,9 +872,9 @@ Not deployed. This session's changes are merged to `main` and pushed to `origin/
 ## [2026-07-14] — Deploy React-Only Security-Clean Build
 
 ### 🚀 Deploy
-- Source production: exact commit `491728e3c2953b4c15e63ee642a51ab7ca2775b3` dari clean deployment source `/home/al/Workspace/deployments/paralife-ai/491728e`.
+- Source production: exact commit `491728e3c2953b4c15e63ee642a51ab7ca2775b3` dari clean deployment source `<deployment-checkout-path>/491728e`.
 - Production-only Compose override menambahkan external network `proxy-net` tanpa mengubah tracked source atau `backend/compose.yaml`.
-- Backup DB: `paralife-predeploy-491728e-20260714-174116.sqlite3` retained; integrity `ok`; SHA-256 `51d672efd319233dc20537d8bded294684915e345d34bd78b4e06b30eb6b7739`.
+- Backup DB: `paralife-predeploy-491728e-20260714-174116.sqlite3` retained; integrity `ok`; SHA-256 `<redacted-sha256>`.
 - Rollback image: `paralife-ai:rollback-pre-491728e-20260714-174116` retained.
 - Migrasi schema: lightweight migrations diverifikasi idempotent pada salinan database; post-deploy integrity `ok`; counts tetap `tasks=57`, `activities=691`, `projects=17`, `users=3`.
 - Test lokal: backend 330/330 passed; frontend 168/168 passed; lint, typecheck, build, pip check, dan runtime npm audit passed.

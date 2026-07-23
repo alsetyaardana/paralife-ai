@@ -8,8 +8,6 @@ Finance invariants were checked before and after the migration and remained unch
 
 Current production source, backup, restore, and rollback facts are maintained in:
 
-- [Docker Production Guide](../deployment/DOCKER_PRODUCTION_GUIDE.md)
-- [Backup and Restore](../deployment/BACKUP_RESTORE.md)
-- [Rollback](../deployment/ROLLBACK.md)
+- [Deployment, Backup, and Rollback](../deployment/DEPLOYMENT.md)
 
 Detailed original evidence remains available in Git history.
