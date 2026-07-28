@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import secrets
 import time
 from datetime import datetime, timezone
@@ -19,6 +20,33 @@ from .auth import generate_mcp_token
 from .oauth_provider import AUTH_CODE_TTL_SECONDS, construct_redirect_uri
 
 router = APIRouter(tags=["mcp"])
+
+
+def _redirect_via_meta_refresh(url: str) -> HTMLResponse:
+    """Cross-origin redirect out of a POST /oauth/consent form submission.
+
+    A plain RedirectResponse here gets silently swallowed by Chrome: this
+    app's own CSP sends 'form-action self' (deliberately strict for every
+    other form in the app — login, settings, etc. should never redirect
+    off-site), and CSP3's form-action directive restricts not just the form's
+    immediate submission target but the *final* destination reached after
+    any redirect that submission triggers. Since the whole point of the OAuth
+    consent step is to hand control back to an external client's redirect_uri
+    (Claude, or whichever MCP client), that's exactly what form-action 'self'
+    blocks — server logs show the 302 succeeding every time, but the browser
+    never navigates. A meta-refresh is not a form submission, so form-action
+    doesn't apply to it; this keeps the site-wide CSP unweakened everywhere
+    else instead of loosening form-action globally."""
+    escaped_url = html.escape(url, quote=True)
+    return HTMLResponse(f"""
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta http-equiv="refresh" content="0;url={escaped_url}">
+<title>Mengalihkan…</title></head>
+<body style="font-family: system-ui, sans-serif; max-width: 440px; margin: 80px auto;">
+  <p>Mengalihkan kembali... Jika tidak otomatis pindah, <a href="{escaped_url}">klik di sini</a>.</p>
+</body></html>
+""", headers={"Cache-Control": "no-store"})
 
 
 class McpTokenCreateIn(BaseModel):
@@ -119,7 +147,7 @@ async def oauth_consent_submit(request: Request, db: Session = Depends(get_db)):
 
     if decision != "approve":
         redirect_url = construct_redirect_uri(pending.redirect_uri, error="access_denied", state=pending.state)
-        return RedirectResponse(redirect_url, status_code=302, headers={"Cache-Control": "no-store"})
+        return _redirect_via_meta_refresh(redirect_url)
 
     code = secrets.token_urlsafe(32)
     db.add(
@@ -138,4 +166,4 @@ async def oauth_consent_submit(request: Request, db: Session = Depends(get_db)):
     db.commit()
 
     redirect_url = construct_redirect_uri(pending.redirect_uri, code=code, state=pending.state)
-    return RedirectResponse(redirect_url, status_code=302, headers={"Cache-Control": "no-store"})
+    return _redirect_via_meta_refresh(redirect_url)
