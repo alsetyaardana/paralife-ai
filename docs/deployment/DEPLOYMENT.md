@@ -24,6 +24,70 @@ This document is the standard for both:
 - **Fresh install** — a VPS with no prior Paralife AI instance.
 - **Routine update** — an existing production instance getting a new commit.
 
+## Two ways to transfer the built image
+
+Both still follow "the VPS never builds" — only the transfer mechanism differs:
+
+1. **Docker Hub push/pull (recommended, `scripts/`)** — the dev machine pushes the built image to a
+   Docker Hub repo; the VPS `docker pull`s it directly. No file to `scp`, no manual checksum step
+   (the registry's own content-addressable pull already guarantees integrity). See
+   `scripts/build_and_push.sh` (dev machine) and `scripts/deploy.sh` + `scripts/backup.sh` (VPS) —
+   Part A′/B′ below.
+2. **`docker save` + `scp` + `docker load` (fallback)** — Part A/B further down, no registry
+   involved. Use this if Docker Hub is unreachable from either machine (this has happened before —
+   `auth.docker.io` TLS handshake timeouts from this dev machine's network — in which case retry
+   with `docker build --pull=false` to reuse locally-cached base layers, or fall back to this path
+   entirely).
+
+### Image tagging convention
+
+Each build is tagged **both** with a version (`vX.Y.Z`, bumped per release — the Owner decides
+when to bump) **and** the short git commit SHA, and pushed as both. On the VPS, whichever tag was
+just deployed is also retagged locally as `paralife-ai:production` — that floating alias is what
+`compose.yaml` actually references, so `compose.yaml` never needs to change between releases. Prior
+versions stay pullable/tagged for rollback; don't delete old version tags casually.
+
+## Part A′ — Build, verify, and push (dev machine, fast path)
+
+```bash
+docker login                      # once per machine; never scripted, never share the token/password
+DOCKERHUB_USER=<your-dockerhub-username> scripts/build_and_push.sh v1.0.0
+```
+
+This builds from a clean checkout (refuses to run with uncommitted tracked changes), verifies
+package versions, smoke-tests on a disposable container/port, and only pushes
+`docker.io/<user>/paralife-ai:v1.0.0` (+ the short-SHA tag) if the smoke test's health check
+returns 200.
+
+## Part B′ — Pull and deploy (VPS, fast path)
+
+```bash
+cd ~/app/paralife-ai
+DOCKERHUB_USER=<your-dockerhub-username> \
+PERMANENT_BACKUP_DIR=<your-permanent-backup-path> \
+scripts/deploy.sh v1.0.0
+```
+
+This backs up first (`scripts/backup.sh` — online SQLite backup, integrity check, uploads copy,
+checksum), tags the currently-running image for rollback, pulls and retags the new version as
+`paralife-ai:production`, then recreates via `docker compose up -d` and checks `/health`. It does
+**not** touch `.env.production` — if the release adds a new required env var, edit that file
+yourself first (same rule as the manual path: `nano`, never a shell one-liner, so secrets never hit
+`~/.bash_history`).
+
+`scripts/backup.sh` can also be run standalone at any time for a routine backup, independent of a
+deploy:
+
+```bash
+PERMANENT_BACKUP_DIR=<your-permanent-backup-path> scripts/backup.sh
+```
+
+---
+
+The rest of this document (Part A/B below) is the original `docker save`/`scp`/`docker load` path —
+keep it as the documented fallback even once the Docker Hub path is the default, since it has no
+external dependency beyond SSH access to the VPS.
+
 ## Current production facts (shape, not real values)
 
 - Compose project/service: `app` (container name `paralife-ai`, image tag `paralife-ai:production`).
