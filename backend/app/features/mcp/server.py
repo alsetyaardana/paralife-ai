@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from urllib.parse import urlparse
+
 from fastapi import FastAPI
 from starlette.middleware.authentication import AuthenticationMiddleware
 
@@ -8,6 +10,7 @@ from mcp.server.auth.middleware.bearer_auth import BearerAuthBackend
 from mcp.server.auth.provider import ProviderTokenVerifier
 from mcp.server.fastmcp import FastMCP
 from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, RevocationOptions
+from mcp.server.transport_security import TransportSecuritySettings
 
 from ...core.config import get_settings
 from . import tools
@@ -23,6 +26,21 @@ settings = get_settings()
 _ISSUER_URL = settings.public_base_url.rstrip("/")
 _RESOURCE_URL = f"{_ISSUER_URL}/mcp"
 _CONSENT_URL = f"{_ISSUER_URL}/oauth/consent"
+_PARSED_BASE_URL = urlparse(_ISSUER_URL)
+_HOST_HEADER = _PARSED_BASE_URL.netloc  # includes :port if PUBLIC_BASE_URL has one
+
+# FastMCP auto-enables DNS-rebinding-protection host/origin checks, but ONLY
+# with the localhost-pattern allowlist it ships with — it has no idea what
+# real domain we're deployed at. Without this, every real request to /mcp is
+# rejected before it does anything ("Invalid Host header: hub.alindra.my.id"
+# logged by the SDK itself) even though the rest of the app works fine, since
+# that check is separate from (and in addition to) Starlette's own
+# TrustedHostMiddleware in main.py.
+_TRANSPORT_SECURITY = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=[_HOST_HEADER, "127.0.0.1:*", "localhost:*"],
+    allowed_origins=[_ISSUER_URL, "http://127.0.0.1:*", "http://localhost:*"],
+)
 
 oauth_provider = ParalifeOAuthProvider(consent_url=_CONSENT_URL)
 
@@ -57,6 +75,7 @@ mcp_server = FastMCP(
         revocation_options=RevocationOptions(enabled=True),
         required_scopes=["full"],
     ),
+    transport_security=_TRANSPORT_SECURITY,
 )
 
 for _fn in (
