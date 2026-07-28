@@ -1,21 +1,46 @@
 from __future__ import annotations
 
 from ...core.database import SessionLocal
-from ...core.dates import utcnow
+from ...core.dates import business_today, utcnow
 from ...core.helpers import apply_lifecycle_transition
-from ...core.schemas import ActivityIn, ProjectIn, TaskIn, TimeboxPatchIn
-from ...models import Activity, Task
+from ...core.schemas import ActivityIn, NoteIn, ProjectIn, RoutineCompleteIn, RoutineIn, TaskIn, TimeboxPatchIn
+from ...models import Activity, Note, Project, Routine, Task
 
-from ..ardspace.router import list_areas_all, list_routines_all
+from ..ardfinance.router import (
+    create_transaction as _create_finance_transaction_endpoint,
+    get_summary as _get_finance_summary_endpoint,
+    list_accounts as _list_finance_accounts_endpoint,
+    list_transactions as _list_finance_transactions_endpoint,
+    update_transaction as _update_finance_transaction_endpoint,
+)
+from ..ardfinance.schemas import TransactionCreate, TransactionUpdate
+from ..ardspace.router import (
+    complete_routine as _complete_routine_endpoint,
+    create_routine as _create_routine_endpoint,
+    list_areas_all, list_routines_all,
+    uncomplete_routine as _uncomplete_routine_endpoint,
+    update_routine as _update_routine_endpoint,
+)
 from ..command_day.router import command_day, patch_timebox
+from ..notes.router import (
+    create_note as _create_note_endpoint,
+    delete_note as _delete_note_endpoint,
+    update_note as _update_note_endpoint,
+)
 from ..search.router import search as _search_endpoint
 from ..workspace.router import (
     create_activity as _create_activity_endpoint,
     create_project as _create_project_endpoint,
     create_task as _create_task_endpoint,
+    delete_activity as _delete_activity_endpoint,
+    delete_project as _delete_project_endpoint,
+    delete_task as _delete_task_endpoint,
     list_categories as _list_categories_endpoint,
     list_projects as _list_projects_endpoint,
     list_workspace_items as _list_workspace_items_endpoint,
+    update_activity as _update_activity_endpoint,
+    update_project as _update_project_endpoint,
+    update_task as _update_task_endpoint,
 )
 
 # ── Read tools ─────────────────────────────────────────────────────────────
@@ -188,3 +213,320 @@ def update_timebox(
     with SessionLocal() as db:
         payload = TimeboxPatchIn(timebox_date=timebox_date, timebox_start=timebox_start, timebox_end=timebox_end)
         return patch_timebox(entity_type=entity_type, item_id=id, payload=payload, _auth=None, db=db)
+
+
+# ── Update / delete tools ────────────────────────────────────────────────────
+# Every "update" tool fetches the existing row first, merges only the
+# explicitly-provided (non-None) fields onto the existing values, then builds
+# the full-body payload schema the wrapped endpoint requires (these endpoints
+# take a full ProjectIn/TaskIn/ActivityIn/etc, not a partial patch).
+
+
+def update_project(
+    id: int,
+    name: str | None = None,
+    description: str | None = None,
+    deadline: str | None = None,
+    status: str | None = None,
+    category_id: int | None = None,
+) -> dict:
+    """Update a project's fields; unspecified fields keep their current value. Module cannot be changed."""
+    with SessionLocal() as db:
+        item = db.get(Project, id)
+        if not item:
+            raise ValueError(f"Project {id} tidak ditemukan")
+        payload = ProjectIn(
+            module=item.module,
+            category_id=category_id if category_id is not None else item.category_id,
+            name=name if name is not None else item.name,
+            description=description if description is not None else item.description,
+            deadline=deadline if deadline is not None else item.deadline,
+            status=status if status is not None else item.status,
+        )
+        return _update_project_endpoint(item_id=id, payload=payload, _auth=None, db=db)
+
+
+def delete_project(id: int) -> dict:
+    """Delete a project and its tasks/attachments."""
+    with SessionLocal() as db:
+        return _delete_project_endpoint(item_id=id, _auth=None, db=db)
+
+
+def update_task(
+    id: int,
+    title: str | None = None,
+    notes: str | None = None,
+    quadrant: str | None = None,
+    status: str | None = None,
+    progress: int | None = None,
+    deadline: str | None = None,
+    estimate_minutes: int | None = None,
+) -> dict:
+    """Update a task's fields; unspecified fields keep their current value."""
+    with SessionLocal() as db:
+        item = db.get(Task, id)
+        if not item:
+            raise ValueError(f"Task {id} tidak ditemukan")
+        payload = TaskIn(
+            module=None,
+            project_id=item.project_id,
+            activity_type=item.activity_type,
+            title=title if title is not None else item.title,
+            notes=notes if notes is not None else item.notes,
+            outcome=item.outcome,
+            quadrant=quadrant if quadrant is not None else item.quadrant,
+            status=status if status is not None else item.status,
+            progress=progress if progress is not None else item.progress,
+            deadline=deadline if deadline is not None else item.deadline,
+            timebox_date=item.timebox_date,
+            timebox_start=item.timebox_start,
+            timebox_end=item.timebox_end,
+            estimate_minutes=estimate_minutes if estimate_minutes is not None else item.estimate_minutes,
+            actual_minutes=item.actual_minutes,
+        )
+        return _update_task_endpoint(item_id=id, payload=payload, _auth=None, db=db)
+
+
+def delete_task(id: int) -> dict:
+    """Delete a task and its attachments."""
+    with SessionLocal() as db:
+        return _delete_task_endpoint(item_id=id, _auth=None, db=db)
+
+
+def update_activity(
+    id: int,
+    title: str | None = None,
+    notes: str | None = None,
+    quadrant: str | None = None,
+    status: str | None = None,
+    deadline: str | None = None,
+    estimate_minutes: int | None = None,
+    category_id: int | None = None,
+) -> dict:
+    """Update an activity's fields; unspecified fields keep their current value."""
+    with SessionLocal() as db:
+        item = db.get(Activity, id)
+        if not item:
+            raise ValueError(f"Activity {id} tidak ditemukan")
+        payload = ActivityIn(
+            module=item.module,
+            category_id=category_id if category_id is not None else item.category_id,
+            activity_type=item.activity_type,
+            title=title if title is not None else item.title,
+            notes=notes if notes is not None else item.notes,
+            outcome=item.outcome,
+            quadrant=quadrant if quadrant is not None else item.quadrant,
+            status=status if status is not None else item.status,
+            deadline=deadline if deadline is not None else item.deadline,
+            timebox_date=item.timebox_date,
+            timebox_start=item.timebox_start,
+            timebox_end=item.timebox_end,
+            estimate_minutes=estimate_minutes if estimate_minutes is not None else item.estimate_minutes,
+            actual_minutes=item.actual_minutes,
+        )
+        return _update_activity_endpoint(item_id=id, payload=payload, _auth=None, db=db)
+
+
+def delete_activity(id: int) -> dict:
+    """Delete an activity and its attachments."""
+    with SessionLocal() as db:
+        return _delete_activity_endpoint(item_id=id, _auth=None, db=db)
+
+
+def create_note(
+    module: str,
+    entry_type: str,
+    title: str,
+    content: str,
+    category_id: int | None = None,
+    note_date: str | None = None,
+) -> dict:
+    """Create a Note or Blog draft (entry_type selects which: diary/journal/insight/technical for Notes, draft_blog/public_blog for Blog)."""
+    with SessionLocal() as db:
+        payload = NoteIn(
+            category_id=category_id,
+            entry_type=entry_type,
+            title=title,
+            content=content,
+            note_date=note_date or business_today(),
+        )
+        return _create_note_endpoint(payload=payload, _auth=None, db=db)
+
+
+def update_note(
+    id: int,
+    title: str | None = None,
+    content: str | None = None,
+    category_id: int | None = None,
+    status: str | None = None,
+) -> dict:
+    """Update a note's title/content/category/status; unspecified fields keep their current value. entry_type cannot be changed here — it is immutable across publish/convert."""
+    with SessionLocal() as db:
+        item = db.get(Note, id)
+        if not item:
+            raise ValueError(f"Note {id} tidak ditemukan")
+        payload = NoteIn(
+            category_id=category_id if category_id is not None else item.category_id,
+            entry_type=item.entry_type,
+            title=title if title is not None else item.title,
+            slug=item.slug,
+            content=content if content is not None else item.content,
+            keywords=item.keywords,
+            status=status if status is not None else item.status,
+            visibility=item.visibility,
+            note_date=item.note_date,
+        )
+        return _update_note_endpoint(item_id=id, payload=payload, _auth=None, db=db)
+
+
+def delete_note(id: int) -> dict:
+    """Delete a note or blog entry and its attachments."""
+    with SessionLocal() as db:
+        return _delete_note_endpoint(item_id=id, _auth=None, db=db)
+
+
+def create_routine(
+    area_id: int,
+    module: str,
+    title: str,
+    cadence: str,
+    description: str = "",
+    days: str = "",
+    estimate_minutes: int = 0,
+) -> dict:
+    """Create a recurring routine/habit under an area. cadence: 'daily'/'weekly'/'weekday'/'custom' (weekly/custom need days)."""
+    with SessionLocal() as db:
+        payload = RoutineIn(
+            area_id=area_id, module=module, title=title, description=description,
+            cadence=cadence, days=days, estimate_minutes=estimate_minutes,
+        )
+        return _create_routine_endpoint(payload=payload, _auth=None, db=db)
+
+
+def update_routine(
+    id: int,
+    title: str | None = None,
+    cadence: str | None = None,
+    description: str | None = None,
+    status: str | None = None,
+) -> dict:
+    """Update a routine's fields; unspecified fields keep their current value."""
+    with SessionLocal() as db:
+        item = db.get(Routine, id)
+        if not item:
+            raise ValueError(f"Routine {id} tidak ditemukan")
+        payload = RoutineIn(
+            area_id=item.area_id,
+            module=item.module,
+            title=title if title is not None else item.title,
+            description=description if description is not None else item.description,
+            cadence=cadence if cadence is not None else item.cadence,
+            days=item.days,
+            time_window=item.time_window,
+            estimate_minutes=item.estimate_minutes,
+            checklist=item.checklist,
+            status=status if status is not None else item.status,
+            sort_order=item.sort_order,
+        )
+        return _update_routine_endpoint(item_id=id, payload=payload, _auth=None, db=db)
+
+
+def complete_routine(id: int, done_date: str | None = None, notes: str = "") -> dict:
+    """Mark a routine as done for a date (defaults to today)."""
+    with SessionLocal() as db:
+        payload = RoutineCompleteIn(done_date=done_date or business_today(), notes=notes)
+        return _complete_routine_endpoint(item_id=id, payload=payload, _auth=None, db=db)
+
+
+def uncomplete_routine(id: int, date: str) -> dict:
+    """Undo a routine's completion for a given date (YYYY-MM-DD)."""
+    with SessionLocal() as db:
+        return _uncomplete_routine_endpoint(item_id=id, date=date, _auth=None, db=db)
+
+
+# ── Ardfinance tools ─────────────────────────────────────────────────────────
+
+_FINANCE_DIRECTIONS = {"income", "expense"}
+_FINANCE_PURPOSES = {"personal", "reimbursable", "transfer"}
+_FINANCE_STATUSES = {"pending", "settled", "cancelled", "reimbursed"}
+
+
+def list_finance_accounts() -> list[dict]:
+    """List Ardfinance accounts (cash/bank/e-wallet/credit/investment/other) with computed balances."""
+    with SessionLocal() as db:
+        return _list_finance_accounts_endpoint(db=db, _auth=None)
+
+
+def list_finance_transactions(
+    account_id: int | None = None,
+    direction: str | None = None,
+    purpose: str | None = None,
+    status: str | None = None,
+    category_id: int | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    page: int = 1,
+    page_size: int = 25,
+) -> dict:
+    """List Ardfinance transactions with optional filters, paginated."""
+    with SessionLocal() as db:
+        return _list_finance_transactions_endpoint(
+            account_id=account_id, direction=direction, purpose=purpose, status=status,
+            category_id=category_id, date_from=date_from, date_to=date_to,
+            page=page, page_size=page_size, db=db, _auth=None,
+        )
+
+
+def create_finance_transaction(
+    account_id: int,
+    direction: str,
+    amount: int,
+    category_id: int | None = None,
+    purpose: str = "personal",
+    description: str = "",
+    date: str | None = None,
+) -> dict:
+    """Create an Ardfinance transaction. direction: 'income'/'expense'; purpose: 'personal'/'reimbursable'/'transfer'."""
+    if direction not in _FINANCE_DIRECTIONS:
+        raise ValueError(f"direction tidak valid, harus salah satu dari: {sorted(_FINANCE_DIRECTIONS)}")
+    if purpose not in _FINANCE_PURPOSES:
+        raise ValueError(f"purpose tidak valid, harus salah satu dari: {sorted(_FINANCE_PURPOSES)}")
+    with SessionLocal() as db:
+        payload = TransactionCreate(
+            account_id=account_id, category_id=category_id, direction=direction, purpose=purpose,
+            amount=amount, description=description, transaction_date=date or business_today(),
+        )
+        return _create_finance_transaction_endpoint(payload=payload, db=db, _auth=None)
+
+
+def update_finance_transaction(
+    id: int,
+    amount: int | None = None,
+    category_id: int | None = None,
+    purpose: str | None = None,
+    status: str | None = None,
+    description: str | None = None,
+    date: str | None = None,
+) -> dict:
+    """Update an Ardfinance transaction's amount/category/status/description/date. direction/account/purpose cannot be changed here — TransactionUpdate has no purpose field, so `purpose` is validated but not applied."""
+    if status is not None and status not in _FINANCE_STATUSES:
+        raise ValueError(f"status tidak valid, harus salah satu dari: {sorted(_FINANCE_STATUSES)}")
+    if purpose is not None and purpose not in _FINANCE_PURPOSES:
+        raise ValueError(f"purpose tidak valid, harus salah satu dari: {sorted(_FINANCE_PURPOSES)}")
+    with SessionLocal() as db:
+        payload = TransactionUpdate(
+            category_id=category_id, status=status, description=description,
+            transaction_date=date, amount=amount,
+        )
+        return _update_finance_transaction_endpoint(tx_id=id, payload=payload, db=db, _auth=None)
+
+
+# NOTE: purpose is intentionally validated but not forwarded above — the
+# ardfinance TransactionUpdate schema (backend/app/features/ardfinance/schemas.py)
+# does not expose a purpose field on update, only on create.
+
+
+def get_finance_summary(month: str | None = None, account_id: int | None = None) -> dict:
+    """Get Ardfinance monthly summary (total income/expense/net, outstanding receivables, by-category breakdown). month: YYYY-MM, defaults to current month."""
+    with SessionLocal() as db:
+        return _get_finance_summary_endpoint(month=month or business_today().strftime("%Y-%m"), account_id=account_id, db=db, _auth=None)

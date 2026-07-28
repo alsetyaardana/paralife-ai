@@ -17,7 +17,7 @@ import { CategoryList } from './pages/finance/categories/CategoryList'
 import { ImportPage } from './pages/finance/import/ImportPage'
 import { ImportHistoryList } from './pages/finance/import/ImportHistoryList'
 import { ImportBatchDetail } from './pages/finance/import/ImportBatchDetail'
-import { ReportsPlaceholder } from './pages/finance/reports/ReportsPlaceholder'
+import { ReportsPage } from './pages/finance/reports/ReportsPage'
 import { WorkspaceLayout } from './pages/workspace/WorkspaceLayout'
 import { ArdspaceLayout } from './pages/workspace/ArdspaceLayout'
 import { WorkspaceOverview } from './pages/workspace/WorkspaceOverview'
@@ -138,7 +138,7 @@ export function App() {
                     <Route path="import" element={<ImportPage />} />
                     <Route path="import/history" element={<ImportHistoryList />} />
                     <Route path="import/history/:id" element={<ImportBatchDetail />} />
-                    <Route path="reports" element={<ReportsPlaceholder />} />
+                    <Route path="reports" element={<ReportsPage />} />
                   </Route>
 
                   {/* Ardnotes — one Note entity, two workflows split by

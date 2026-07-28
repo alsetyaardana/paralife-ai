@@ -347,76 +347,81 @@ export function SettingsPage() {
       <section className={styles.section}>
         <h3 className={styles.sectionTitle}>MCP Access</h3>
 
-        <p className={styles.sectionSubtitle}>Client Tersambung (OAuth)</p>
-        <p className={styles.hint}>
-          Client yang terhubung lewat login + izin (mis. Claude Desktop/Code, claude.ai) — bukan
-          lewat token manual. Putuskan di sini kalau sudah tidak dipakai.
-        </p>
-        {oauthClients.length === 0 ? (
-          <p className={styles.hint}>Belum ada client yang tersambung lewat OAuth.</p>
-        ) : (
-          <div style={{ marginBottom: 16 }}>
-            {oauthClients.map(client => (
-              <div key={client.client_id} className={styles.profileRow}>
-                <div>
-                  <div className={styles.profileName}>{client.client_name}</div>
-                  <div className={styles.profileRole}>
-                    {client.connected_at ? `Tersambung sejak ${new Date(client.connected_at).toLocaleString('id-ID')}` : ''}
-                    {client.last_active_at ? ` · Terakhir aktif ${new Date(client.last_active_at).toLocaleString('id-ID')}` : ''}
+        <div className={styles.mcpSubsection}>
+          <p className={styles.sectionSubtitle}>Client Tersambung (OAuth)</p>
+          <p className={styles.hint}>
+            Client yang terhubung lewat login + izin (mis. Claude Desktop/Code, claude.ai) — bukan
+            lewat token manual. Putuskan di sini kalau sudah tidak dipakai.
+          </p>
+          {oauthClients.length === 0 ? (
+            <p className={styles.hint}>Belum ada client yang tersambung lewat OAuth.</p>
+          ) : (
+            <div>
+              {oauthClients.map(client => (
+                <div key={client.client_id} className={[styles.profileRow, styles.profileRowCompact].join(' ')}>
+                  <div>
+                    <div className={styles.profileName}>{client.client_name}</div>
+                    <div className={styles.profileRole}>
+                      {client.connected_at ? `Tersambung sejak ${new Date(client.connected_at).toLocaleString('id-ID')}` : ''}
+                      {client.last_active_at ? ` · Terakhir aktif ${new Date(client.last_active_at).toLocaleString('id-ID')}` : ''}
+                    </div>
                   </div>
+                  <Button variant="danger" size="sm" onClick={() => handleDisconnectOAuthClient(client.client_id)}>
+                    Putuskan
+                  </Button>
                 </div>
-                <Button variant="secondary" size="sm" onClick={() => handleDisconnectOAuthClient(client.client_id)}>
-                  Putuskan
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className={styles.divider} />
-        <p className={styles.sectionSubtitle}>Token Manual (Bearer)</p>
-        <p className={styles.hint}>
-          Token untuk MCP client yang tidak lewat alur OAuth. Token hanya ditampilkan sekali saat
-          dibuat — simpan baik-baik.
-        </p>
-
-        {newMcpToken && (
-          <div className={styles.maskedKey} style={{ wordBreak: 'break-all', marginBottom: 12 }}>
-            {newMcpToken}
-          </div>
-        )}
-
-        <div className={styles.keyRow} style={{ marginBottom: 12 }}>
-          <Input
-            value={mcpLabel}
-            onChange={e => setMcpLabel(e.target.value)}
-            placeholder="Nama client, mis. Claude Desktop"
-          />
-          <Button type="button" variant="secondary" size="sm" onClick={handleCreateMcpToken} disabled={mcpCreating}>
-            {mcpCreating ? 'Membuat…' : 'Generate Token'}
-          </Button>
+              ))}
+            </div>
+          )}
         </div>
 
-        {mcpTokens.length === 0 ? (
-          <p className={styles.hint}>Belum ada token manual.</p>
-        ) : (
-          <div>
-            {mcpTokens.map(token => (
-              <div key={token.id} className={styles.profileRow}>
-                <div>
-                  <div className={styles.profileName}>{token.label}</div>
-                  <div className={styles.profileRole}>
-                    Dibuat {new Date(token.created_at).toLocaleString('id-ID')}
-                    {token.last_used_at ? ` · Terakhir dipakai ${new Date(token.last_used_at).toLocaleString('id-ID')}` : ''}
-                  </div>
-                </div>
-                <Button variant="secondary" size="sm" onClick={() => handleRevokeMcpToken(token.id)}>
-                  Cabut
-                </Button>
-              </div>
-            ))}
+        <div className={styles.divider} />
+
+        <div className={styles.mcpSubsection}>
+          <p className={styles.sectionSubtitle}>Token Manual (Bearer)</p>
+          <p className={styles.hint}>
+            Token untuk MCP client yang tidak lewat alur OAuth. Token hanya ditampilkan sekali saat
+            dibuat — simpan baik-baik.
+          </p>
+
+          {newMcpToken && (
+            <div className={styles.maskedKey}>
+              {newMcpToken}
+            </div>
+          )}
+
+          <div className={styles.tokenCreateRow}>
+            <Input
+              value={mcpLabel}
+              onChange={e => setMcpLabel(e.target.value)}
+              placeholder="Nama client, mis. Claude Desktop"
+            />
+            <Button type="button" variant="primary" size="sm" onClick={handleCreateMcpToken} disabled={mcpCreating}>
+              {mcpCreating ? 'Membuat…' : 'Generate Token'}
+            </Button>
           </div>
-        )}
+
+          {mcpTokens.length === 0 ? (
+            <p className={styles.hint}>Belum ada token manual.</p>
+          ) : (
+            <div>
+              {mcpTokens.map(token => (
+                <div key={token.id} className={[styles.profileRow, styles.profileRowCompact].join(' ')}>
+                  <div>
+                    <div className={styles.profileName}>{token.label}</div>
+                    <div className={styles.profileRole}>
+                      Dibuat {new Date(token.created_at).toLocaleString('id-ID')}
+                      {token.last_used_at ? ` · Terakhir dipakai ${new Date(token.last_used_at).toLocaleString('id-ID')}` : ''}
+                    </div>
+                  </div>
+                  <Button variant="danger" size="sm" onClick={() => handleRevokeMcpToken(token.id)}>
+                    Cabut
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Backup nav */}

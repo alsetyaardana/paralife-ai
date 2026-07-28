@@ -41,6 +41,22 @@
   gap: var(--space-4);
 }
 
+/* Modifier for no-avatar rows (OAuth client rows, token rows). Unlike the
+   Profil row (avatar + text + button, left-aligned by design), these rows
+   are just a text block and a trailing action button — space-between keeps
+   the button pinned right regardless of label length, without touching the
+   Profil section's avatar layout. */
+.profileRowCompact {
+  justify-content: space-between;
+}
+
+.mcpSubsection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
 .avatar {
   width: 44px;
   height: 44px;
@@ -109,6 +125,15 @@
   gap: var(--space-1);
 }
 
+/* Input+Button "Generate Token" control — a single row, unlike .keyRow's
+   column stack used for the AI key masked-display block above an input. */
+.tokenCreateRow {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
 .maskedKey {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
@@ -117,6 +142,7 @@
   background: var(--color-bg);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+  word-break: break-all;
 }
 
 .clearLabel {
