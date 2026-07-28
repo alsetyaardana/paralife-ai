@@ -1,9 +1,16 @@
 from __future__ import annotations
 
+import secrets
+import time
+import uuid
 from urllib.parse import urlparse
 
 from fastapi import FastAPI
+from pydantic import ValidationError
 from starlette.middleware.authentication import AuthenticationMiddleware
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+from starlette.routing import Route
 
 from mcp.server.auth.middleware.auth_context import AuthContextMiddleware
 from mcp.server.auth.middleware.bearer_auth import BearerAuthBackend
@@ -11,6 +18,7 @@ from mcp.server.auth.provider import ProviderTokenVerifier
 from mcp.server.fastmcp import FastMCP
 from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, RevocationOptions
 from mcp.server.transport_security import TransportSecuritySettings
+from mcp.shared.auth import OAuthClientInformationFull, OAuthClientMetadata
 
 from ...core.config import get_settings
 from . import tools
@@ -95,6 +103,52 @@ for _fn in (
     mcp_server.add_tool(_fn)
 
 
+async def _register_client_public_by_default(request: Request) -> JSONResponse:
+    """Replaces the SDK's own POST /register handler (see mount_mcp below for
+    how it's shadowed). The SDK's RegistrationHandler hardcodes: 'If auth
+    method is None, default to client_secret_post' — forcing every client
+    that doesn't explicitly ask for a secret into a confidential-client flow
+    anyway. Real native/desktop MCP clients (Claude among them) commonly omit
+    token_endpoint_auth_method expecting a public, PKCE-only client, and never
+    send a client_secret at /token — which then fails ClientAuthenticator's
+    "Client secret is required" check. Default to "none" instead; an explicit
+    request for a confidential method is still honored."""
+    try:
+        body = await request.json()
+        client_metadata = OAuthClientMetadata.model_validate(body)
+    except (ValidationError, ValueError) as exc:
+        return JSONResponse({"error": "invalid_client_metadata", "error_description": str(exc)}, status_code=400)
+
+    if client_metadata.token_endpoint_auth_method is None:
+        client_metadata.token_endpoint_auth_method = "none"
+
+    if not {"authorization_code", "refresh_token"}.issubset(set(client_metadata.grant_types)):
+        return JSONResponse(
+            {"error": "invalid_client_metadata", "error_description": "grant_types must include authorization_code and refresh_token"},
+            status_code=400,
+        )
+    if "code" not in client_metadata.response_types:
+        return JSONResponse(
+            {"error": "invalid_client_metadata", "error_description": "response_types must include 'code'"},
+            status_code=400,
+        )
+
+    client_secret = secrets.token_hex(32) if client_metadata.token_endpoint_auth_method != "none" else None
+    client_info = OAuthClientInformationFull(
+        client_id=str(uuid.uuid4()),
+        client_id_issued_at=int(time.time()),
+        client_secret=client_secret,
+        redirect_uris=client_metadata.redirect_uris,
+        token_endpoint_auth_method=client_metadata.token_endpoint_auth_method,
+        grant_types=client_metadata.grant_types,
+        response_types=client_metadata.response_types,
+        client_name=client_metadata.client_name,
+        scope=client_metadata.scope or "full",
+    )
+    await oauth_provider.register_client(client_info)
+    return JSONResponse(client_info.model_dump(mode="json", exclude_none=True), status_code=201)
+
+
 def mount_mcp(app: FastAPI) -> None:
     """Splice the MCP + OAuth routes directly into the main app's route
     table (not app.mount(), see the streamable_http_path comment above).
@@ -113,6 +167,9 @@ def mount_mcp(app: FastAPI) -> None:
     header is simply left unauthenticated by this backend and continues on
     to whatever auth *that* route actually requires — cookie+CSRF for the
     rest of the app, RequireAuthMiddleware's scope check for /mcp)."""
+    # Inserted BEFORE the SDK's own routes so it matches first and shadows
+    # the SDK's built-in POST /register (see _register_client_public_by_default).
+    app.router.routes.insert(0, Route("/register", endpoint=_register_client_public_by_default, methods=["POST"]))
     app.router.routes.extend(mcp_server.streamable_http_app().routes)
     token_verifier = ProviderTokenVerifier(oauth_provider)
     app.add_middleware(AuthContextMiddleware)
