@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { settingsApi } from '../../api/settings'
 import type { AISettings, AISettingsIn } from '../../api/settings'
+import { mcpApi } from '../../api/mcp'
+import type { McpToken } from '../../api/mcp'
 import { Button } from '../../components/Button/Button'
 import { Input } from '../../components/Input/Input'
 import { Select } from '../../components/Select/Select'
@@ -69,6 +71,10 @@ export function SettingsPage() {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [testing, setTesting] = useState(false)
+  const [mcpTokens, setMcpTokens] = useState<McpToken[]>([])
+  const [mcpLabel, setMcpLabel] = useState('')
+  const [mcpCreating, setMcpCreating] = useState(false)
+  const [newMcpToken, setNewMcpToken] = useState('')
 
   async function loadSettings() {
     setLoading(true)
@@ -84,7 +90,16 @@ export function SettingsPage() {
     }
   }
 
-  useEffect(() => { loadSettings() }, [])
+  async function loadMcpTokens() {
+    try {
+      const data = await mcpApi.listTokens()
+      setMcpTokens(data.tokens)
+    } catch {
+      // Non-fatal: MCP section just stays empty if this fails.
+    }
+  }
+
+  useEffect(() => { loadSettings(); loadMcpTokens() }, [])
 
   function set<K extends keyof FormState>(k: K, v: FormState[K]) {
     setForm(prev => prev ? { ...prev, [k]: v } : prev)
@@ -131,6 +146,30 @@ export function SettingsPage() {
       showToast(err instanceof Error ? err.message : 'Koneksi AI gagal', 'error')
     } finally {
       setTesting(false)
+    }
+  }
+
+  async function handleCreateMcpToken() {
+    setMcpCreating(true)
+    try {
+      const created = await mcpApi.createToken(mcpLabel.trim() || 'MCP Client')
+      setNewMcpToken(created.token)
+      setMcpLabel('')
+      await loadMcpTokens()
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Gagal membuat token MCP', 'error')
+    } finally {
+      setMcpCreating(false)
+    }
+  }
+
+  async function handleRevokeMcpToken(id: number) {
+    try {
+      await mcpApi.revokeToken(id)
+      await loadMcpTokens()
+      showToast('Token MCP dicabut', 'success')
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Gagal mencabut token', 'error')
     }
   }
 
@@ -282,6 +321,55 @@ export function SettingsPage() {
             </Button>
           </div>
         </form>
+      </section>
+
+      {/* MCP tokens */}
+      <section className={styles.section}>
+        <h3 className={styles.sectionTitle}>MCP Access</h3>
+        <p className={styles.hint}>
+          Token untuk MCP client (mis. Claude Desktop/Code) mengakses Paralife langsung. Token
+          hanya ditampilkan sekali saat dibuat — simpan baik-baik.
+        </p>
+
+        {newMcpToken && (
+          <div className={styles.maskedKey} style={{ wordBreak: 'break-all', marginBottom: 12 }}>
+            {newMcpToken}
+          </div>
+        )}
+
+        <div className={styles.keyRow} style={{ marginBottom: 12 }}>
+          <Input
+            value={mcpLabel}
+            onChange={e => setMcpLabel(e.target.value)}
+            placeholder="Nama client, mis. Claude Desktop"
+          />
+          <Button type="button" variant="secondary" size="sm" onClick={handleCreateMcpToken} disabled={mcpCreating}>
+            {mcpCreating ? 'Membuat…' : 'Generate Token'}
+          </Button>
+        </div>
+
+        {mcpTokens.length === 0 ? (
+          <p className={styles.hint}>Belum ada token MCP.</p>
+        ) : (
+          <div>
+            {mcpTokens.map(token => (
+              <div key={token.id} className={styles.profileRow}>
+                <div>
+                  <div className={styles.profileName}>{token.label}{token.revoked ? ' (dicabut)' : ''}</div>
+                  <div className={styles.profileRole}>
+                    Dibuat {new Date(token.created_at).toLocaleString('id-ID')}
+                    {token.last_used_at ? ` · Terakhir dipakai ${new Date(token.last_used_at).toLocaleString('id-ID')}` : ''}
+                  </div>
+                </div>
+                {!token.revoked && (
+                  <Button variant="secondary" size="sm" onClick={() => handleRevokeMcpToken(token.id)}>
+                    Cabut
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Backup nav */}

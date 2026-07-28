@@ -34,6 +34,20 @@ def default_workspace_category_id(db: Session) -> int | None:
     return category.id if category else None
 
 
+def resolved_category_id(db: Session, module: str, raw_category_id, default_category: int | None) -> int | None:
+    if module != "workspace":
+        return None
+    try:
+        candidate = int(raw_category_id) if raw_category_id is not None else None
+    except (TypeError, ValueError):
+        candidate = None
+    if candidate is not None:
+        category = db.get(Category, candidate)
+        if category and category.module == "workspace":
+            return candidate
+    return default_category
+
+
 def normalized_ai_items(raw_items: list, module: str, db: Session) -> list[dict]:
     allowed_types = {"project", "activity", "task", "note"}
     allowed_status = {"todo", "doing", "done", "active", "draft", "ready"}
@@ -48,11 +62,14 @@ def normalized_ai_items(raw_items: list, module: str, db: Session) -> list[dict]
         title = str(raw.get("title") or raw.get("name") or "").strip()[:240]
         if not title:
             continue
-        estimate = raw.get("estimate_minutes", 0)
+        estimate = raw.get("estimate_minutes")
+        if estimate is None:
+            estimate = raw.get("estimated_minutes", 0)
         try:
             estimate = max(0, int(estimate or 0))
         except (TypeError, ValueError):
             estimate = 0
+        category_id = resolved_category_id(db, module, raw.get("category_id"), default_category)
         common = {
             "entity_type": entity_type,
             "title": title,
@@ -66,7 +83,7 @@ def normalized_ai_items(raw_items: list, module: str, db: Session) -> list[dict]
                 {
                     "entity_type": "project",
                     "module": module,
-                    "category_id": default_category if module == "workspace" else None,
+                    "category_id": category_id,
                     "name": title,
                     "description": common["notes"],
                     "deadline": raw.get("deadline") or raw.get("due_date") or None,
@@ -100,7 +117,7 @@ def normalized_ai_items(raw_items: list, module: str, db: Session) -> list[dict]
                 {
                     "entity_type": "activity",
                     "module": module,
-                    "category_id": default_category if module == "workspace" else None,
+                    "category_id": category_id,
                     "activity_type": raw.get("activity_type") or "general_task",
                     "title": title,
                     "notes": common["notes"],
@@ -227,7 +244,7 @@ async def call_ai_capture(payload: AICaptureIn, db: Session, row: AISettings) ->
         "Follow-up/chat kecil jangan dibuat berlebihan kecuali terkait project, leads, opportunity, meeting, POC, sizing, proposal, atau customer yang jelas. "
         "Untuk ardspace, routines adalah habit/recurring, bukan playbook. "
         "Task hanya boleh dibuat bila project_id eksplisit tersedia dari context. Kalau tidak, jadikan activity. "
-        "Tanggal harus YYYY-MM-DD atau null. Estimasi selalu integer menit. "
+        "Tanggal harus YYYY-MM-DD atau null. Estimasi selalu integer menit dengan key persis 'estimate_minutes' (bukan 'estimated_minutes'). "
         "Schema: {capture_title:string, summary:string, confidence:'low'|'medium'|'high', questions:string[], items:[object]}."
     )
     user_prompt = (
@@ -316,6 +333,16 @@ def command_day_context(db: Session) -> dict:
     }
 
 
+def _estimate_minutes(raw: dict) -> int:
+    value = raw.get("estimate_minutes")
+    if value is None:
+        value = raw.get("estimated_minutes", 0)
+    try:
+        return max(0, int(value or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
 def normalize_plan_action(raw: dict, db: Session) -> dict | None:
     if not isinstance(raw, dict):
         return None
@@ -370,7 +397,7 @@ def normalize_plan_action(raw: dict, db: Session) -> dict | None:
             "timebox_date": raw.get("timebox_date") or raw.get("due_date") or None,
             "timebox_start": raw.get("timebox_start") or None,
             "timebox_end": raw.get("timebox_end") or None,
-            "estimate_minutes": max(0, int(raw.get("estimate_minutes") or 0)),
+            "estimate_minutes": _estimate_minutes(raw),
             "actual_minutes": 0,
         }
     if action == "create_activity":
@@ -393,7 +420,7 @@ def normalize_plan_action(raw: dict, db: Session) -> dict | None:
             "timebox_date": raw.get("timebox_date") or raw.get("due_date") or None,
             "timebox_start": raw.get("timebox_start") or None,
             "timebox_end": raw.get("timebox_end") or None,
-            "estimate_minutes": max(0, int(raw.get("estimate_minutes") or 0)),
+            "estimate_minutes": _estimate_minutes(raw),
             "actual_minutes": 0,
         }
     if action in {"update_timebox", "reschedule"}:
@@ -408,7 +435,7 @@ def normalize_plan_action(raw: dict, db: Session) -> dict | None:
             "timebox_date": raw.get("timebox_date"),
             "timebox_start": raw.get("timebox_start") or None,
             "timebox_end": raw.get("timebox_end") or None,
-            "estimate_minutes": max(0, int(raw.get("estimate_minutes") or 0)),
+            "estimate_minutes": _estimate_minutes(raw),
             "reason": str(raw.get("reason") or "").strip(),
         }
     if action == "suggest_routine":
@@ -521,7 +548,7 @@ async def call_ai_day_plan(payload: AIPlanIn, db: Session, row: AISettings) -> d
         "jangan jadikan recurring sebagai project/task. "
         "Gunakan action hanya: create_project, create_task, create_activity, update_timebox, suggest_routine. "
         "Hormati INTENT dan TARGET_TYPE dari user. Jangan mengembalikan action yang tidak sesuai intent. "
-        "Tanggal harus YYYY-MM-DD. Jam HH:MM. Estimasi integer menit. "
+        "Tanggal harus YYYY-MM-DD. Jam HH:MM. Estimasi integer menit dengan key persis 'estimate_minutes' (bukan 'estimated_minutes'). "
                 "Schema: {plan_title:string, summary:string, load_status:'light'|'ok'|'heavy', confidence:'low'|'medium'|'high', "
         "questions:string[], actions:[object], schedule:[object], deferred:[object]}. "
         "PENTING: Objek dalam array actions WAJIB berupa flat JSON. Contoh BENAR: {\"action\": \"create_task\", \"title\": \"X\", \"project_ref\": 1}. Contoh SALAH: {\"type\": \"create_task\", \"params\": {\"title\": \"X\"}}. Dilarang membungkus parameter ke dalam nested object apapun! "

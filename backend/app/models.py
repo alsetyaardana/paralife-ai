@@ -307,6 +307,97 @@ class AISettings(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
 
+class McpToken(Base):
+    """A manually-generated long-lived personal access token (Settings > MCP
+    Access) — the "simple bearer token" auth mode for MCP clients that don't
+    do the OAuth dance. See the OAuth* models below for the full RFC-compliant
+    authorization-code + PKCE flow ("user" auth mode)."""
+
+    __tablename__ = "mcp_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    label: Mapped[str] = mapped_column(String(120), default="MCP Client", nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class OAuthClient(Base):
+    """A dynamically-registered OAuth client (RFC 7591) — one row per MCP
+    client application (e.g. one Claude Desktop install)."""
+
+    __tablename__ = "oauth_clients"
+
+    client_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    client_secret: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    client_name: Mapped[str] = mapped_column(String(200), default="MCP Client", nullable=False)
+    redirect_uris: Mapped[str] = mapped_column(Text, nullable=False)  # JSON list[str]
+    grant_types: Mapped[str] = mapped_column(Text, default='["authorization_code","refresh_token"]', nullable=False)
+    token_endpoint_auth_method: Mapped[str] = mapped_column(String(40), default="none", nullable=False)
+    scope: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
+class OAuthPendingAuthorization(Base):
+    """Holds an in-flight /authorize request between the SDK's own /authorize
+    route (which stores this and redirects to our consent page) and the user
+    approving/denying on that consent page."""
+
+    __tablename__ = "oauth_pending_authorizations"
+
+    request_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    client_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    scopes: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    code_challenge: Mapped[str] = mapped_column(Text, nullable=False)
+    redirect_uri: Mapped[str] = mapped_column(Text, nullable=False)
+    redirect_uri_provided_explicitly: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    resource: Mapped[str | None] = mapped_column(Text, nullable=True)
+    state: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
+class OAuthAuthCode(Base):
+    """A short-lived authorization code (RFC 6749 §4.1) issued once the user
+    approves consent, exchanged once for tokens at the /token endpoint."""
+
+    __tablename__ = "oauth_auth_codes"
+
+    code: Mapped[str] = mapped_column(String(128), primary_key=True)
+    client_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    scopes: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    code_challenge: Mapped[str] = mapped_column(Text, nullable=False)
+    redirect_uri: Mapped[str] = mapped_column(Text, nullable=False)
+    redirect_uri_provided_explicitly: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    resource: Mapped[str | None] = mapped_column(Text, nullable=True)
+    subject: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[float] = mapped_column(nullable=False)
+    consumed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
+class OAuthAccessToken(Base):
+    __tablename__ = "oauth_access_tokens"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    client_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    scopes: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    subject: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[int] = mapped_column(nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
+class OAuthRefreshToken(Base):
+    __tablename__ = "oauth_refresh_tokens"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    client_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    scopes: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    subject: Mapped[str] = mapped_column(String(64), nullable=False)
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
 class WorkAsset(Base):
     __tablename__ = "work_assets"
     __table_args__ = (

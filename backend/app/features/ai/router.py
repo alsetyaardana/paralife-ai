@@ -131,7 +131,7 @@ def ai_apply(payload: AIApplyIn, _auth: AuthContext = Depends(require_csrf), db:
                 model = TaskIn.model_validate(raw)
                 if not db.get(Project, model.project_id):
                     raise HTTPException(400, f"Project {model.project_id} tidak ditemukan")
-                item = Task(**model.model_dump())
+                item = Task(**model.model_dump(exclude={"module"}))
                 db.add(item)
                 db.flush()
                 created.append({"entity_type": "task", "id": item.id, "title": item.title})
@@ -191,7 +191,7 @@ def ai_apply_plan(payload: AIApplyPlanIn, _auth: AuthContext = Depends(require_c
                 if not data.get("project_id") or not db.get(Project, int(data["project_id"])):
                     raise HTTPException(400, f"Project untuk task {data.get('title', '')} tidak ditemukan")
                 model = TaskIn.model_validate(data)
-                item = Task(**model.model_dump())
+                item = Task(**model.model_dump(exclude={"module"}))
                 db.add(item)
                 db.flush()
                 created.append({"entity_type": "task", "id": item.id, "title": item.title})

@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     github_pages_repo: str = "alsetyaardana/notes-alindra"
     github_pages_branch: str = "main"
     blog_publish_utc_offset: str = "+07:00"
+    # Public origin this app is reachable at, no trailing slash — used as the
+    # OAuth issuer_url/resource_server_url for the MCP server (RFC 8414/9728
+    # need a real, externally-reachable absolute URL, not just Host header
+    # guesswork). Must be the real https production domain in production.
+    public_base_url: str = "http://127.0.0.1:8380"
 
     @field_validator("app_secret_key")
     @classmethod

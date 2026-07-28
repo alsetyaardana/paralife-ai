@@ -40,6 +40,8 @@ from .features.command_day.router import router as command_day_router
 from .features.files.router import router as files_router
 from .features.focus.router import router as focus_router
 from .features.search.router import router as search_router
+from .features.mcp.router import router as mcp_router
+from .features.mcp.server import mcp_server, mount_mcp
 from .features.notes.router import router as notes_router
 from .features.tools.router import router as tools_router
 from .features.workspace.router import router as workspace_router
@@ -64,7 +66,12 @@ async def lifespan(_app: FastAPI):
         if db.get(AISettings, 1) is None:
             db.add(AISettings(id=1))
         db.commit()
-    yield
+    # The mounted MCP Streamable HTTP app needs its own session manager
+    # lifespan active for the duration of the process — entering it here
+    # combines it with this app's own startup/shutdown instead of relying on
+    # ASGI sub-app lifespan propagation (not guaranteed for a `Mount`).
+    async with mcp_server.session_manager.run():
+        yield
 
 
 _WEB_APP_DIR = BASE_DIR / "static" / "web-app"
@@ -268,3 +275,5 @@ app.include_router(focus_router)
 app.include_router(notes_router)
 app.include_router(files_router)
 app.include_router(ai_router)
+app.include_router(mcp_router)
+mount_mcp(app)
