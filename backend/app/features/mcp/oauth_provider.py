@@ -7,14 +7,15 @@ from datetime import datetime, timezone
 
 from pydantic import AnyUrl
 
+from fastmcp.server.auth.auth import OAuthProvider
 from mcp.server.auth.provider import (
     AccessToken,
     AuthorizationCode,
     AuthorizationParams,
-    OAuthAuthorizationServerProvider,
     RefreshToken,
     construct_redirect_uri,
 )
+from mcp.server.auth.settings import ClientRegistrationOptions, RevocationOptions
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 
 from ...core.auth import hash_token
@@ -32,19 +33,44 @@ ACCESS_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30  # 30 days — single-owner persona
 AUTH_CODE_TTL_SECONDS = 300
 
 
-class ParalifeOAuthProvider(OAuthAuthorizationServerProvider):
+class ParalifeOAuthProvider(OAuthProvider):
     """RFC 6749 (+ PKCE, RFC 7636) authorization-code flow, RFC 7591 dynamic
     client registration, backed by Paralife's own SQLite tables and its
     existing session-cookie login for the actual "who are you" step (see the
     /oauth/consent route in router.py, which is where a real user identity
     enters this flow — this provider only stores/validates OAuth artifacts).
 
+    Built on fastmcp's OAuthProvider (not the bare mcp SDK's
+    OAuthAuthorizationServerProvider) to match the same library ardrag uses,
+    and because it exposes get_routes()/get_well_known_routes()/
+    get_middleware() as purpose-built integration points for mounting into an
+    existing FastAPI app — the official mcp SDK's monolithic
+    streamable_http_app() required several manual workarounds (route
+    splicing, hand-added middleware, a custom TransportSecuritySettings) to
+    achieve the same thing. fastmcp's OAuthProvider is itself still built on
+    the same underlying mcp.server.auth primitives, so the abstract methods
+    below are unchanged from the original implementation.
+
     load_access_token() also accepts a manually-generated McpToken (Settings >
     MCP Access) — the "simple bearer token" mode — so both auth modes work
     against the same /mcp resource endpoint."""
 
-    def __init__(self, consent_url: str) -> None:
+    def __init__(self, base_url: str, resource_base_url: str, consent_url: str) -> None:
+        super().__init__(
+            base_url=base_url,
+            resource_base_url=resource_base_url,
+            client_registration_options=ClientRegistrationOptions(enabled=True, valid_scopes=["full"], default_scopes=["full"]),
+            revocation_options=RevocationOptions(enabled=True),
+            required_scopes=["full"],
+        )
         self.consent_url = consent_url
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        """Required by fastmcp's TokenVerifier protocol (distinct from the
+        mcp SDK's own auto-derived ProviderTokenVerifier) — same check as
+        load_access_token, just exposed under the name fastmcp's
+        AuthenticationMiddleware calls."""
+        return await self.load_access_token(token)
 
     async def get_client(self, client_id: str) -> OAuthClientInformationFull | None:
         with SessionLocal() as db:

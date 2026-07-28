@@ -7,17 +7,11 @@ from urllib.parse import urlparse
 
 from fastapi import FastAPI
 from pydantic import ValidationError
-from starlette.middleware.authentication import AuthenticationMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from mcp.server.auth.middleware.auth_context import AuthContextMiddleware
-from mcp.server.auth.middleware.bearer_auth import BearerAuthBackend
-from mcp.server.auth.provider import ProviderTokenVerifier
-from mcp.server.fastmcp import FastMCP
-from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, RevocationOptions
-from mcp.server.transport_security import TransportSecuritySettings
+from fastmcp import FastMCP
 from mcp.shared.auth import OAuthClientInformationFull, OAuthClientMetadata
 
 from ...core.config import get_settings
@@ -32,35 +26,20 @@ settings = get_settings()
 # http://127.0.0.1 or http://localhost are allowed for local testing only;
 # production must set this to the real https domain.
 _ISSUER_URL = settings.public_base_url.rstrip("/")
-_RESOURCE_URL = f"{_ISSUER_URL}/mcp"
 _CONSENT_URL = f"{_ISSUER_URL}/oauth/consent"
-_PARSED_BASE_URL = urlparse(_ISSUER_URL)
-_HOST_HEADER = _PARSED_BASE_URL.netloc  # includes :port if PUBLIC_BASE_URL has one
+_HOST_HEADER = urlparse(_ISSUER_URL).netloc
 
-# FastMCP auto-enables DNS-rebinding-protection host/origin checks, but ONLY
-# with the localhost-pattern allowlist it ships with — it has no idea what
-# real domain we're deployed at. Without this, every real request to /mcp is
-# rejected before it does anything ("Invalid Host header: hub.alindra.my.id"
-# logged by the SDK itself) even though the rest of the app works fine, since
-# that check is separate from (and in addition to) Starlette's own
-# TrustedHostMiddleware in main.py.
-_TRANSPORT_SECURITY = TransportSecuritySettings(
-    enable_dns_rebinding_protection=True,
-    allowed_hosts=[_HOST_HEADER, "127.0.0.1:*", "localhost:*"],
-    allowed_origins=[_ISSUER_URL, "http://127.0.0.1:*", "http://localhost:*"],
+oauth_provider = ParalifeOAuthProvider(
+    base_url=_ISSUER_URL,
+    # resource_base_url must NOT already include "/mcp" — fastmcp appends the
+    # mcp_path itself (via set_mcp_path()) to compute the final resource URL;
+    # passing the full ".../mcp" here doubled it into ".../mcp/mcp".
+    resource_base_url=_ISSUER_URL,
+    consent_url=_CONSENT_URL,
 )
-
-oauth_provider = ParalifeOAuthProvider(consent_url=_CONSENT_URL)
 
 mcp_server = FastMCP(
     "paralife",
-    # Default streamable_http_path ("/mcp") is kept as-is: its routes (and the
-    # OAuth /authorize, /token, /register, /revoke, /.well-known/* routes
-    # created alongside it below) are spliced directly into the main app's
-    # route table in mount_mcp() — not app.mount()'d under a prefix — because
-    # RFC 8414/9728 well-known metadata paths are hardcoded by the SDK as
-    # root-level absolute paths (e.g. "/.well-known/oauth-authorization-server"),
-    # not relative to wherever the app happens to be mounted.
     instructions=(
         "Tools for Paralife, a personal work/life OS. Workspace items are for professional/work "
         "context; Ardspace items are for personal life context. Projects contain tasks; activities "
@@ -70,21 +49,29 @@ mcp_server = FastMCP(
     ),
     # Full RFC-compliant OAuth 2.1 authorization-code + PKCE flow ("user"
     # auth mode — the MCP client redirects the owner's browser to Paralife's
-    # own login + consent screen) is provided by oauth_provider below. It also
+    # own login + consent screen) is provided by oauth_provider. It also
     # accepts a manually-generated long-lived token from Settings > MCP
     # Access ("bearer token" / simple API-key mode) via the same
     # load_access_token() check — both modes validate against the same /mcp
     # resource endpoint.
-    auth_server_provider=oauth_provider,
-    auth=AuthSettings(
-        issuer_url=_ISSUER_URL,
-        resource_server_url=_RESOURCE_URL,
-        client_registration_options=ClientRegistrationOptions(enabled=True, valid_scopes=["full"], default_scopes=["full"]),
-        revocation_options=RevocationOptions(enabled=True),
-        required_scopes=["full"],
-    ),
-    transport_security=_TRANSPORT_SECURITY,
+    auth=oauth_provider,
 )
+
+_mcp_asgi_app = mcp_server.http_app(
+    path="/mcp",
+    transport="streamable-http",
+    allowed_hosts=[_HOST_HEADER, "127.0.0.1", "localhost"],
+    allowed_origins=[_ISSUER_URL, "http://127.0.0.1:*", "http://localhost:*"],
+)
+# Since auth=oauth_provider was passed to FastMCP() above, _mcp_asgi_app.routes
+# already bundles the OAuth routes (get_routes()) and the /mcp endpoint
+# together — no need to add oauth_provider.get_routes() separately (that
+# would just duplicate them). get_well_known_routes() is still added
+# separately in mount_mcp(): it's the one piece fastmcp's own docs call out
+# as needing to live outside whatever prefix the MCP app is mounted under,
+# for RFC 8414 path-aware discovery.
+mcp_asgi_app = _mcp_asgi_app
+mcp_lifespan = _mcp_asgi_app.lifespan
 
 for _fn in (
     tools.list_projects,
@@ -104,15 +91,16 @@ for _fn in (
 
 
 async def _register_client_public_by_default(request: Request) -> JSONResponse:
-    """Replaces the SDK's own POST /register handler (see mount_mcp below for
-    how it's shadowed). The SDK's RegistrationHandler hardcodes: 'If auth
-    method is None, default to client_secret_post' — forcing every client
-    that doesn't explicitly ask for a secret into a confidential-client flow
-    anyway. Real native/desktop MCP clients (Claude among them) commonly omit
-    token_endpoint_auth_method expecting a public, PKCE-only client, and never
-    send a client_secret at /token — which then fails ClientAuthenticator's
-    "Client secret is required" check. Default to "none" instead; an explicit
-    request for a confidential method is still honored."""
+    """fastmcp's get_routes() still delegates POST /register to the mcp SDK's
+    own RegistrationHandler, which hardcodes: 'If auth method is None, default
+    to client_secret_post' — forcing every client that doesn't explicitly ask
+    for a secret into a confidential-client flow anyway. Real native/desktop
+    MCP clients (Claude among them) commonly omit token_endpoint_auth_method
+    expecting a public, PKCE-only client, and never send a client_secret at
+    /token — which then fails ClientAuthenticator's "Client secret is
+    required" check. Default to "none" instead; an explicit request for a
+    confidential method is still honored. Registered ahead of the SDK's own
+    /register route in mount_mcp() so it takes precedence."""
     try:
         body = await request.json()
         client_metadata = OAuthClientMetadata.model_validate(body)
@@ -150,27 +138,25 @@ async def _register_client_public_by_default(request: Request) -> JSONResponse:
 
 
 def mount_mcp(app: FastAPI) -> None:
-    """Splice the MCP + OAuth routes directly into the main app's route
-    table (not app.mount(), see the streamable_http_path comment above).
-    Also triggers FastMCP's lazy session-manager creation, which main.py's
-    lifespan depends on being already created when it calls
-    mcp_server.session_manager.run().
+    """Splice the MCP tool endpoint, OAuth routes, and well-known metadata
+    routes directly into the main app's route table (not app.mount()) —
+    RFC 8414/9728 well-known paths are root-level absolute paths, not
+    relative to wherever the app happens to be mounted, so a prefix-mount
+    would nest them incorrectly (e.g. "/mcp/.well-known/...").
 
-    Splicing raw routes (rather than app.mount()) means the sub-app's own
-    middleware stack (which normally wraps it as a single Starlette app) is
-    NOT carried over automatically — Starlette middleware is applied at the
-    app level, not per-route. The /mcp route's own RequireAuthMiddleware
-    wrapper only *checks* request.auth/request.user; something upstream has
-    to actually populate them from the Authorization header first. That's
-    AuthenticationMiddleware + BearerAuthBackend below, added directly to the
-    main app so it runs for every request (a request with no Authorization
-    header is simply left unauthenticated by this backend and continues on
-    to whatever auth *that* route actually requires — cookie+CSRF for the
-    rest of the app, RequireAuthMiddleware's scope check for /mcp)."""
-    # Inserted BEFORE the SDK's own routes so it matches first and shadows
-    # the SDK's built-in POST /register (see _register_client_public_by_default).
+    Splicing raw routes doesn't carry over an app's own middleware stack
+    (Starlette middleware is applied at the app level, not per-route) — the
+    /mcp route's own auth check only *reads* request.auth/request.user;
+    oauth_provider.get_middleware() (AuthenticationMiddleware +
+    AuthContextMiddleware) is what actually populates them from the
+    Authorization header, so it's added directly to the main app instead."""
     app.router.routes.insert(0, Route("/register", endpoint=_register_client_public_by_default, methods=["POST"]))
-    app.router.routes.extend(mcp_server.streamable_http_app().routes)
-    token_verifier = ProviderTokenVerifier(oauth_provider)
-    app.add_middleware(AuthContextMiddleware)
-    app.add_middleware(AuthenticationMiddleware, backend=BearerAuthBackend(token_verifier))
+    app.router.routes.extend(oauth_provider.get_well_known_routes(mcp_path="/mcp"))
+    app.router.routes.extend(_mcp_asgi_app.routes)
+    # get_middleware() returns [AuthenticationMiddleware, AuthContextMiddleware]
+    # in the order they must RUN (Authentication populates request.auth from
+    # the header first; AuthContext then copies it into a contextvar) — since
+    # app.user_middleware.insert(0, ...) makes the LAST-inserted entry the
+    # outermost/first-to-run layer, insert in reverse to preserve that order.
+    for middleware in reversed(oauth_provider.get_middleware()):
+        app.user_middleware.insert(0, middleware)
