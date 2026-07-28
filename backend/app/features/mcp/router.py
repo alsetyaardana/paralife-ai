@@ -9,13 +9,20 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ...core.auth import AuthContext, get_auth_context, require_csrf
 from ...core.database import get_db
 from ...core.helpers import current_auth_or_none, dt
-from ...models import OAuthAuthCode, OAuthClient, OAuthPendingAuthorization, McpToken
+from ...models import (
+    McpToken,
+    OAuthAccessToken,
+    OAuthAuthCode,
+    OAuthClient,
+    OAuthPendingAuthorization,
+    OAuthRefreshToken,
+)
 from .auth import generate_mcp_token
 from .oauth_provider import AUTH_CODE_TTL_SECONDS, construct_redirect_uri
 
@@ -65,8 +72,60 @@ def _serialize(token: McpToken) -> dict:
 
 @router.get("/api/mcp/tokens")
 def list_mcp_tokens(_auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
-    tokens = db.scalars(select(McpToken).order_by(McpToken.created_at.desc())).all()
+    # Revoked tokens are permanently excluded here (not just hidden client-side)
+    # — a dead token adds nothing actionable to this list and just becomes
+    # noise over time. The row itself is kept in the DB (audit trail), just
+    # never returned to this endpoint.
+    tokens = db.scalars(
+        select(McpToken).where(McpToken.revoked_at.is_(None)).order_by(McpToken.created_at.desc())
+    ).all()
     return {"tokens": [_serialize(t) for t in tokens]}
+
+
+def _serialize_oauth_client(client: OAuthClient, connected_at, last_active_at: object) -> dict:
+    return {
+        "client_id": client.client_id,
+        "client_name": client.client_name,
+        "connected_at": dt(connected_at) if connected_at else None,
+        "last_active_at": dt(last_active_at) if last_active_at else None,
+    }
+
+
+@router.get("/api/mcp/oauth-clients")
+def list_oauth_clients(_auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    """MCP clients that connected via the OAuth ('user') flow — e.g. Claude's
+    dynamic-client-registration + PKCE dance — as opposed to a manually
+    generated bearer token (see /api/mcp/tokens above). A client only shows
+    up here once it actually holds a live (unexpired) access token; a client
+    that merely registered but never completed consent isn't "connected" in
+    any user-meaningful sense, so it's left out rather than adding noise."""
+    now = time.time()
+    rows = (
+        db.query(
+            OAuthClient,
+            func.min(OAuthAccessToken.created_at),
+            func.max(OAuthAccessToken.created_at),
+        )
+        .join(OAuthAccessToken, OAuthAccessToken.client_id == OAuthClient.client_id)
+        .filter(OAuthAccessToken.expires_at > now)
+        .group_by(OAuthClient.client_id)
+        .order_by(func.max(OAuthAccessToken.created_at).desc())
+        .all()
+    )
+    return {"clients": [_serialize_oauth_client(client, connected_at, last_active_at) for client, connected_at, last_active_at in rows]}
+
+
+@router.delete("/api/mcp/oauth-clients/{client_id}")
+def disconnect_oauth_client(client_id: str, _auth: AuthContext = Depends(require_csrf), db: Session = Depends(get_db)):
+    """Revoke every access/refresh token for this client — the effective
+    "Disconnect" action for an OAuth-connected MCP client. The client
+    registration itself is left in place (RFC 7591 registrations aren't
+    normally deleted), so a reconnect just goes through consent again rather
+    than dynamic registration again."""
+    db.query(OAuthAccessToken).filter(OAuthAccessToken.client_id == client_id).delete()
+    db.query(OAuthRefreshToken).filter(OAuthRefreshToken.client_id == client_id).delete()
+    db.commit()
+    return {"ok": True}
 
 
 @router.post("/api/mcp/tokens")

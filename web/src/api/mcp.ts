@@ -12,6 +12,13 @@ export interface McpTokenCreated extends McpToken {
   token: string
 }
 
+export interface McpOAuthClient {
+  client_id: string
+  client_name: string
+  connected_at: string | null
+  last_active_at: string | null
+}
+
 export const mcpApi = {
   listTokens(signal?: AbortSignal) {
     return apiGet<{ tokens: McpToken[] }>('/api/mcp/tokens', signal)
@@ -21,5 +28,11 @@ export const mcpApi = {
   },
   revokeToken(id: number) {
     return apiDelete<{ ok: boolean }>(`/api/mcp/tokens/${id}`)
+  },
+  listOAuthClients(signal?: AbortSignal) {
+    return apiGet<{ clients: McpOAuthClient[] }>('/api/mcp/oauth-clients', signal)
+  },
+  disconnectOAuthClient(clientId: string) {
+    return apiDelete<{ ok: boolean }>(`/api/mcp/oauth-clients/${clientId}`)
   },
 }

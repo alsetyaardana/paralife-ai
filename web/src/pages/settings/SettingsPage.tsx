@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { settingsApi } from '../../api/settings'
 import type { AISettings, AISettingsIn } from '../../api/settings'
 import { mcpApi } from '../../api/mcp'
-import type { McpToken } from '../../api/mcp'
+import type { McpOAuthClient, McpToken } from '../../api/mcp'
 import { Button } from '../../components/Button/Button'
 import { Input } from '../../components/Input/Input'
 import { Select } from '../../components/Select/Select'
@@ -75,6 +75,7 @@ export function SettingsPage() {
   const [mcpLabel, setMcpLabel] = useState('')
   const [mcpCreating, setMcpCreating] = useState(false)
   const [newMcpToken, setNewMcpToken] = useState('')
+  const [oauthClients, setOauthClients] = useState<McpOAuthClient[]>([])
 
   async function loadSettings() {
     setLoading(true)
@@ -99,7 +100,16 @@ export function SettingsPage() {
     }
   }
 
-  useEffect(() => { loadSettings(); loadMcpTokens() }, [])
+  async function loadOAuthClients() {
+    try {
+      const data = await mcpApi.listOAuthClients()
+      setOauthClients(data.clients)
+    } catch {
+      // Non-fatal: section just stays empty if this fails.
+    }
+  }
+
+  useEffect(() => { loadSettings(); loadMcpTokens(); loadOAuthClients() }, [])
 
   function set<K extends keyof FormState>(k: K, v: FormState[K]) {
     setForm(prev => prev ? { ...prev, [k]: v } : prev)
@@ -170,6 +180,16 @@ export function SettingsPage() {
       showToast('Token MCP dicabut', 'success')
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : 'Gagal mencabut token', 'error')
+    }
+  }
+
+  async function handleDisconnectOAuthClient(clientId: string) {
+    try {
+      await mcpApi.disconnectOAuthClient(clientId)
+      await loadOAuthClients()
+      showToast('Client MCP diputus', 'success')
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Gagal memutus client', 'error')
     }
   }
 
@@ -326,9 +346,38 @@ export function SettingsPage() {
       {/* MCP tokens */}
       <section className={styles.section}>
         <h3 className={styles.sectionTitle}>MCP Access</h3>
+
+        <p className={styles.sectionSubtitle}>Client Tersambung (OAuth)</p>
         <p className={styles.hint}>
-          Token untuk MCP client (mis. Claude Desktop/Code) mengakses Paralife langsung. Token
-          hanya ditampilkan sekali saat dibuat — simpan baik-baik.
+          Client yang terhubung lewat login + izin (mis. Claude Desktop/Code, claude.ai) — bukan
+          lewat token manual. Putuskan di sini kalau sudah tidak dipakai.
+        </p>
+        {oauthClients.length === 0 ? (
+          <p className={styles.hint}>Belum ada client yang tersambung lewat OAuth.</p>
+        ) : (
+          <div style={{ marginBottom: 16 }}>
+            {oauthClients.map(client => (
+              <div key={client.client_id} className={styles.profileRow}>
+                <div>
+                  <div className={styles.profileName}>{client.client_name}</div>
+                  <div className={styles.profileRole}>
+                    {client.connected_at ? `Tersambung sejak ${new Date(client.connected_at).toLocaleString('id-ID')}` : ''}
+                    {client.last_active_at ? ` · Terakhir aktif ${new Date(client.last_active_at).toLocaleString('id-ID')}` : ''}
+                  </div>
+                </div>
+                <Button variant="secondary" size="sm" onClick={() => handleDisconnectOAuthClient(client.client_id)}>
+                  Putuskan
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className={styles.divider} />
+        <p className={styles.sectionSubtitle}>Token Manual (Bearer)</p>
+        <p className={styles.hint}>
+          Token untuk MCP client yang tidak lewat alur OAuth. Token hanya ditampilkan sekali saat
+          dibuat — simpan baik-baik.
         </p>
 
         {newMcpToken && (
@@ -349,23 +398,21 @@ export function SettingsPage() {
         </div>
 
         {mcpTokens.length === 0 ? (
-          <p className={styles.hint}>Belum ada token MCP.</p>
+          <p className={styles.hint}>Belum ada token manual.</p>
         ) : (
           <div>
             {mcpTokens.map(token => (
               <div key={token.id} className={styles.profileRow}>
                 <div>
-                  <div className={styles.profileName}>{token.label}{token.revoked ? ' (dicabut)' : ''}</div>
+                  <div className={styles.profileName}>{token.label}</div>
                   <div className={styles.profileRole}>
                     Dibuat {new Date(token.created_at).toLocaleString('id-ID')}
                     {token.last_used_at ? ` · Terakhir dipakai ${new Date(token.last_used_at).toLocaleString('id-ID')}` : ''}
                   </div>
                 </div>
-                {!token.revoked && (
-                  <Button variant="secondary" size="sm" onClick={() => handleRevokeMcpToken(token.id)}>
-                    Cabut
-                  </Button>
-                )}
+                <Button variant="secondary" size="sm" onClick={() => handleRevokeMcpToken(token.id)}>
+                  Cabut
+                </Button>
               </div>
             ))}
           </div>
