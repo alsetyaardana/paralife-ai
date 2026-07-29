@@ -23,10 +23,20 @@ from ...models import (
     OAuthPendingAuthorization,
     OAuthRefreshToken,
 )
+from . import tools as mcp_tools
 from .auth import generate_mcp_token
 from .oauth_provider import AUTH_CODE_TTL_SECONDS, construct_redirect_uri
 
 router = APIRouter(tags=["mcp"])
+
+
+@router.get("/api/mcp/tools")
+def list_available_mcp_tools(_auth: AuthContext = Depends(get_auth_context)):
+    """Every known MCP tool (name + short description), for the Settings
+    "Kelola MCP Tools" popup. Enable/disable state itself lives on AISettings
+    (see GET/PUT /api/ai/settings's disabled_mcp_tools), not here — this is
+    just the fixed catalog of what exists to toggle."""
+    return {"tools": mcp_tools.list_mcp_tools()}
 
 
 def _redirect_via_meta_refresh(url: str) -> HTMLResponse:

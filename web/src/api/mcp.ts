@@ -19,7 +19,15 @@ export interface McpOAuthClient {
   last_active_at: string | null
 }
 
+export interface McpToolInfo {
+  name: string
+  description: string
+}
+
 export const mcpApi = {
+  listTools(signal?: AbortSignal) {
+    return apiGet<{ tools: McpToolInfo[] }>('/api/mcp/tools', signal)
+  },
   listTokens(signal?: AbortSignal) {
     return apiGet<{ tokens: McpToken[] }>('/api/mcp/tokens', signal)
   },

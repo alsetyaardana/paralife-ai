@@ -530,3 +530,54 @@ def get_finance_summary(month: str | None = None, account_id: int | None = None)
     """Get Ardfinance monthly summary (total income/expense/net, outstanding receivables, by-category breakdown). month: YYYY-MM, defaults to current month."""
     with SessionLocal() as db:
         return _get_finance_summary_endpoint(month=month or business_today().strftime("%Y-%m"), account_id=account_id, db=db, _auth=None)
+
+
+# ── Registration + discovery ────────────────────────────────────────────────
+# MCP_TOOL_FUNCTIONS is the single authoritative list of every tool this
+# module exposes — server.py's registration loop and list_mcp_tools() (used
+# by the Settings "Kelola MCP Tools" popup) both derive from it, so a tool
+# added/removed here only needs to happen in one place.
+MCP_TOOL_FUNCTIONS = (
+    list_projects,
+    list_categories,
+    list_tasks_and_activities,
+    get_command_day,
+    list_areas,
+    list_routines,
+    search_paralife,
+    create_project,
+    create_task,
+    create_activity,
+    update_status,
+    update_timebox,
+    update_project,
+    delete_project,
+    update_task,
+    delete_task,
+    update_activity,
+    delete_activity,
+    create_note,
+    update_note,
+    delete_note,
+    create_routine,
+    update_routine,
+    complete_routine,
+    uncomplete_routine,
+    list_finance_accounts,
+    list_finance_transactions,
+    create_finance_transaction,
+    update_finance_transaction,
+    get_finance_summary,
+)
+
+
+def list_mcp_tools() -> list[dict]:
+    """Enumerate every known MCP tool with its function name and short
+    description (first line of its docstring), for display in the Settings
+    "Kelola MCP Tools" popup. Does not reflect current enable/disable state —
+    callers combine this with AISettings.disabled_mcp_tools."""
+    result = []
+    for fn in MCP_TOOL_FUNCTIONS:
+        doc = (fn.__doc__ or "").strip().splitlines()
+        result.append({"name": fn.__name__, "description": doc[0].strip() if doc else ""})
+    return result

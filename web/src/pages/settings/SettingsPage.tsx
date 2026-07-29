@@ -3,6 +3,7 @@ import { settingsApi } from '../../api/settings'
 import type { AISettings, AISettingsIn } from '../../api/settings'
 import { mcpApi } from '../../api/mcp'
 import type { McpOAuthClient, McpToken } from '../../api/mcp'
+import { McpToolsModal } from './McpToolsModal'
 import { Button } from '../../components/Button/Button'
 import { Input } from '../../components/Input/Input'
 import { Select } from '../../components/Select/Select'
@@ -76,6 +77,7 @@ export function SettingsPage() {
   const [mcpCreating, setMcpCreating] = useState(false)
   const [newMcpToken, setNewMcpToken] = useState('')
   const [oauthClients, setOauthClients] = useState<McpOAuthClient[]>([])
+  const [toolsModalOpen, setToolsModalOpen] = useState(false)
 
   async function loadSettings() {
     setLoading(true)
@@ -190,6 +192,17 @@ export function SettingsPage() {
       showToast('Client MCP diputus', 'success')
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : 'Gagal memutus client', 'error')
+    }
+  }
+
+  async function handleSaveDisabledTools(disabledTools: string[]) {
+    try {
+      await settingsApi.updateAI({ disabled_mcp_tools: disabledTools })
+      showToast('Konfigurasi MCP tools disimpan', 'success')
+      await loadSettings()
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan konfigurasi MCP tools', 'error')
+      throw err
     }
   }
 
@@ -348,6 +361,22 @@ export function SettingsPage() {
         <h3 className={styles.sectionTitle}>MCP Access</h3>
 
         <div className={styles.mcpSubsection}>
+          <p className={styles.sectionSubtitle}>Tools MCP</p>
+          <p className={styles.hint}>
+            Pilih tool mana yang boleh dipanggil oleh AI client melalui MCP
+            ({aiSettings.disabled_mcp_tools.length} dinonaktifkan).
+          </p>
+          <div className={[styles.profileRow, styles.profileRowCompact].join(' ')}>
+            <div className={styles.hint}>Kelola tool mana yang aktif/nonaktif.</div>
+            <Button variant="secondary" size="sm" onClick={() => setToolsModalOpen(true)}>
+              Kelola MCP Tools
+            </Button>
+          </div>
+        </div>
+
+        <div className={styles.divider} />
+
+        <div className={styles.mcpSubsection}>
           <p className={styles.sectionSubtitle}>Client Tersambung (OAuth)</p>
           <p className={styles.hint}>
             Client yang terhubung lewat login + izin (mis. Claude Desktop/Code, claude.ai) — bukan
@@ -434,6 +463,13 @@ export function SettingsPage() {
           </a>
         </div>
       </section>
+
+      <McpToolsModal
+        open={toolsModalOpen}
+        onClose={() => setToolsModalOpen(false)}
+        disabledTools={aiSettings.disabled_mcp_tools}
+        onSave={handleSaveDisabledTools}
+      />
     </div>
   )
 }

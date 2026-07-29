@@ -189,6 +189,7 @@ class AISettingsIn(BaseModel):
     clear_gemini_key: bool = False
     clear_chatgpt_key: bool = False
     clear_custom_key: bool = False
+    disabled_mcp_tools: list[str] | None = None
 
 
 class AICaptureIn(BaseModel):

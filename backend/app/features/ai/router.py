@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -11,11 +12,23 @@ from ...core.database import get_db
 from ...core.helpers import ai_settings_row, ensure_category, unique_slug, validate_module
 from ...core.schemas import AIApplyIn, AIApplyPlanIn, AICaptureIn, AIPlanIn, AISettingsIn, ActivityIn, NoteIn, ProjectIn, TaskIn
 from ...models import Activity, Note, Project, Task
+from ..mcp import tools as tools_module
 
 from .service import call_ai_capture, call_ai_day_plan, mask_key
 
 settings = get_settings()
 router = APIRouter(tags=["ai"])
+
+
+def _load_disabled_mcp_tools(raw: str) -> list[str]:
+    """Deserialize AISettings.disabled_mcp_tools (JSON array text, '' if unset)."""
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        return []
+    return [str(name) for name in parsed] if isinstance(parsed, list) else []
 
 @router.get("/api/ai/settings")
 def get_ai_settings(_auth: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
@@ -33,6 +46,7 @@ def get_ai_settings(_auth: AuthContext = Depends(get_auth_context), db: Session 
         "custom_api_url": row.custom_api_url,
         "ai_capture_mode": row.ai_capture_mode,
         "deepseek_model": settings.deepseek_model,
+        "disabled_mcp_tools": _load_disabled_mcp_tools(row.disabled_mcp_tools),
     }
 
 
@@ -71,7 +85,26 @@ def put_ai_settings(payload: AISettingsIn, _auth: AuthContext = Depends(require_
     if payload.custom_api_url:
         row.custom_api_url = payload.custom_api_url.strip()
 
+    disabled_tools_changed = False
+    if payload.disabled_mcp_tools is not None:
+        known_names = {fn.__name__ for fn in tools_module.MCP_TOOL_FUNCTIONS}
+        row.disabled_mcp_tools = json.dumps(
+            sorted({name for name in payload.disabled_mcp_tools if name in known_names})
+        )
+        disabled_tools_changed = True
+
     db.commit()
+
+    if disabled_tools_changed:
+        # Force the MCP server's tool-visibility cache to re-read the DB right
+        # now, instead of waiting out its normal short TTL — see
+        # features/mcp/server.py's _apply_disabled_tools()/
+        # invalidate_disabled_tools_cache(). Import is local to avoid a
+        # module-level import cycle (mcp.server already imports from this
+        # ai feature area indirectly via tools_module).
+        from ..mcp.server import invalidate_disabled_tools_cache
+
+        invalidate_disabled_tools_cache()
     return {
         "ok": True,
         "deepseek_configured": bool(row.encrypted_deepseek_key),

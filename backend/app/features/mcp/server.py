@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import secrets
 import time
 import uuid
@@ -12,9 +13,14 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
+from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
+from mcp import types as mcp_types
 from mcp.shared.auth import OAuthClientInformationFull, OAuthClientMetadata
 
 from ...core.config import get_settings
+from ...core.database import SessionLocal
+from ...models import AISettings
 from . import tools
 from .oauth_provider import ParalifeOAuthProvider
 
@@ -73,39 +79,114 @@ _mcp_asgi_app = mcp_server.http_app(
 mcp_asgi_app = _mcp_asgi_app
 mcp_lifespan = _mcp_asgi_app.lifespan
 
-for _fn in (
-    tools.list_projects,
-    tools.list_categories,
-    tools.list_tasks_and_activities,
-    tools.get_command_day,
-    tools.list_areas,
-    tools.list_routines,
-    tools.search_paralife,
-    tools.create_project,
-    tools.create_task,
-    tools.create_activity,
-    tools.update_status,
-    tools.update_timebox,
-    tools.update_project,
-    tools.delete_project,
-    tools.update_task,
-    tools.delete_task,
-    tools.update_activity,
-    tools.delete_activity,
-    tools.create_note,
-    tools.update_note,
-    tools.delete_note,
-    tools.create_routine,
-    tools.update_routine,
-    tools.complete_routine,
-    tools.uncomplete_routine,
-    tools.list_finance_accounts,
-    tools.list_finance_transactions,
-    tools.create_finance_transaction,
-    tools.update_finance_transaction,
-    tools.get_finance_summary,
-):
+def _disabled_tool_names() -> set[str]:
+    """Read AISettings.disabled_mcp_tools fresh from the DB. Cheap single-row
+    SQLite lookup by primary key — safe to call on every sync tick. Any DB/
+    parse issue fails open (treats nothing as disabled) rather than breaking
+    tool listing/calling."""
+    try:
+        with SessionLocal() as db:
+            row = db.get(AISettings, 1)
+            if row is None or not row.disabled_mcp_tools:
+                return set()
+            parsed = json.loads(row.disabled_mcp_tools)
+            return {str(name) for name in parsed} if isinstance(parsed, list) else set()
+    except Exception:
+        return set()
+
+
+# All tools are always registered with FastMCP at startup; whether a given
+# tool is actually usable is decided dynamically per-request (see
+# _ToolAvailabilityMiddleware below) by toggling FastMCP's own visibility
+# transforms — this is what lets Settings > MCP Tools take effect without a
+# backend restart.
+for _fn in tools.MCP_TOOL_FUNCTIONS:
     mcp_server.add_tool(_fn)
+
+# In-process cache of the disabled-tool set actually applied to mcp_server's
+# visibility transforms, plus the monotonic time it was last refreshed from
+# the DB. Re-querying the DB on literally every list_tools/call_tool request
+# would be wasteful; instead we re-check at most once per _CACHE_TTL_SECONDS,
+# and the settings PUT handler calls invalidate_disabled_tools_cache() to
+# force an immediate re-check right after a save, so "toggle in Settings"
+# takes effect within one cache tick (a couple seconds at most), not after an
+# unbounded window and never requiring a restart.
+_CACHE_TTL_SECONDS = 3.0
+_last_applied_disabled: set[str] = set()
+_cache_ts = 0.0
+
+
+def _apply_disabled_tools(*, force: bool = False) -> set[str]:
+    """Sync mcp_server's tool visibility with AISettings.disabled_mcp_tools.
+    Only touches FastMCP's visibility transforms (calls .enable()/.disable())
+    when the disabled set actually changed, since each call appends a new
+    transform — calling it unconditionally on every request would grow that
+    list forever. Returns the currently-applied disabled set."""
+    global _cache_ts
+    now = time.monotonic()
+    if not force and (now - _cache_ts) < _CACHE_TTL_SECONDS:
+        return _last_applied_disabled
+    _cache_ts = now
+
+    current = _disabled_tool_names()
+    if current == _last_applied_disabled:
+        return _last_applied_disabled
+
+    to_enable = _last_applied_disabled - current
+    to_disable = current - _last_applied_disabled
+    if to_enable:
+        mcp_server.enable(names=to_enable, components={"tool"})
+    if to_disable:
+        mcp_server.disable(names=to_disable, components={"tool"})
+
+    _last_applied_disabled.clear()
+    _last_applied_disabled.update(current)
+    return _last_applied_disabled
+
+
+def invalidate_disabled_tools_cache() -> None:
+    """Call right after AISettings.disabled_mcp_tools is saved (see
+    features/ai/router.py's PUT /api/ai/settings) so the next MCP list/call
+    request re-reads the DB immediately instead of waiting out the cache TTL."""
+    _apply_disabled_tools(force=True)
+
+
+class _ToolAvailabilityMiddleware(Middleware):
+    """Keeps FastMCP's tool visibility in sync with AISettings.disabled_mcp_tools
+    on every list_tools/call_tool request (subject to the short cache above),
+    so a Settings toggle takes effect without a backend restart:
+    - list_tools: disabled tools are simply excluded (FastMCP's own filtering,
+      driven by the visibility transforms we apply).
+    - call_tool: if the requested tool is currently disabled, reject with a
+      clear error instead of either running it or falling through to FastMCP's
+      generic "Unknown tool" NotFoundError.
+    """
+
+    async def on_list_tools(
+        self,
+        context: MiddlewareContext[mcp_types.ListToolsRequest],
+        call_next: CallNext[mcp_types.ListToolsRequest, object],
+    ) -> object:
+        _apply_disabled_tools()
+        return await call_next(context)
+
+    async def on_call_tool(
+        self,
+        context: MiddlewareContext[mcp_types.CallToolRequestParams],
+        call_next: CallNext[mcp_types.CallToolRequestParams, object],
+    ) -> object:
+        disabled = _apply_disabled_tools()
+        tool_name = context.message.name
+        if tool_name in disabled:
+            raise ToolError(f"Tool '{tool_name}' is currently disabled in Settings.")
+        return await call_next(context)
+
+
+mcp_server.add_middleware(_ToolAvailabilityMiddleware())
+# Apply once at import time too, so the very first request after a fresh
+# backend start already reflects whatever was saved in Settings (not just
+# "after the first cache tick").
+_apply_disabled_tools(force=True)
 
 
 async def _register_client_public_by_default(request: Request) -> JSONResponse:

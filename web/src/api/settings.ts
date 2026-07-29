@@ -13,6 +13,7 @@ export interface AISettings {
   custom_api_url: string
   ai_capture_mode: string
   deepseek_model: string
+  disabled_mcp_tools: string[]
 }
 
 export interface AISettingsIn {
@@ -28,6 +29,7 @@ export interface AISettingsIn {
   clear_gemini_key?: boolean
   clear_chatgpt_key?: boolean
   clear_custom_key?: boolean
+  disabled_mcp_tools?: string[]
 }
 
 export const settingsApi = {

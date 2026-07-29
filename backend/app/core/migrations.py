@@ -16,6 +16,7 @@ def ensure_lightweight_migrations() -> None:
             "publish_content_webhook_url": "TEXT NOT NULL DEFAULT ''",
             "publish_image_webhook_url": "TEXT NOT NULL DEFAULT ''",
             "notes_blog_migrated_at": "TEXT NOT NULL DEFAULT ''",
+            "disabled_mcp_tools": "TEXT NOT NULL DEFAULT ''",
         },
         "tasks": {
             "activity_type": "VARCHAR(40) NOT NULL DEFAULT 'unknown_task'",

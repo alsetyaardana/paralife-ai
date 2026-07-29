@@ -304,6 +304,11 @@ class AISettings(Base):
     ai_capture_mode: Mapped[str] = mapped_column(String(20), default="deepseek", nullable=False)
     calendar_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     notes_blog_migrated_at: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    # JSON array of MCP tool function names (tools.py) that are dynamically
+    # gated (excluded from list_tools/call_tool) — see
+    # _ToolAvailabilityMiddleware in backend/app/features/mcp/server.py and
+    # backend/app/features/mcp/tools.py:list_mcp_tools().
+    disabled_mcp_tools: Mapped[str] = mapped_column(Text, default="", nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
 
