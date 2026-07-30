@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ...core.config import get_settings
 from ...core.database import SessionLocal
 from ...core.dates import business_today, utcnow
 from ...core.helpers import apply_lifecycle_transition
@@ -27,6 +28,7 @@ from ..notes.router import (
     delete_note as _delete_note_endpoint,
     update_note as _update_note_endpoint,
 )
+from ..files.router import list_attachments as _list_attachments_endpoint
 from ..search.router import search as _search_endpoint
 from ..workspace.router import (
     create_activity as _create_activity_endpoint,
@@ -122,6 +124,45 @@ def search_paralife(query: str, entity_type: str | None = None) -> dict:
             q=query, page=1, page_size=20, include_completed=True, include_archived=True,
             entity_type=entity_type, _auth=None, db=db,
         )
+
+
+def list_attachments(entity_type: str, entity_id: int) -> list[dict]:
+    """List attachment metadata (name/mime/size/preview & download urls) for a task/activity/project/note/work_asset."""
+    with SessionLocal() as db:
+        return _list_attachments_endpoint(entity_type=entity_type, entity_id=entity_id, _auth=None, db=db)
+
+
+def get_entity_link(entity_type: str, entity_id: int) -> dict:
+    """Get a direct web-app link for a task/activity/project/note, to view/manage attachments etc. Still requires the user's own login session in their browser."""
+    settings = get_settings()
+    base = settings.public_base_url.rstrip("/")
+    with SessionLocal() as db:
+        if entity_type == "task":
+            item = db.get(Task, entity_id)
+            if not item:
+                raise ValueError(f"{entity_type} {entity_id} tidak ditemukan")
+            project = db.get(Project, item.project_id)
+            module = project.module if project else "workspace"
+            url = f"{base}/app/{module}/tasks/{entity_id}"
+        elif entity_type == "activity":
+            item = db.get(Activity, entity_id)
+            if not item:
+                raise ValueError(f"{entity_type} {entity_id} tidak ditemukan")
+            url = f"{base}/app/{item.module}/activities/{entity_id}"
+        elif entity_type == "project":
+            item = db.get(Project, entity_id)
+            if not item:
+                raise ValueError(f"{entity_type} {entity_id} tidak ditemukan")
+            url = f"{base}/app/{item.module}/projects/{entity_id}"
+        elif entity_type == "note":
+            item = db.get(Note, entity_id)
+            if not item:
+                raise ValueError(f"{entity_type} {entity_id} tidak ditemukan")
+            section = "blog" if item.entry_type in ("draft_blog", "public_blog") else "notes"
+            url = f"{base}/app/ardnotes/{section}/{entity_id}"
+        else:
+            raise ValueError(f"entity_type tidak didukung: {entity_type}")
+        return {"url": url}
 
 
 # ── Write tools ────────────────────────────────────────────────────────────
@@ -545,6 +586,8 @@ MCP_TOOL_FUNCTIONS = (
     list_areas,
     list_routines,
     search_paralife,
+    list_attachments,
+    get_entity_link,
     create_project,
     create_task,
     create_activity,
