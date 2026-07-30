@@ -287,6 +287,39 @@ class Attachment(Base):
     user: Mapped[User] = relationship()
 
 
+class AttachmentUploadToken(Base):
+    """A presigned, single-use, entity-scoped upload link minted by the
+    create_upload_link MCP tool so an MCP client can POST a file directly to
+    POST /api/attachments/upload/{token} via plain HTTP multipart, bypassing
+    MCP's JSON-RPC channel for the file bytes. entity_type/entity_id are
+    fixed at mint time and are what the upload route trusts — never any
+    client-supplied form data — so a token minted for entity A can never be
+    used to attach a file to entity B."""
+
+    __tablename__ = "attachment_upload_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    entity_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    entity_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    issued_via: Mapped[str] = mapped_column(String(40), default="mcp", nullable=False)
+
+
+class UploadLinkAttempt(Base):
+    """Rate-limit ledger for POST /api/attachments/upload/{token}, mirroring
+    LoginAttempt's technique but kept as its own table so this route's budget
+    never shares/collides with login rate limiting."""
+
+    __tablename__ = "upload_link_attempts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ip_address: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    attempted_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False, index=True)
+
+
 class AISettings(Base):
     __tablename__ = "ai_settings"
 

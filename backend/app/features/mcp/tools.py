@@ -1,11 +1,17 @@
 from __future__ import annotations
 
+import secrets
+from datetime import timedelta
+
+from fastapi import HTTPException
+
+from ...core.auth import hash_token
 from ...core.config import get_settings
 from ...core.database import SessionLocal
 from ...core.dates import business_today, utcnow
-from ...core.helpers import apply_lifecycle_transition
+from ...core.helpers import apply_lifecycle_transition, entity_or_404
 from ...core.schemas import ActivityIn, NoteIn, ProjectIn, RoutineCompleteIn, RoutineIn, TaskIn, TimeboxPatchIn
-from ...models import Activity, Note, Project, Routine, Task
+from ...models import Activity, AttachmentUploadToken, Note, Project, Routine, Task
 
 from ..ardfinance.router import (
     create_transaction as _create_finance_transaction_endpoint,
@@ -163,6 +169,38 @@ def get_entity_link(entity_type: str, entity_id: int) -> dict:
         else:
             raise ValueError(f"entity_type tidak didukung: {entity_type}")
         return {"url": url}
+
+
+def create_upload_link(entity_type: str, entity_id: int, ttl_minutes: int = 15) -> dict:
+    """Mint a presigned, single-use upload link for a task/activity/project/note/work_asset.
+    The MCP client can POST a file directly to the returned upload_url as plain HTTP
+    multipart (field name "file"), bypassing the MCP JSON-RPC channel for the file bytes.
+    ttl_minutes is clamped to 1-60. The link is consumed on the first successful upload."""
+    settings = get_settings()
+    ttl_minutes = max(1, min(60, ttl_minutes))
+    with SessionLocal() as db:
+        try:
+            entity_or_404(db, entity_type, entity_id)
+        except HTTPException as error:
+            raise ValueError(error.detail) from error
+
+        raw_token = secrets.token_urlsafe(32)
+        expires_at = utcnow() + timedelta(minutes=ttl_minutes)
+        link = AttachmentUploadToken(
+            token_hash=hash_token(raw_token),
+            entity_type=entity_type,
+            entity_id=entity_id,
+            expires_at=expires_at,
+            issued_via="mcp",
+        )
+        db.add(link)
+        db.commit()
+
+        base = settings.public_base_url.rstrip("/")
+        return {
+            "upload_url": f"{base}/api/attachments/upload/{raw_token}",
+            "expires_at": expires_at.isoformat(),
+        }
 
 
 # ── Write tools ────────────────────────────────────────────────────────────
@@ -588,6 +626,7 @@ MCP_TOOL_FUNCTIONS = (
     search_paralife,
     list_attachments,
     get_entity_link,
+    create_upload_link,
     create_project,
     create_task,
     create_activity,

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from .config import get_settings
 from .database import get_db
-from ..models import AuthSession, LoginAttempt, User
+from ..models import AuthSession, LoginAttempt, UploadLinkAttempt, User
 
 settings = get_settings()
 password_hash = PasswordHasher()
@@ -71,6 +71,27 @@ def record_login_attempt(db: Session, ip_address: str, successful: bool) -> None
         db.add(LoginAttempt(ip_address=ip_address, successful=False))
     cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=2)
     db.execute(delete(LoginAttempt).where(LoginAttempt.attempted_at < cutoff))
+    db.commit()
+
+
+def upload_link_is_rate_limited(db: Session, ip_address: str) -> bool:
+    """Same technique as login_is_rate_limited, but scoped to its own table
+    (UploadLinkAttempt) so this route's budget never shares/collides with
+    login rate limiting."""
+    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=15)
+    attempts = db.scalars(
+        select(UploadLinkAttempt).where(
+            UploadLinkAttempt.ip_address == ip_address,
+            UploadLinkAttempt.attempted_at >= cutoff,
+        )
+    ).all()
+    return len(attempts) >= 10
+
+
+def record_upload_link_attempt(db: Session, ip_address: str) -> None:
+    db.add(UploadLinkAttempt(ip_address=ip_address))
+    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=2)
+    db.execute(delete(UploadLinkAttempt).where(UploadLinkAttempt.attempted_at < cutoff))
     db.commit()
 
 
