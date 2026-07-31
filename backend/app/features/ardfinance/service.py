@@ -7,10 +7,11 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ...models import Account, FinanceCategory, ImportBatch, ImportBatchRow, Transaction
+from ...core.dates import business_today
+from ...models import Account, Budget, FinanceCategory, ImportBatch, ImportBatchRow, Transaction
 from .import_parser import parse_rows
 from .schemas import (
-    AccountCreate, AccountUpdate, CategoryCreate, CategoryUpdate,
+    AccountCreate, AccountUpdate, BudgetCreate, BudgetUpdate, CategoryCreate, CategoryUpdate,
     ImportCommitRequest, ImportPreviewRequest, ImportPreviewResponse,
     TransactionCreate, TransactionUpdate,
 )
@@ -163,6 +164,125 @@ def _cat_out(c: FinanceCategory) -> dict:
         "created_at": c.created_at,
         "updated_at": c.updated_at,
     }
+
+
+# ---------------------------------------------------------------------------
+# Budgets
+# ---------------------------------------------------------------------------
+
+def list_budgets(db: Session) -> list[dict]:
+    budgets = db.scalars(select(Budget).order_by(Budget.id)).all()
+    return [_budget_out(db, b) for b in budgets]
+
+
+def create_budget(db: Session, payload: BudgetCreate) -> dict:
+    _require_category(db, payload.category_id)
+    existing = db.scalar(select(Budget).where(Budget.category_id == payload.category_id))
+    if existing:
+        raise HTTPException(status_code=409, detail="Budget untuk kategori ini (atau overall) sudah ada")
+    b = Budget(**payload.model_dump())
+    db.add(b)
+    db.commit()
+    db.refresh(b)
+    return _budget_out(db, b)
+
+
+def update_budget(db: Session, budget_id: int, payload: BudgetUpdate) -> dict:
+    b = db.get(Budget, budget_id)
+    if not b:
+        raise HTTPException(status_code=404, detail="Budget tidak ditemukan")
+    for k, v in payload.model_dump(exclude_none=True).items():
+        setattr(b, k, v)
+    db.commit()
+    db.refresh(b)
+    return _budget_out(db, b)
+
+
+def delete_budget(db: Session, budget_id: int) -> dict:
+    b = db.get(Budget, budget_id)
+    if not b:
+        raise HTTPException(status_code=404, detail="Budget tidak ditemukan")
+    db.delete(b)
+    db.commit()
+    return {"detail": "Budget deleted"}
+
+
+def _budget_out(db: Session, b: Budget) -> dict:
+    cat = db.get(FinanceCategory, b.category_id) if b.category_id else None
+    return {
+        "id": b.id,
+        "category_id": b.category_id,
+        "category_name": cat.name if cat else None,
+        "monthly_amount": b.monthly_amount,
+        "created_at": b.created_at,
+        "updated_at": b.updated_at,
+    }
+
+
+def _budget_spent(db: Session, budget: Budget, date_from: date, date_to: date) -> int:
+    conds = [
+        Transaction.is_deleted.is_(False),
+        Transaction.direction == "expense",
+        Transaction.purpose != "transfer",
+        Transaction.status.in_(SUMMARY_STATUSES),
+        Transaction.transaction_date >= date_from,
+        Transaction.transaction_date <= date_to,
+    ]
+    if budget.category_id is not None:
+        conds.append(Transaction.category_id == budget.category_id)
+    return db.scalar(select(func.coalesce(func.sum(Transaction.amount), 0)).where(*conds)) or 0
+
+
+def get_budget_status(db: Session, budget: Budget, month: str | None = None) -> dict:
+    from calendar import monthrange
+
+    today = business_today()
+    month = month or today.strftime("%Y-%m")
+    try:
+        year, mon = int(month[:4]), int(month[5:7])
+        _, last_day = monthrange(year, mon)
+        date_from = date(year, mon, 1)
+        date_to = date(year, mon, last_day)
+    except Exception:
+        raise HTTPException(status_code=422, detail="Format month harus YYYY-MM")
+
+    spent = _budget_spent(db, budget, date_from, date_to)
+    remaining = max(budget.monthly_amount - spent, 0)
+
+    if today < date_from:
+        days_remaining = (date_to - date_from).days + 1
+    elif today > date_to:
+        days_remaining = 0
+    else:
+        days_remaining = (date_to - today).days + 1
+
+    daily_allowance = remaining // days_remaining if days_remaining > 0 else 0
+    cat = db.get(FinanceCategory, budget.category_id) if budget.category_id else None
+
+    return {
+        "budget_id": budget.id,
+        "category_id": budget.category_id,
+        "category_name": cat.name if cat else None,
+        "month": month,
+        "monthly_amount": budget.monthly_amount,
+        "spent": spent,
+        "remaining": remaining,
+        "days_remaining_in_month": days_remaining,
+        "daily_remaining_allowance": daily_allowance,
+        "is_over_budget": spent > budget.monthly_amount,
+    }
+
+
+def get_budget_status_by_id(db: Session, budget_id: int, month: str | None = None) -> dict:
+    b = db.get(Budget, budget_id)
+    if not b:
+        raise HTTPException(status_code=404, detail="Budget tidak ditemukan")
+    return get_budget_status(db, b, month)
+
+
+def list_budget_statuses(db: Session, month: str | None = None) -> list[dict]:
+    budgets = db.scalars(select(Budget).order_by(Budget.id)).all()
+    return [get_budget_status(db, b, month) for b in budgets]
 
 
 # ---------------------------------------------------------------------------

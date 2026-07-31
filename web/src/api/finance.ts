@@ -111,6 +111,62 @@ export const financeCategories = {
 }
 
 // ---------------------------------------------------------------------------
+// Budget
+// ---------------------------------------------------------------------------
+
+export interface Budget {
+  id: number
+  category_id: number | null
+  category_name: string | null
+  monthly_amount: number
+  created_at: string
+  updated_at: string
+}
+
+export interface BudgetCreate {
+  category_id?: number | null
+  monthly_amount: number
+}
+
+export interface BudgetUpdate {
+  monthly_amount?: number
+}
+
+export interface BudgetStatus {
+  budget_id: number
+  category_id: number | null
+  category_name: string | null
+  month: string
+  monthly_amount: number
+  spent: number
+  remaining: number
+  days_remaining_in_month: number
+  daily_remaining_allowance: number
+  is_over_budget: boolean
+}
+
+export const financeBudgets = {
+  list: (signal?: AbortSignal) =>
+    apiGet<Budget[]>('/api/ardfinance/budgets/', signal),
+
+  create: (payload: BudgetCreate) =>
+    apiPost<Budget>('/api/ardfinance/budgets/', payload),
+
+  update: (id: number, payload: BudgetUpdate) =>
+    apiPut<Budget>(`/api/ardfinance/budgets/${id}/`, payload),
+
+  delete: (id: number) =>
+    apiDelete<{ detail: string }>(`/api/ardfinance/budgets/${id}/`),
+
+  status: (month?: string, signal?: AbortSignal) => {
+    const url = month
+      ? `/api/ardfinance/budgets/status/?month=${month}`
+      : '/api/ardfinance/budgets/status/'
+    return apiGet<BudgetStatus[]>(url, signal)
+  },
+}
+
+// ---------------------------------------------------------------------------
 // Transaction
 // ---------------------------------------------------------------------------
 

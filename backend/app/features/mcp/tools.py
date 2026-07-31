@@ -17,19 +17,25 @@ from ..ardfinance.router import (
     archive_account as _archive_finance_account_endpoint,
     archive_category as _archive_finance_category_endpoint,
     create_account as _create_finance_account_endpoint,
+    create_budget as _create_finance_budget_endpoint,
     create_category as _create_finance_category_endpoint,
     create_transaction as _create_finance_transaction_endpoint,
+    delete_budget as _delete_finance_budget_endpoint,
     delete_transaction as _delete_finance_transaction_endpoint,
     get_summary as _get_finance_summary_endpoint,
     list_accounts as _list_finance_accounts_endpoint,
+    list_budget_statuses as _list_finance_budget_statuses_endpoint,
+    list_budgets as _list_finance_budgets_endpoint,
     list_categories as _list_finance_categories_endpoint,
     list_transactions as _list_finance_transactions_endpoint,
     update_account as _update_finance_account_endpoint,
+    update_budget as _update_finance_budget_endpoint,
     update_category as _update_finance_category_endpoint,
     update_transaction as _update_finance_transaction_endpoint,
 )
 from ..ardfinance.schemas import (
     AccountCreate, AccountUpdate,
+    BudgetCreate, BudgetUpdate,
     CategoryCreate, CategoryUpdate,
     TransactionCreate, TransactionUpdate,
 )
@@ -630,6 +636,40 @@ def get_finance_summary(month: str | None = None, account_id: int | None = None)
         return _get_finance_summary_endpoint(month=month or business_today().strftime("%Y-%m"), account_id=account_id, db=db, _auth=None)
 
 
+def list_finance_budgets() -> list[dict]:
+    """List Ardfinance budgets. Each budget has a monthly_amount and an optional category_id (null = overall budget covering all expense categories)."""
+    with SessionLocal() as db:
+        return _list_finance_budgets_endpoint(db=db, _auth=None)
+
+
+def create_finance_budget(monthly_amount: int, category_id: int | None = None) -> dict:
+    """Create an Ardfinance monthly budget. category_id=None makes it an overall budget across all expense categories; only one budget is allowed per category (and one overall)."""
+    with SessionLocal() as db:
+        payload = BudgetCreate(category_id=category_id, monthly_amount=monthly_amount)
+        return _create_finance_budget_endpoint(payload=payload, db=db, _auth=None)
+
+
+def update_finance_budget(id: int, monthly_amount: int) -> dict:
+    """Update an Ardfinance budget's monthly amount."""
+    with SessionLocal() as db:
+        payload = BudgetUpdate(monthly_amount=monthly_amount)
+        return _update_finance_budget_endpoint(budget_id=id, payload=payload, db=db, _auth=None)
+
+
+def delete_finance_budget(id: int) -> dict:
+    """Delete an Ardfinance budget."""
+    with SessionLocal() as db:
+        return _delete_finance_budget_endpoint(budget_id=id, db=db, _auth=None)
+
+
+def get_finance_budget_status(month: str | None = None) -> list[dict]:
+    """Get the status of every Ardfinance budget for a month (YYYY-MM, defaults to current month): amount spent so far,
+    remaining budget, and daily_remaining_allowance (remaining / days left in the month) — the number to use for a
+    'you have X left per day' alert. Intended for automations that need to pull current budget/burn-rate state."""
+    with SessionLocal() as db:
+        return _list_finance_budget_statuses_endpoint(month=month, db=db, _auth=None)
+
+
 def list_finance_categories(direction: str | None = None) -> list[dict]:
     """List Ardfinance categories, optionally filtered by direction ('income'/'expense'/'both')."""
     with SessionLocal() as db:
@@ -749,6 +789,11 @@ MCP_TOOL_FUNCTIONS = (
     update_finance_transaction,
     delete_finance_transaction,
     get_finance_summary,
+    list_finance_budgets,
+    create_finance_budget,
+    update_finance_budget,
+    delete_finance_budget,
+    get_finance_budget_status,
 )
 
 

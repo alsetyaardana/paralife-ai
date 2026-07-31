@@ -9,6 +9,7 @@ from ...core.auth import AuthContext, get_auth_context, require_csrf
 from ...core.database import get_db
 from .schemas import (
     AccountCreate, AccountOut, AccountUpdate,
+    BudgetCreate, BudgetOut, BudgetStatusOut, BudgetUpdate,
     CategoryCreate, CategoryOut, CategoryUpdate,
     ImportBatchDetailOut, ImportBatchOut,
     ImportCommitRequest, ImportPreviewRequest, ImportPreviewResponse,
@@ -109,6 +110,65 @@ def archive_category(
     _auth: AuthContext = Depends(require_csrf),
 ):
     return service.archive_category(db, cat_id)
+
+
+# ---------------------------------------------------------------------------
+# Budgets
+# ---------------------------------------------------------------------------
+
+@router.get("/budgets/", response_model=list[BudgetOut])
+def list_budgets(
+    db: Session = Depends(get_db),
+    _auth: AuthContext = Depends(get_auth_context),
+):
+    return service.list_budgets(db)
+
+
+@router.post("/budgets/", response_model=BudgetOut, status_code=201)
+def create_budget(
+    payload: BudgetCreate,
+    db: Session = Depends(get_db),
+    _auth: AuthContext = Depends(require_csrf),
+):
+    return service.create_budget(db, payload)
+
+
+@router.put("/budgets/{budget_id}/", response_model=BudgetOut)
+def update_budget(
+    budget_id: int,
+    payload: BudgetUpdate,
+    db: Session = Depends(get_db),
+    _auth: AuthContext = Depends(require_csrf),
+):
+    return service.update_budget(db, budget_id, payload)
+
+
+@router.delete("/budgets/{budget_id}/")
+def delete_budget(
+    budget_id: int,
+    db: Session = Depends(get_db),
+    _auth: AuthContext = Depends(require_csrf),
+):
+    return service.delete_budget(db, budget_id)
+
+
+@router.get("/budgets/status/", response_model=list[BudgetStatusOut])
+def list_budget_statuses(
+    month: str | None = Query(None, description="YYYY-MM, defaults to current month"),
+    db: Session = Depends(get_db),
+    _auth: AuthContext = Depends(get_auth_context),
+):
+    return service.list_budget_statuses(db, month)
+
+
+@router.get("/budgets/{budget_id}/status/", response_model=BudgetStatusOut)
+def get_budget_status(
+    budget_id: int,
+    month: str | None = Query(None, description="YYYY-MM, defaults to current month"),
+    db: Session = Depends(get_db),
+    _auth: AuthContext = Depends(get_auth_context),
+):
+    return service.get_budget_status_by_id(db, budget_id, month)
 
 
 # ---------------------------------------------------------------------------

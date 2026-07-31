@@ -8,6 +8,7 @@ const TABS = [
   { key: 'transactions',label: 'Transactions',     path: '/app/finance/transactions' },
   { key: 'reimbursements',label:'Reimbursements',  path: '/app/finance/reimbursements' },
   { key: 'categories',  label: 'Categories',       path: '/app/finance/categories' },
+  { key: 'budgets',     label: 'Budgets',          path: '/app/finance/budgets' },
   { key: 'import',      label: 'Import',           path: '/app/finance/import' },
   { key: 'import/history',label:'Import History',  path: '/app/finance/import/history' },
   { key: 'reports',     label: 'Reports',          path: '/app/finance/reports' },

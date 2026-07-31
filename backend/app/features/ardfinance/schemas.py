@@ -110,6 +110,57 @@ class CategoryOut(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Budget
+# ---------------------------------------------------------------------------
+
+class BudgetCreate(BaseModel):
+    category_id: int | None = None
+    monthly_amount: int
+
+    @field_validator("monthly_amount")
+    @classmethod
+    def validate_monthly_amount(cls, v: int) -> int:
+        if v <= 0:
+            raise ValueError("monthly_amount harus > 0")
+        return v
+
+
+class BudgetUpdate(BaseModel):
+    monthly_amount: int | None = None
+
+    @field_validator("monthly_amount")
+    @classmethod
+    def validate_monthly_amount(cls, v: int | None) -> int | None:
+        if v is not None and v <= 0:
+            raise ValueError("monthly_amount harus > 0")
+        return v
+
+
+class BudgetOut(BaseModel):
+    id: int
+    category_id: int | None
+    category_name: str | None
+    monthly_amount: int
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class BudgetStatusOut(BaseModel):
+    budget_id: int
+    category_id: int | None
+    category_name: str | None
+    month: str
+    monthly_amount: int
+    spent: int
+    remaining: int
+    days_remaining_in_month: int
+    daily_remaining_allowance: int
+    is_over_budget: bool
+
+
+# ---------------------------------------------------------------------------
 # Transaction
 # ---------------------------------------------------------------------------
 

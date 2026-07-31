@@ -517,6 +517,22 @@ class FinanceCategory(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
 
+class Budget(Base):
+    __tablename__ = "budgets"
+    __table_args__ = (
+        UniqueConstraint("category_id", name="uq_budget_category"),
+        CheckConstraint("monthly_amount > 0", name="ck_budget_monthly_amount_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("finance_categories.id", ondelete="SET NULL"))
+    monthly_amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+    category: Mapped[FinanceCategory | None] = relationship()
+
+
 class Transaction(Base):
     __tablename__ = "transactions"
     __table_args__ = (

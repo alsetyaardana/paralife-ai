@@ -14,6 +14,7 @@ import { AccountList } from './pages/finance/accounts/AccountList'
 import { AccountDetail } from './pages/finance/accounts/AccountDetail'
 import { ReimbursementList } from './pages/finance/reimbursements/ReimbursementList'
 import { CategoryList } from './pages/finance/categories/CategoryList'
+import { BudgetList } from './pages/finance/budgets/BudgetList'
 import { ImportPage } from './pages/finance/import/ImportPage'
 import { ImportHistoryList } from './pages/finance/import/ImportHistoryList'
 import { ImportBatchDetail } from './pages/finance/import/ImportBatchDetail'
@@ -135,6 +136,7 @@ export function App() {
                     <Route path="transactions/:id" element={<TransactionDetail />} />
                     <Route path="reimbursements" element={<ReimbursementList />} />
                     <Route path="categories" element={<CategoryList />} />
+                    <Route path="budgets" element={<BudgetList />} />
                     <Route path="import" element={<ImportPage />} />
                     <Route path="import/history" element={<ImportHistoryList />} />
                     <Route path="import/history/:id" element={<ImportBatchDetail />} />

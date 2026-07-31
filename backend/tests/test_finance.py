@@ -1106,3 +1106,162 @@ class TestTransferAtomicity:
             Transaction.purpose == "transfer"
         ).count()
         assert tx_count == 0, f"Expected 0 transfer rows after rollback, got {tx_count}"
+
+
+# ---------------------------------------------------------------------------
+# Budget CRUD + status
+# ---------------------------------------------------------------------------
+
+from app.core.dates import business_today  # noqa: E402
+
+
+def _create_budget(client, csrf_token, *, category_id=None, monthly_amount=1_000_000):
+    return client.post(
+        "/api/ardfinance/budgets/",
+        json={"category_id": category_id, "monthly_amount": monthly_amount},
+        headers=_csrf_headers(csrf_token),
+    )
+
+
+class TestBudgets:
+    def test_create_overall_budget(self, auth_client):
+        client, csrf = auth_client
+        r = _create_budget(client, csrf, monthly_amount=2_000_000)
+        assert r.status_code == 201
+        data = r.json()
+        assert data["category_id"] is None
+        assert data["monthly_amount"] == 2_000_000
+
+    def test_create_category_budget(self, auth_client):
+        client, csrf = auth_client
+        cat = _create_category(client, csrf, name="Food", direction="expense").json()
+        r = _create_budget(client, csrf, category_id=cat["id"], monthly_amount=500_000)
+        assert r.status_code == 201
+        data = r.json()
+        assert data["category_id"] == cat["id"]
+        assert data["category_name"] == "Food"
+
+    def test_duplicate_budget_for_same_category_rejected(self, auth_client):
+        client, csrf = auth_client
+        cat = _create_category(client, csrf, name="Food", direction="expense").json()
+        _create_budget(client, csrf, category_id=cat["id"], monthly_amount=500_000)
+        r = _create_budget(client, csrf, category_id=cat["id"], monthly_amount=100_000)
+        assert r.status_code == 409
+
+    def test_duplicate_overall_budget_rejected(self, auth_client):
+        client, csrf = auth_client
+        _create_budget(client, csrf, monthly_amount=1_000_000)
+        r = _create_budget(client, csrf, monthly_amount=2_000_000)
+        assert r.status_code == 409
+
+    def test_list_budgets(self, auth_client):
+        client, csrf = auth_client
+        _create_budget(client, csrf, monthly_amount=1_000_000)
+        cat = _create_category(client, csrf, name="Food", direction="expense").json()
+        _create_budget(client, csrf, category_id=cat["id"], monthly_amount=500_000)
+        r = client.get("/api/ardfinance/budgets/")
+        assert r.status_code == 200
+        assert len(r.json()) == 2
+
+    def test_update_budget_amount(self, auth_client):
+        client, csrf = auth_client
+        budget = _create_budget(client, csrf, monthly_amount=1_000_000).json()
+        r = client.put(
+            f"/api/ardfinance/budgets/{budget['id']}/",
+            json={"monthly_amount": 1_500_000},
+            headers=_csrf_headers(csrf),
+        )
+        assert r.status_code == 200
+        assert r.json()["monthly_amount"] == 1_500_000
+
+    def test_delete_budget(self, auth_client):
+        client, csrf = auth_client
+        budget = _create_budget(client, csrf, monthly_amount=1_000_000).json()
+        r = client.delete(f"/api/ardfinance/budgets/{budget['id']}/", headers=_csrf_headers(csrf))
+        assert r.status_code == 200
+        r = client.get("/api/ardfinance/budgets/")
+        assert r.json() == []
+
+    def test_budget_status_computes_spent_and_remaining(self, auth_client):
+        client, csrf = auth_client
+        account = _create_account(client, csrf).json()
+        cat = _create_category(client, csrf, name="Food", direction="expense").json()
+        budget = _create_budget(client, csrf, category_id=cat["id"], monthly_amount=1_000_000).json()
+
+        today = business_today().isoformat()
+        _create_tx(
+            client, csrf, account["id"],
+            category_id=cat["id"], amount=300_000, transaction_date=today,
+        )
+
+        r = client.get(f"/api/ardfinance/budgets/{budget['id']}/status/")
+        assert r.status_code == 200
+        data = r.json()
+        assert data["monthly_amount"] == 1_000_000
+        assert data["spent"] == 300_000
+        assert data["remaining"] == 700_000
+        assert data["is_over_budget"] is False
+        assert data["days_remaining_in_month"] >= 1
+        assert data["daily_remaining_allowance"] == 700_000 // data["days_remaining_in_month"]
+
+    def test_budget_status_overspent_remaining_floors_at_zero(self, auth_client):
+        client, csrf = auth_client
+        account = _create_account(client, csrf).json()
+        budget = _create_budget(client, csrf, monthly_amount=100_000).json()
+
+        today = business_today().isoformat()
+        _create_tx(client, csrf, account["id"], amount=250_000, transaction_date=today)
+
+        r = client.get(f"/api/ardfinance/budgets/{budget['id']}/status/")
+        data = r.json()
+        assert data["spent"] == 250_000
+        assert data["remaining"] == 0
+        assert data["daily_remaining_allowance"] == 0
+        assert data["is_over_budget"] is True
+
+    def test_category_budget_does_not_count_other_category_spend(self, auth_client):
+        client, csrf = auth_client
+        account = _create_account(client, csrf).json()
+        food = _create_category(client, csrf, name="Food", direction="expense").json()
+        transport = _create_category(client, csrf, name="Transport", direction="expense").json()
+        budget = _create_budget(client, csrf, category_id=food["id"], monthly_amount=500_000).json()
+
+        today = business_today().isoformat()
+        _create_tx(client, csrf, account["id"], category_id=food["id"], amount=100_000, transaction_date=today)
+        _create_tx(client, csrf, account["id"], category_id=transport["id"], amount=200_000, transaction_date=today)
+
+        r = client.get(f"/api/ardfinance/budgets/{budget['id']}/status/")
+        assert r.json()["spent"] == 100_000
+
+    def test_overall_budget_counts_all_categories(self, auth_client):
+        client, csrf = auth_client
+        account = _create_account(client, csrf).json()
+        food = _create_category(client, csrf, name="Food", direction="expense").json()
+        transport = _create_category(client, csrf, name="Transport", direction="expense").json()
+        budget = _create_budget(client, csrf, monthly_amount=1_000_000).json()
+
+        today = business_today().isoformat()
+        _create_tx(client, csrf, account["id"], category_id=food["id"], amount=100_000, transaction_date=today)
+        _create_tx(client, csrf, account["id"], category_id=transport["id"], amount=200_000, transaction_date=today)
+
+        r = client.get(f"/api/ardfinance/budgets/{budget['id']}/status/")
+        assert r.json()["spent"] == 300_000
+
+    def test_list_budget_statuses_returns_all(self, auth_client):
+        client, csrf = auth_client
+        _create_budget(client, csrf, monthly_amount=1_000_000)
+        cat = _create_category(client, csrf, name="Food", direction="expense").json()
+        _create_budget(client, csrf, category_id=cat["id"], monthly_amount=500_000)
+
+        r = client.get("/api/ardfinance/budgets/status/")
+        assert r.status_code == 200
+        assert len(r.json()) == 2
+
+    def test_budget_requires_auth(self, client):
+        r = client.get("/api/ardfinance/budgets/")
+        assert r.status_code == 401
+
+    def test_create_budget_requires_csrf(self, auth_client):
+        client, _ = auth_client
+        r = client.post("/api/ardfinance/budgets/", json={"monthly_amount": 1_000_000})
+        assert r.status_code == 403
