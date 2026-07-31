@@ -14,13 +14,25 @@ from ...core.schemas import ActivityIn, NoteIn, ProjectIn, RoutineCompleteIn, Ro
 from ...models import Activity, AttachmentUploadToken, Note, Project, Routine, Task
 
 from ..ardfinance.router import (
+    archive_account as _archive_finance_account_endpoint,
+    archive_category as _archive_finance_category_endpoint,
+    create_account as _create_finance_account_endpoint,
+    create_category as _create_finance_category_endpoint,
     create_transaction as _create_finance_transaction_endpoint,
+    delete_transaction as _delete_finance_transaction_endpoint,
     get_summary as _get_finance_summary_endpoint,
     list_accounts as _list_finance_accounts_endpoint,
+    list_categories as _list_finance_categories_endpoint,
     list_transactions as _list_finance_transactions_endpoint,
+    update_account as _update_finance_account_endpoint,
+    update_category as _update_finance_category_endpoint,
     update_transaction as _update_finance_transaction_endpoint,
 )
-from ..ardfinance.schemas import TransactionCreate, TransactionUpdate
+from ..ardfinance.schemas import (
+    AccountCreate, AccountUpdate,
+    CategoryCreate, CategoryUpdate,
+    TransactionCreate, TransactionUpdate,
+)
 from ..ardspace.router import (
     complete_routine as _complete_routine_endpoint,
     create_routine as _create_routine_endpoint,
@@ -568,8 +580,11 @@ def create_finance_transaction(
     purpose: str = "personal",
     description: str = "",
     date: str | None = None,
+    transfer_to_account_id: int | None = None,
 ) -> dict:
-    """Create an Ardfinance transaction. direction: 'income'/'expense'; purpose: 'personal'/'reimbursable'/'transfer'."""
+    """Create an Ardfinance transaction. direction: 'income'/'expense'; purpose: 'personal'/'reimbursable'/'transfer'.
+    For a transfer between accounts, set purpose='transfer' and transfer_to_account_id to the destination account —
+    this creates the matching linked leg on the other account automatically."""
     if direction not in _FINANCE_DIRECTIONS:
         raise ValueError(f"direction tidak valid, harus salah satu dari: {sorted(_FINANCE_DIRECTIONS)}")
     if purpose not in _FINANCE_PURPOSES:
@@ -578,24 +593,29 @@ def create_finance_transaction(
         payload = TransactionCreate(
             account_id=account_id, category_id=category_id, direction=direction, purpose=purpose,
             amount=amount, description=description, transaction_date=date or business_today(),
+            transfer_to_account_id=transfer_to_account_id,
         )
         return _create_finance_transaction_endpoint(payload=payload, db=db, _auth=None)
+
+
+def delete_finance_transaction(id: int) -> dict:
+    """Delete an Ardfinance transaction. If it is one leg of a transfer, the linked leg on the other account is deleted too."""
+    with SessionLocal() as db:
+        return _delete_finance_transaction_endpoint(tx_id=id, db=db, _auth=None)
 
 
 def update_finance_transaction(
     id: int,
     amount: int | None = None,
     category_id: int | None = None,
-    purpose: str | None = None,
     status: str | None = None,
     description: str | None = None,
     date: str | None = None,
 ) -> dict:
-    """Update an Ardfinance transaction's amount/category/status/description/date. direction/account/purpose cannot be changed here — TransactionUpdate has no purpose field, so `purpose` is validated but not applied."""
+    """Update an Ardfinance transaction's amount/category/status/description/date. direction, account, and purpose
+    cannot be changed after creation — delete and recreate the transaction instead."""
     if status is not None and status not in _FINANCE_STATUSES:
         raise ValueError(f"status tidak valid, harus salah satu dari: {sorted(_FINANCE_STATUSES)}")
-    if purpose is not None and purpose not in _FINANCE_PURPOSES:
-        raise ValueError(f"purpose tidak valid, harus salah satu dari: {sorted(_FINANCE_PURPOSES)}")
     with SessionLocal() as db:
         payload = TransactionUpdate(
             category_id=category_id, status=status, description=description,
@@ -604,15 +624,82 @@ def update_finance_transaction(
         return _update_finance_transaction_endpoint(tx_id=id, payload=payload, db=db, _auth=None)
 
 
-# NOTE: purpose is intentionally validated but not forwarded above — the
-# ardfinance TransactionUpdate schema (backend/app/features/ardfinance/schemas.py)
-# does not expose a purpose field on update, only on create.
-
-
 def get_finance_summary(month: str | None = None, account_id: int | None = None) -> dict:
     """Get Ardfinance monthly summary (total income/expense/net, outstanding receivables, by-category breakdown). month: YYYY-MM, defaults to current month."""
     with SessionLocal() as db:
         return _get_finance_summary_endpoint(month=month or business_today().strftime("%Y-%m"), account_id=account_id, db=db, _auth=None)
+
+
+def list_finance_categories(direction: str | None = None) -> list[dict]:
+    """List Ardfinance categories, optionally filtered by direction ('income'/'expense'/'both')."""
+    with SessionLocal() as db:
+        return _list_finance_categories_endpoint(direction=direction, db=db, _auth=None)
+
+
+def create_finance_category(name: str, direction: str = "both", color: str = "#565b89") -> dict:
+    """Create an Ardfinance category. direction: 'income'/'expense'/'both'."""
+    with SessionLocal() as db:
+        payload = CategoryCreate(name=name, direction=direction, color=color)
+        return _create_finance_category_endpoint(payload=payload, db=db, _auth=None)
+
+
+def update_finance_category(
+    id: int,
+    name: str | None = None,
+    direction: str | None = None,
+    color: str | None = None,
+    is_active: bool | None = None,
+) -> dict:
+    """Update an Ardfinance category's name/direction/color/active state."""
+    with SessionLocal() as db:
+        payload = CategoryUpdate(name=name, direction=direction, color=color, is_active=is_active)
+        return _update_finance_category_endpoint(cat_id=id, payload=payload, db=db, _auth=None)
+
+
+def delete_finance_category(id: int) -> dict:
+    """Archive (soft-delete) an Ardfinance category — it stops appearing as an option for new transactions but existing transactions keep their category."""
+    with SessionLocal() as db:
+        return _archive_finance_category_endpoint(cat_id=id, db=db, _auth=None)
+
+
+def create_finance_account(
+    name: str,
+    account_type: str = "bank",
+    initial_balance: int = 0,
+    currency: str = "IDR",
+    color: str = "#565b89",
+) -> dict:
+    """Create an Ardfinance account. account_type: 'cash'/'bank'/'e-wallet'/'credit'/'investment'/'other'."""
+    with SessionLocal() as db:
+        payload = AccountCreate(
+            name=name, account_type=account_type, currency=currency,
+            initial_balance=initial_balance, color=color,
+        )
+        return _create_finance_account_endpoint(payload=payload, db=db, _auth=None)
+
+
+def update_finance_account(
+    id: int,
+    name: str | None = None,
+    account_type: str | None = None,
+    currency: str | None = None,
+    initial_balance: int | None = None,
+    color: str | None = None,
+    is_active: bool | None = None,
+) -> dict:
+    """Update an Ardfinance account's name/type/currency/initial balance/color/active state."""
+    with SessionLocal() as db:
+        payload = AccountUpdate(
+            name=name, account_type=account_type, currency=currency,
+            initial_balance=initial_balance, color=color, is_active=is_active,
+        )
+        return _update_finance_account_endpoint(account_id=id, payload=payload, db=db, _auth=None)
+
+
+def delete_finance_account(id: int) -> dict:
+    """Archive (soft-delete) an Ardfinance account — it stops appearing as an option for new transactions but its history is preserved."""
+    with SessionLocal() as db:
+        return _archive_finance_account_endpoint(account_id=id, db=db, _auth=None)
 
 
 # ── Registration + discovery ────────────────────────────────────────────────
@@ -650,9 +737,17 @@ MCP_TOOL_FUNCTIONS = (
     complete_routine,
     uncomplete_routine,
     list_finance_accounts,
+    create_finance_account,
+    update_finance_account,
+    delete_finance_account,
+    list_finance_categories,
+    create_finance_category,
+    update_finance_category,
+    delete_finance_category,
     list_finance_transactions,
     create_finance_transaction,
     update_finance_transaction,
+    delete_finance_transaction,
     get_finance_summary,
 )
 
