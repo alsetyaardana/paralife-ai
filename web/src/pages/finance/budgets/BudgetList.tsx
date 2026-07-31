@@ -137,10 +137,12 @@ function BudgetCard({
         </div>
       </div>
 
-      <div className={styles.dailyRow}>
-        <span className={styles.dailyLabel}>Sisa per hari ({status.days_remaining_in_month} hari lagi)</span>
-        <span className={styles.dailyValue}>{formatIDR(status.daily_remaining_allowance)}</span>
-      </div>
+      {status.daily_remaining_allowance !== null && (
+        <div className={styles.dailyRow}>
+          <span className={styles.dailyLabel}>Sisa per hari ({status.days_remaining_in_month} hari lagi)</span>
+          <span className={styles.dailyValue}>{formatIDR(status.daily_remaining_allowance)}</span>
+        </div>
+      )}
 
       <div className={styles.cardActions}>
         <Button variant="ghost" size="sm" onClick={onEdit}>Edit</Button>

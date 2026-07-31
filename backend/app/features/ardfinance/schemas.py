@@ -156,7 +156,7 @@ class BudgetStatusOut(BaseModel):
     spent: int
     remaining: int
     days_remaining_in_month: int
-    daily_remaining_allowance: int
+    daily_remaining_allowance: int | None
     is_over_budget: bool
 
 

@@ -1202,7 +1202,8 @@ class TestBudgets:
         assert data["remaining"] == 700_000
         assert data["is_over_budget"] is False
         assert data["days_remaining_in_month"] >= 1
-        assert data["daily_remaining_allowance"] == 700_000 // data["days_remaining_in_month"]
+        # Daily allowance is an overall-budget-only concept — category budgets don't get one.
+        assert data["daily_remaining_allowance"] is None
 
     def test_budget_status_overspent_remaining_floors_at_zero(self, auth_client):
         client, csrf = auth_client
@@ -1218,6 +1219,26 @@ class TestBudgets:
         assert data["remaining"] == 0
         assert data["daily_remaining_allowance"] == 0
         assert data["is_over_budget"] is True
+
+    def test_only_overall_budget_gets_daily_allowance(self, auth_client):
+        client, csrf = auth_client
+        account = _create_account(client, csrf).json()
+        cat = _create_category(client, csrf, name="Food", direction="expense").json()
+        cat_budget = _create_budget(client, csrf, category_id=cat["id"], monthly_amount=500_000).json()
+        overall_budget = _create_budget(client, csrf, monthly_amount=2_000_000).json()
+
+        today = business_today().isoformat()
+        _create_tx(client, csrf, account["id"], category_id=cat["id"], amount=100_000, transaction_date=today)
+
+        cat_status = client.get(f"/api/ardfinance/budgets/{cat_budget['id']}/status/").json()
+        overall_status = client.get(f"/api/ardfinance/budgets/{overall_budget['id']}/status/").json()
+
+        assert cat_status["daily_remaining_allowance"] is None
+        assert overall_status["daily_remaining_allowance"] is not None
+        assert overall_status["days_remaining_in_month"] >= 1
+        assert overall_status["daily_remaining_allowance"] == (
+            overall_status["remaining"] // overall_status["days_remaining_in_month"]
+        )
 
     def test_category_budget_does_not_count_other_category_spend(self, auth_client):
         client, csrf = auth_client

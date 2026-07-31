@@ -141,7 +141,7 @@ export interface BudgetStatus {
   spent: number
   remaining: number
   days_remaining_in_month: number
-  daily_remaining_allowance: number
+  daily_remaining_allowance: number | null
   is_over_budget: boolean
 }
 

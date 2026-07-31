@@ -256,7 +256,12 @@ def get_budget_status(db: Session, budget: Budget, month: str | None = None) -> 
     else:
         days_remaining = (date_to - today).days + 1
 
-    daily_allowance = remaining // days_remaining if days_remaining > 0 else 0
+    # Daily burn-rate alert only makes sense for the overall budget — per-category
+    # spend isn't evenly distributed across days (e.g. a yearly-ish "Electronics"
+    # category), so dividing it by days-left is misleading there.
+    daily_allowance = None
+    if budget.category_id is None:
+        daily_allowance = remaining // days_remaining if days_remaining > 0 else 0
     cat = db.get(FinanceCategory, budget.category_id) if budget.category_id else None
 
     return {

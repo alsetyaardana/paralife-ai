@@ -663,9 +663,11 @@ def delete_finance_budget(id: int) -> dict:
 
 
 def get_finance_budget_status(month: str | None = None) -> list[dict]:
-    """Get the status of every Ardfinance budget for a month (YYYY-MM, defaults to current month): amount spent so far,
-    remaining budget, and daily_remaining_allowance (remaining / days left in the month) — the number to use for a
-    'you have X left per day' alert. Intended for automations that need to pull current budget/burn-rate state."""
+    """Get the status of every Ardfinance budget for a month (YYYY-MM, defaults to current month): amount spent so
+    far and remaining budget for every budget (per-category and overall). daily_remaining_allowance (remaining /
+    days left in the month) is only populated on the overall budget (category_id null) — the number to use for a
+    'you have X left per day' alert; it's null on per-category budgets since category spend isn't evenly spread
+    across days. Intended for automations that need to pull current budget/burn-rate state."""
     with SessionLocal() as db:
         return _list_finance_budget_statuses_endpoint(month=month, db=db, _auth=None)
 
