@@ -124,13 +124,13 @@ export function ActivityDetail() {
             )}
 
             <div className={styles.detailMetaItem}>
-              <span className={styles.detailMetaLabel}>Deadline</span>
+              <span className={styles.detailMetaLabel}>End Date</span>
               <span className={styles.detailMetaValue}>{fmtDate(activity.deadline)}</span>
             </div>
 
             {activity.timebox_date && (
               <div className={styles.detailMetaItem}>
-                <span className={styles.detailMetaLabel}>Timebox</span>
+                <span className={styles.detailMetaLabel}>Start Date</span>
                 <span className={styles.detailMetaValue}>
                   {activity.timebox_date}
                   {activity.timebox_start && ` ${activity.timebox_start}`}
@@ -153,7 +153,7 @@ export function ActivityDetail() {
           {activity.notes && (
             <div style={{ marginTop: 16 }}>
               <p style={{ margin: '0 0 6px', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
-                Catatan
+                Goals
               </p>
               <p className={styles.detailDescription}>{activity.notes}</p>
             </div>

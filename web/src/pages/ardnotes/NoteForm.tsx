@@ -93,7 +93,10 @@ export function NoteForm({ mode, categories, initial, onSuccess, onCancel }: Pro
         slug: isBlog ? form.slug.trim() : (initial?.slug ?? ''),
         content: form.content,
         keywords: form.keywords,
-        status: isBlog ? form.status : (initial?.status ?? 'draft'),
+        // Notes hide the status control entirely: new notes default to
+        // "ready" without asking, while editing an existing note preserves
+        // whatever status it already had (never silently downgraded).
+        status: isBlog ? form.status : (initial?.status ?? 'ready'),
         visibility: isBlog ? form.visibility : (initial?.visibility ?? 'internal'),
         note_date: form.note_date,
       }

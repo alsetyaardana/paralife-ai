@@ -184,14 +184,14 @@ export function ReportPage() {
       render: (row: WorkspaceItem) => <span style={{ fontSize: 'var(--font-size-sm)' }}>{MODULE_LABELS[row.module] ?? row.module}</span>,
     },
     {
+      key: 'notes',
+      header: 'Goals',
+      render: (row: WorkspaceItem) => <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>{truncate(row.notes_preview)}</span>,
+    },
+    {
       key: 'outcome',
       header: 'Outcome',
       render: (row: WorkspaceItem) => <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>{truncate(row.outcome_preview)}</span>,
-    },
-    {
-      key: 'notes',
-      header: 'Notes',
-      render: (row: WorkspaceItem) => <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>{truncate(row.notes_preview)}</span>,
     },
     {
       key: 'status',

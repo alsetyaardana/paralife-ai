@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ActivityForm } from './ActivityForm'
@@ -114,5 +114,21 @@ describe('ActivityForm', () => {
       category_id: 9,
       title: 'Follow up customer',
     }))
+  })
+
+  it('autofills End Date when Start Date is changed again on an existing item that already had a Start Date, as long as End Date is still empty', () => {
+    const existingActivity: Activity = { ...initialActivity, timebox_date: '2026-07-15', deadline: null }
+    render(<ActivityForm initial={existingActivity} onSuccess={vi.fn()} onCancel={vi.fn()} />)
+
+    const dateInputs = document.querySelectorAll('input[type="date"]')
+    const startInput = dateInputs[0] as HTMLInputElement
+    const endInput = dateInputs[1] as HTMLInputElement
+    expect(startInput).toHaveValue('2026-07-15')
+    expect(endInput).toHaveValue('')
+
+    fireEvent.change(startInput, { target: { value: '2026-07-20' } })
+
+    expect(startInput).toHaveValue('2026-07-20')
+    expect(endInput).toHaveValue('2026-07-20')
   })
 })

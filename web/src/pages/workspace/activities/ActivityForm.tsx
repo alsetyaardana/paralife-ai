@@ -210,19 +210,29 @@ export function ActivityForm({ initial, onSuccess, onCancel, twoColumn, saveAndC
 
       <div className={styles.formRow}>
         <div className={styles.formField}>
-          <label className={styles.formLabel}>Deadline</label>
+          <label className={styles.formLabel}>Start Date</label>
+          <Input
+            type="date"
+            value={form.timebox_date}
+            onChange={e => {
+              const v = e.target.value
+              // Auto-fill End Date to match Start Date whenever Start Date
+              // changes to a value and End Date is currently empty — never
+              // overwrite a value the user already chose.
+              if (v && !form.deadline) {
+                setForm(prev => ({ ...prev, timebox_date: v, deadline: v }))
+              } else {
+                set('timebox_date', v)
+              }
+            }}
+          />
+        </div>
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>End Date</label>
           <Input
             type="date"
             value={form.deadline}
             onChange={e => set('deadline', e.target.value)}
-          />
-        </div>
-        <div className={styles.formField}>
-          <label className={styles.formLabel}>Tanggal Timebox</label>
-          <Input
-            type="date"
-            value={form.timebox_date}
-            onChange={e => set('timebox_date', e.target.value)}
           />
         </div>
       </div>
@@ -275,7 +285,7 @@ export function ActivityForm({ initial, onSuccess, onCancel, twoColumn, saveAndC
   const contextFields = (
     <>
       <div className={styles.formField}>
-        <label className={styles.formLabel}>Catatan</label>
+        <label className={styles.formLabel}>Goals</label>
         <textarea
           className={styles.textArea}
           value={form.notes}

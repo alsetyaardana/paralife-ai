@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TaskForm } from './TaskForm'
@@ -308,6 +308,43 @@ describe('TaskForm project hydration on edit', () => {
     await user.click(screen.getByRole('button', { name: 'Simpan' }))
     expect(await screen.findByText('Proyek wajib dipilih')).toBeInTheDocument()
     expect(tasksApi.create).not.toHaveBeenCalled()
+  })
+})
+
+describe('TaskForm Start Date autofill', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(projectsApi.options).mockResolvedValue({
+      items: [{ id: 1, name: 'Launch Project' }],
+      page: 1,
+      page_size: 20,
+      total: 1,
+      total_pages: 1,
+      has_more: false,
+    })
+  })
+
+  it('autofills End Date when Start Date is changed again on an existing item that already had a Start Date, as long as End Date is still empty', () => {
+    const existingTask: Task = { ...created, id: 5, timebox_date: '2026-07-15', deadline: null }
+    render(
+      <TaskForm
+        projects={projects}
+        initial={existingTask}
+        saveAndClose
+        onSuccess={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    const dateInputs = document.querySelectorAll('input[type="date"]')
+    const startInput = dateInputs[0] as HTMLInputElement
+    const endInput = dateInputs[1] as HTMLInputElement
+    expect(startInput).toHaveValue('2026-07-15')
+    expect(endInput).toHaveValue('')
+
+    fireEvent.change(startInput, { target: { value: '2026-07-20' } })
+
+    expect(startInput).toHaveValue('2026-07-20')
+    expect(endInput).toHaveValue('2026-07-20')
   })
 })
 

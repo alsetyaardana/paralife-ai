@@ -34,14 +34,7 @@ const BLOG_TYPE_FILTER_OPTIONS = [
   { value: 'public_blog', label: 'Blog Publik' },
 ]
 
-// Notes are internal-only, so the "Dipublikasikan" status is a Blog concern.
-const NOTE_STATUS_OPTIONS = [
-  { value: '', label: 'Semua status' },
-  { value: 'draft', label: 'Draft' },
-  { value: 'ready', label: 'Siap' },
-  { value: 'archived', label: 'Diarsipkan' },
-]
-
+// Notes are internal-only, so the status filter/column is a Blog-only concern.
 const BLOG_STATUS_OPTIONS = [
   { value: '', label: 'Semua status' },
   { value: 'draft', label: 'Draft' },
@@ -151,7 +144,7 @@ export function NoteList({ mode }: Props) {
 
   const columns = isBlog
     ? [baseColumns[0], statusColumn, visibilityColumn, baseColumns[1], baseColumns[2]]
-    : [baseColumns[0], statusColumn, baseColumns[1], baseColumns[2]]
+    : [baseColumns[0], baseColumns[1], baseColumns[2]]
 
   return (
     <div>
@@ -183,11 +176,13 @@ export function NoteList({ mode }: Props) {
           value={entryType}
           onChange={e => setEntryType(e.target.value)}
         />
-        <Select
-          options={isBlog ? BLOG_STATUS_OPTIONS : NOTE_STATUS_OPTIONS}
-          value={status}
-          onChange={e => setStatus(e.target.value)}
-        />
+        {isBlog && (
+          <Select
+            options={BLOG_STATUS_OPTIONS}
+            value={status}
+            onChange={e => setStatus(e.target.value)}
+          />
+        )}
         {isBlog && (
           <Select options={VISIBILITY_OPTIONS} value={visibility} onChange={e => setVisibility(e.target.value)} />
         )}

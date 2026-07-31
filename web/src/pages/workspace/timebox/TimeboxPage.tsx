@@ -84,6 +84,26 @@ export function TimeboxPage() {
     (sig) => commandDayApi.get(date, sig),
     [date, rev],
   )
+  // Terjadwal ("scheduled") list is range-aware: an item is shown on `date` if
+  // `date` falls anywhere between its timebox_date (Start Date) and its
+  // deadline (End Date, inclusive) — not just on an exact timebox_date match
+  // like /api/command-day provides. That endpoint stays single-day-only
+  // server-side (no `date_to`/range param — see task constraints), so instead
+  // we pull a wide window of tasks/activities via the existing date_from/
+  // date_to-capable list endpoints and apply the range-overlap match client-
+  // side. Window: 60 days back from the selected day (items can only match if
+  // their timebox_date <= selected day, so there's no need to look forward);
+  // arbitrary but wide enough for realistic planning horizons — see task notes.
+  const RANGE_WINDOW_DAYS = 60
+  const rangeFrom = shiftDate(date, -RANGE_WINDOW_DAYS)
+  const [rangeTasksState, reloadRangeTasks] = useApiData(
+    (sig) => tasksApi.list({ module, date_from: rangeFrom, date_to: date }, sig),
+    [date, rev, module],
+  )
+  const [rangeActivitiesState, reloadRangeActivities] = useApiData(
+    (sig) => activitiesApi.list({ module, date_from: rangeFrom, date_to: date }, sig),
+    [date, rev, module],
+  )
   const [backlogState, reloadBacklog] = useApiData(
     (sig) => tasksApi.list({ module, status: 'todo' }, sig),
     [rev, module],
@@ -105,8 +125,35 @@ export function TimeboxPage() {
   // Dashboard too), so Timebox filters to the current module client-side —
   // every item already carries a `module` field from the API.
   const dayData = dayState.status === 'ok' ? dayState.data : null
-  const scheduledItems = (dayData?.timeboxes ?? []).filter(item => item.module === module)
   const overdueItems = (dayData?.overdue ?? []).filter(item => item.module === module)
+
+  // Range-overlap match: item is on `date` if timebox_date <= date <=
+  // (deadline || timebox_date). Items with no timebox_date never appear here
+  // (they're backlog). Excludes done/archived to replicate command-day's
+  // scheduled_items filter.
+  function matchesDay(itemDate: string | null | undefined, deadline: string | null | undefined): boolean {
+    if (!itemDate) return false
+    const end = deadline || itemDate
+    return itemDate <= date && date <= end
+  }
+  const rangeTasks = rangeTasksState.status === 'ok' ? rangeTasksState.data.tasks : []
+  const rangeActivities = rangeActivitiesState.status === 'ok' ? rangeActivitiesState.data.activities : []
+  const scheduledItems: TimeboxItem[] = [
+    ...rangeTasks
+      .filter(t => !['done', 'archived'].includes(t.status) && matchesDay(t.timebox_date, t.deadline))
+      .map((t): TimeboxItem => ({ ...t, entity_type: 'task' })),
+    ...rangeActivities
+      .filter(a => !['done', 'archived'].includes(a.status) && matchesDay(a.timebox_date, a.deadline))
+      .map((a): TimeboxItem => ({ ...a, entity_type: 'activity' })),
+  ].sort((a, b) => {
+    const startA = a.timebox_start ?? '99:99'
+    const startB = b.timebox_start ?? '99:99'
+    if (startA !== startB) return startA < startB ? -1 : 1
+    if (a.entity_type !== b.entity_type) return a.entity_type < b.entity_type ? -1 : 1
+    return (a.id ?? 0) - (b.id ?? 0)
+  })
+  const scheduledCombined = combineStates(rangeTasksState, rangeActivitiesState)
+  function reloadScheduled() { reloadRangeTasks(); reloadRangeActivities() }
   const backlogTasks = backlogState.status === 'ok' ? backlogState.data.tasks : []
   const doingTasks = doingState.status === 'ok' ? doingState.data.tasks : []
   const backlogActivities = backlogActivitiesState.status === 'ok' ? backlogActivitiesState.data.activities : []
@@ -324,6 +371,37 @@ export function TimeboxPage() {
         <Button variant="secondary" size="sm" onClick={() => setDate(today())}>Hari Ini</Button>
       </div>
 
+      {scheduledCombined.status === 'loading' && (
+        <div>{Array.from({ length: 4 }).map((_, i) => <SkeletonRow key={i} cols={5} />)}</div>
+      )}
+
+      {scheduledCombined.status === 'error' && (
+        <ErrorState message={`Gagal memuat item terjadwal: ${scheduledCombined.message}`} onRetry={reloadScheduled} />
+      )}
+
+      {scheduledCombined.status === 'ok' && (
+        <div className={styles.sectionBlock}>
+          <h3 className={styles.sectionTitle}>
+            Terjadwal ({scheduledItems.length})
+          </h3>
+          <Table
+            columns={timeboxColumns}
+            rows={scheduledItems}
+            rowKey={(r, i) => `${r.entity_type}-${r.id ?? i}`}
+            onRowClick={row => {
+              if (row.entity_type === 'task') navigate(`${base}/tasks/${row.id}`)
+              else navigate(`${base}/activities/${row.id}`)
+            }}
+            emptyState={
+              <EmptyState
+                title="Tidak ada item terjadwal"
+                description={`Belum ada task atau aktivitas yang dijadwalkan pada ${date}.`}
+              />
+            }
+          />
+        </div>
+      )}
+
       {dayState.status === 'loading' && (
         <div>{Array.from({ length: 4 }).map((_, i) => <SkeletonRow key={i} cols={5} />)}</div>
       )}
@@ -332,46 +410,21 @@ export function TimeboxPage() {
         <ErrorState message={dayState.message} onRetry={reloadDay} />
       )}
 
-      {dayState.status === 'ok' && (
-        <>
-          <div className={styles.sectionBlock}>
-            <h3 className={styles.sectionTitle}>
-              Terjadwal ({scheduledItems.length})
-            </h3>
-            <Table
-              columns={timeboxColumns}
-              rows={scheduledItems}
-              rowKey={(r, i) => `${r.entity_type}-${r.id ?? i}`}
-              onRowClick={row => {
-                if (row.entity_type === 'task') navigate(`${base}/tasks/${row.id}`)
-                else navigate(`${base}/activities/${row.id}`)
-              }}
-              emptyState={
-                <EmptyState
-                  title="Tidak ada item terjadwal"
-                  description={`Belum ada task atau aktivitas yang dijadwalkan pada ${date}.`}
-                />
-              }
-            />
-          </div>
-
-          {overdueItems.length > 0 && (
-            <div className={styles.sectionBlock}>
-              <h3 className={styles.sectionTitle} style={{ color: 'var(--color-danger)' }}>
-                Terlambat ({overdueItems.length})
-              </h3>
-              <Table
-                columns={timeboxColumns}
-                rows={overdueItems}
-                rowKey={(r, i) => `overdue-${r.entity_type}-${r.id ?? i}`}
-                onRowClick={row => {
-                  if (row.entity_type === 'task') navigate(`${base}/tasks/${row.id}`)
-                  else navigate(`${base}/activities/${row.id}`)
-                }}
-              />
-            </div>
-          )}
-        </>
+      {dayState.status === 'ok' && overdueItems.length > 0 && (
+        <div className={styles.sectionBlock}>
+          <h3 className={styles.sectionTitle} style={{ color: 'var(--color-danger)' }}>
+            Terlambat ({overdueItems.length})
+          </h3>
+          <Table
+            columns={timeboxColumns}
+            rows={overdueItems}
+            rowKey={(r, i) => `overdue-${r.entity_type}-${r.id ?? i}`}
+            onRowClick={row => {
+              if (row.entity_type === 'task') navigate(`${base}/tasks/${row.id}`)
+              else navigate(`${base}/activities/${row.id}`)
+            }}
+          />
+        </div>
       )}
 
       <div className={styles.sectionBlock}>

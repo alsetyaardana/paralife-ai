@@ -56,6 +56,11 @@ function renderPage(module: 'workspace' | 'ardspace' = 'workspace') {
   )
 }
 
+// tasksApi.list / activitiesApi.list are called twice by TimeboxPage: once
+// per status ('todo', 'doing') for the backlog sections, and once unfiltered
+// (range query with date_from/date_to, no status) for the range-aware
+// Terjadwal section. This helper replicates both call shapes against the
+// same in-memory fixture list.
 function mockLists(tasks: Task[], activities: Activity[]) {
   vi.mocked(tasksApi.list).mockImplementation(({ status } = {}) => {
     const filtered = status ? tasks.filter(t => t.status === status) : tasks
@@ -150,7 +155,12 @@ describe('TimeboxPage backlog sections', () => {
       return Promise.resolve({ activities: filtered })
     })
     renderPage()
+    // The Terjadwal (range) section and the Task Belum Dijadwalkan (backlog)
+    // section both depend on tasksApi.list and therefore both fail
+    // independently — each must render its own distinct error state rather
+    // than colliding on identical text.
     await waitFor(() => expect(screen.getByText('task list failed')).toBeInTheDocument())
+    expect(screen.getByText('Gagal memuat item terjadwal: task list failed')).toBeInTheDocument()
     expect(screen.getByText('Unscheduled activity')).toBeInTheDocument()
   })
 
@@ -165,5 +175,71 @@ describe('TimeboxPage backlog sections', () => {
     await waitFor(() => expect(screen.getByText('Terjadwal (1)')).toBeInTheDocument())
     expect(screen.getByText('Task Belum Dijadwalkan (0)')).toBeInTheDocument()
     expect(screen.getAllByText('Today scheduled task')).toHaveLength(1)
+  })
+})
+
+describe('TimeboxPage range-aware Terjadwal section', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(commandDayApi.get).mockResolvedValue(emptyDay)
+  })
+
+  it('shows an item whose range (timebox_date..deadline) covers the selected day, even when timebox_date is earlier', async () => {
+    const rangedTask: Task = {
+      ...baseTask, id: 10, title: 'Ranged task', timebox_date: '2026-07-18', deadline: '2026-07-22',
+    }
+    mockLists([rangedTask], [])
+    renderPage()
+    await waitFor(() => expect(screen.getByText('Terjadwal (1)')).toBeInTheDocument())
+    expect(screen.getByText('Ranged task')).toBeInTheDocument()
+  })
+
+  it('shows an item with only timebox_date (no deadline) only on that exact day', async () => {
+    const exactTask: Task = {
+      ...baseTask, id: 11, title: 'Exact day task', timebox_date: '2026-07-20', deadline: null,
+    }
+    mockLists([exactTask], [])
+    renderPage()
+    await waitFor(() => expect(screen.getByText('Terjadwal (1)')).toBeInTheDocument())
+    expect(screen.getByText('Exact day task')).toBeInTheDocument()
+  })
+
+  it('excludes an item whose range does not cover the selected day', async () => {
+    const outOfRangeTask: Task = {
+      ...baseTask, id: 12, title: 'Out of range task', timebox_date: '2026-07-10', deadline: '2026-07-15',
+    }
+    mockLists([outOfRangeTask], [])
+    renderPage()
+    await waitFor(() => expect(screen.getByText('Terjadwal (0)')).toBeInTheDocument())
+    expect(screen.queryByText('Out of range task')).not.toBeInTheDocument()
+  })
+
+  it('excludes done/archived items even when their range covers the selected day', async () => {
+    const doneRanged: Task = {
+      ...baseTask, id: 13, title: 'Done ranged task', status: 'done', timebox_date: '2026-07-18', deadline: '2026-07-22',
+    }
+    const archivedRanged: Activity = {
+      ...baseActivity, id: 14, title: 'Archived ranged activity', status: 'archived', timebox_date: '2026-07-18', deadline: '2026-07-22',
+    }
+    mockLists([doneRanged], [archivedRanged])
+    renderPage()
+    await waitFor(() => expect(screen.getByText('Terjadwal (0)')).toBeInTheDocument())
+    expect(screen.queryByText('Done ranged task')).not.toBeInTheDocument()
+    expect(screen.queryByText('Archived ranged activity')).not.toBeInTheDocument()
+  })
+
+  it('shows a ranged Activity alongside a ranged Task, sorted by timebox_start', async () => {
+    const rangedTask: Task = {
+      ...baseTask, id: 15, title: 'Later task', timebox_date: '2026-07-19', deadline: '2026-07-21', timebox_start: '14:00',
+    }
+    const rangedActivity: Activity = {
+      ...baseActivity, id: 16, title: 'Earlier activity', timebox_date: '2026-07-18', deadline: '2026-07-25', timebox_start: '09:00',
+    }
+    mockLists([rangedTask], [rangedActivity])
+    renderPage()
+    await waitFor(() => expect(screen.getByText('Terjadwal (2)')).toBeInTheDocument())
+    const rows = screen.getAllByText(/Later task|Earlier activity/)
+    expect(rows[0]).toHaveTextContent('Earlier activity')
+    expect(rows[1]).toHaveTextContent('Later task')
   })
 })

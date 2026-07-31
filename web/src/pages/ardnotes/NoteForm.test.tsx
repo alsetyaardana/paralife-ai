@@ -29,18 +29,18 @@ describe('NoteForm (mode="notes")', () => {
     expect(screen.queryByText(/dipublikasikan ke situs publik/i)).not.toBeInTheDocument()
   })
 
-  it('creates a new Catatan with entry_type=journal', async () => {
-    vi.mocked(notesApi.create).mockResolvedValue({ ...legacyDiary, id: 9, entry_type: 'journal' })
+  it('creates a new Catatan with entry_type=journal and a hardcoded status=ready', async () => {
+    vi.mocked(notesApi.create).mockResolvedValue({ ...legacyDiary, id: 9, entry_type: 'journal', status: 'ready' })
     const user = userEvent.setup()
     render(<NoteForm mode="notes" categories={[]} onSuccess={vi.fn()} onCancel={vi.fn()} />)
     await user.type(screen.getByPlaceholderText('Judul catatan'), 'Ide baru')
     await user.click(screen.getByRole('button', { name: 'Simpan Catatan' }))
     await waitFor(() => expect(notesApi.create).toHaveBeenCalledWith(
-      expect.objectContaining({ entry_type: 'journal', status: 'draft', visibility: 'internal' }),
+      expect.objectContaining({ entry_type: 'journal', status: 'ready', visibility: 'internal' }),
     ))
   })
 
-  it('preserves a legacy entry_type (diary) on edit instead of forcing journal', async () => {
+  it('preserves a legacy entry_type (diary) and its existing status on edit instead of forcing journal/ready', async () => {
     vi.mocked(notesApi.update).mockResolvedValue(legacyDiary)
     const user = userEvent.setup()
     render(<NoteForm mode="notes" categories={[]} initial={legacyDiary} onSuccess={vi.fn()} onCancel={vi.fn()} />)
@@ -49,6 +49,18 @@ describe('NoteForm (mode="notes")', () => {
     await waitFor(() => expect(notesApi.update).toHaveBeenCalledWith(
       7,
       expect.objectContaining({ entry_type: 'diary', slug: 'old-diary', status: 'draft', visibility: 'internal' }),
+    ))
+  })
+
+  it('does not downgrade a non-draft status (e.g. archived) on edit since the field is hidden', async () => {
+    const archivedNote: Note = { ...legacyDiary, id: 11, status: 'archived' }
+    vi.mocked(notesApi.update).mockResolvedValue(archivedNote)
+    const user = userEvent.setup()
+    render(<NoteForm mode="notes" categories={[]} initial={archivedNote} onSuccess={vi.fn()} onCancel={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: 'Simpan Perubahan' }))
+    await waitFor(() => expect(notesApi.update).toHaveBeenCalledWith(
+      11,
+      expect.objectContaining({ status: 'archived' }),
     ))
   })
 })

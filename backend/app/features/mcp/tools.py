@@ -228,13 +228,14 @@ def create_task(
     timebox_start: str | None = None,
     timebox_end: str | None = None,
     estimate_minutes: int = 0,
+    outcome: str | None = None,
 ) -> dict:
     """Create a task under an existing project."""
     with SessionLocal() as db:
         payload = TaskIn(
             project_id=project_id, title=title, quadrant=quadrant, notes=notes,
             timebox_date=timebox_date, timebox_start=timebox_start, timebox_end=timebox_end,
-            estimate_minutes=estimate_minutes,
+            estimate_minutes=estimate_minutes, outcome=outcome,
         )
         return _create_task_endpoint(payload=payload, _auth=None, db=db)
 
@@ -249,13 +250,14 @@ def create_activity(
     timebox_start: str | None = None,
     timebox_end: str | None = None,
     estimate_minutes: int = 0,
+    outcome: str | None = None,
 ) -> dict:
     """Create a one-off activity (meeting/admin/task not tied to a project) in 'workspace' or 'ardspace'."""
     with SessionLocal() as db:
         payload = ActivityIn(
             module=module, category_id=category_id, title=title, quadrant=quadrant, notes=notes,
             timebox_date=timebox_date, timebox_start=timebox_start, timebox_end=timebox_end,
-            estimate_minutes=estimate_minutes,
+            estimate_minutes=estimate_minutes, outcome=outcome or "",
         )
         return _create_activity_endpoint(payload=payload, _auth=None, db=db)
 
@@ -340,8 +342,9 @@ def update_task(
     progress: int | None = None,
     deadline: str | None = None,
     estimate_minutes: int | None = None,
+    outcome: str | None = None,
 ) -> dict:
-    """Update a task's fields; unspecified fields keep their current value."""
+    """Update a task's fields (including outcome); unspecified fields keep their current value."""
     with SessionLocal() as db:
         item = db.get(Task, id)
         if not item:
@@ -352,7 +355,7 @@ def update_task(
             activity_type=item.activity_type,
             title=title if title is not None else item.title,
             notes=notes if notes is not None else item.notes,
-            outcome=item.outcome,
+            outcome=outcome if outcome is not None else item.outcome,
             quadrant=quadrant if quadrant is not None else item.quadrant,
             status=status if status is not None else item.status,
             progress=progress if progress is not None else item.progress,
@@ -381,8 +384,9 @@ def update_activity(
     deadline: str | None = None,
     estimate_minutes: int | None = None,
     category_id: int | None = None,
+    outcome: str | None = None,
 ) -> dict:
-    """Update an activity's fields; unspecified fields keep their current value."""
+    """Update an activity's fields (including outcome); unspecified fields keep their current value."""
     with SessionLocal() as db:
         item = db.get(Activity, id)
         if not item:
@@ -393,7 +397,7 @@ def update_activity(
             activity_type=item.activity_type,
             title=title if title is not None else item.title,
             notes=notes if notes is not None else item.notes,
-            outcome=item.outcome,
+            outcome=outcome if outcome is not None else item.outcome,
             quadrant=quadrant if quadrant is not None else item.quadrant,
             status=status if status is not None else item.status,
             deadline=deadline if deadline is not None else item.deadline,

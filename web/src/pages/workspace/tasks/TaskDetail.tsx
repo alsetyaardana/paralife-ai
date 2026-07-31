@@ -136,13 +136,13 @@ export function TaskDetail() {
             )}
 
             <div className={styles.detailMetaItem}>
-              <span className={styles.detailMetaLabel}>Deadline</span>
+              <span className={styles.detailMetaLabel}>End Date</span>
               <span className={styles.detailMetaValue}>{fmtDate(task.deadline)}</span>
             </div>
 
             {task.timebox_date && (
               <div className={styles.detailMetaItem}>
-                <span className={styles.detailMetaLabel}>Timebox</span>
+                <span className={styles.detailMetaLabel}>Start Date</span>
                 <span className={styles.detailMetaValue}>
                   {task.timebox_date}
                   {task.timebox_start && ` ${task.timebox_start}`}
@@ -176,7 +176,7 @@ export function TaskDetail() {
           {task.notes && (
             <div style={{ marginTop: 16 }}>
               <p style={{ margin: '0 0 6px', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
-                Catatan
+                Goals
               </p>
               <p className={styles.detailDescription}>{task.notes}</p>
             </div>
