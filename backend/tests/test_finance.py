@@ -215,6 +215,32 @@ class TestTransactions:
         assert len(data["items"]) == 3
         assert data["total_pages"] == 2
 
+    def test_uncategorized_filter_returns_only_txs_without_category(self, auth_client):
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        cat = _create_category(client, csrf, name="Food", direction="expense").json()
+        _create_tx(client, csrf, acc_id, category_id=cat["id"], description="categorized")
+        _create_tx(client, csrf, acc_id, description="uncategorized 1")
+        _create_tx(client, csrf, acc_id, description="uncategorized 2")
+
+        r = client.get(f"/api/ardfinance/transactions/?account_id={acc_id}&uncategorized=true")
+        assert r.status_code == 200
+        data = r.json()
+        assert data["total"] == 2
+        assert all(item["category_id"] is None for item in data["items"])
+
+    def test_uncategorized_filter_ignores_category_id(self, auth_client):
+        client, csrf = auth_client
+        acc_id = _create_account(client, csrf).json()["id"]
+        cat = _create_category(client, csrf, name="Food", direction="expense").json()
+        _create_tx(client, csrf, acc_id, category_id=cat["id"])
+        _create_tx(client, csrf, acc_id)
+
+        r = client.get(
+            f"/api/ardfinance/transactions/?account_id={acc_id}&uncategorized=true&category_id={cat['id']}"
+        )
+        assert r.json()["total"] == 1
+
     def test_list_transactions_filter_direction(self, auth_client):
         client, csrf = auth_client
         acc_id = _create_account(client, csrf).json()["id"]

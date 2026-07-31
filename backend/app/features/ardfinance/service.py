@@ -310,6 +310,7 @@ def list_transactions(
     purpose: str | None = None,
     status: str | None = None,
     category_id: int | None = None,
+    uncategorized: bool = False,
     date_from: date | None = None,
     date_to: date | None = None,
     page: int = 1,
@@ -324,7 +325,9 @@ def list_transactions(
         q = q.where(Transaction.purpose == purpose)
     if status:
         q = q.where(Transaction.status == status)
-    if category_id:
+    if uncategorized:
+        q = q.where(Transaction.category_id.is_(None))
+    elif category_id:
         q = q.where(Transaction.category_id == category_id)
     if date_from:
         q = q.where(Transaction.transaction_date >= date_from)

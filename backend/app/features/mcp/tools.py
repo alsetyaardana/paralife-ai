@@ -564,16 +564,18 @@ def list_finance_transactions(
     purpose: str | None = None,
     status: str | None = None,
     category_id: int | None = None,
+    uncategorized: bool = False,
     date_from: str | None = None,
     date_to: str | None = None,
     page: int = 1,
     page_size: int = 25,
 ) -> dict:
-    """List Ardfinance transactions with optional filters, paginated."""
+    """List Ardfinance transactions with optional filters, paginated. Set uncategorized=True to get only
+    transactions with no category assigned (this ignores category_id if both are set)."""
     with SessionLocal() as db:
         return _list_finance_transactions_endpoint(
             account_id=account_id, direction=direction, purpose=purpose, status=status,
-            category_id=category_id, date_from=date_from, date_to=date_to,
+            category_id=category_id, uncategorized=uncategorized, date_from=date_from, date_to=date_to,
             page=page, page_size=page_size, db=db, _auth=None,
         )
 

@@ -182,6 +182,7 @@ def list_transactions(
     purpose: str | None = Query(None),
     status: str | None = Query(None),
     category_id: int | None = Query(None),
+    uncategorized: bool = Query(False, description="If true, only return transactions with no category (ignores category_id)"),
     date_from: date | None = Query(None),
     date_to: date | None = Query(None),
     page: int = Query(1, ge=1),
@@ -190,7 +191,8 @@ def list_transactions(
     _auth: AuthContext = Depends(get_auth_context),
 ):
     return service.list_transactions(
-        db, account_id, direction, purpose, status, category_id, date_from, date_to, page, page_size
+        db, account_id, direction, purpose, status, category_id, uncategorized,
+        date_from, date_to, page, page_size,
     )
 
 

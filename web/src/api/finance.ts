@@ -226,6 +226,7 @@ export interface TransactionFilters {
   purpose?: Purpose | ''
   status?: TxStatus | ''
   category_id?: number
+  uncategorized?: boolean
   date_from?: string
   date_to?: string
   page?: number
@@ -248,7 +249,11 @@ function buildTxQuery(filters: TransactionFilters): string {
   if (filters.direction) p.set('direction', filters.direction)
   if (filters.purpose) p.set('purpose', filters.purpose)
   if (filters.status) p.set('status', filters.status)
-  if (filters.category_id) p.set('category_id', String(filters.category_id))
+  if (filters.uncategorized) {
+    p.set('uncategorized', 'true')
+  } else if (filters.category_id) {
+    p.set('category_id', String(filters.category_id))
+  }
   if (filters.date_from) p.set('date_from', filters.date_from)
   if (filters.date_to) p.set('date_to', filters.date_to)
   if (filters.page) p.set('page', String(filters.page))

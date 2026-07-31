@@ -72,3 +72,8 @@
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
+
+.actionsCell {
+  display: flex;
+  gap: var(--space-1);
+}

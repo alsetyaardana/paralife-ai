@@ -67,6 +67,7 @@ export function TransactionList() {
   // Backend doesn't have a search field, so we filter locally on current page items
   const accounts = accountsState.status === 'ok' ? accountsState.data : []
   const categories = catsState.status === 'ok' ? catsState.data : []
+  const activeCategories = categories.filter(c => c.is_active)
   const txData = txState.status === 'ok' ? txState.data : null
 
   const setFilter = useCallback(<K extends keyof TransactionFilters>(
@@ -96,8 +97,24 @@ export function TransactionList() {
 
   const hasFilters = !!(
     filters.account_id || filters.direction || filters.purpose ||
-    filters.status || filters.category_id || filters.date_from || filters.date_to || search
+    filters.status || filters.category_id || filters.uncategorized ||
+    filters.date_from || filters.date_to || search
   )
+
+  const CATEGORY_FILTER_NONE = '__uncategorized__'
+
+  function handleCategoryFilterChange(value: string) {
+    if (value === CATEGORY_FILTER_NONE) {
+      setFilters(prev => ({ ...prev, category_id: undefined, uncategorized: true, page: 1 }))
+    } else {
+      setFilters(prev => ({
+        ...prev,
+        category_id: value ? Number(value) : undefined,
+        uncategorized: false,
+        page: 1,
+      }))
+    }
+  }
 
   const displayItems = search && txData
     ? txData.items.filter(t =>
@@ -221,9 +238,13 @@ export function TransactionList() {
         />
 
         <Select
-          options={[{ value: '', label: 'Semua kategori' }, ...categories.map(c => ({ value: String(c.id), label: c.name }))]}
-          value={filters.category_id ? String(filters.category_id) : ''}
-          onChange={e => setFilter('category_id', e.target.value ? Number(e.target.value) : undefined)}
+          options={[
+            { value: '', label: 'Semua kategori' },
+            { value: CATEGORY_FILTER_NONE, label: 'Tanpa kategori' },
+            ...categories.map(c => ({ value: String(c.id), label: c.name })),
+          ]}
+          value={filters.uncategorized ? CATEGORY_FILTER_NONE : (filters.category_id ? String(filters.category_id) : '')}
+          onChange={e => handleCategoryFilterChange(e.target.value)}
         />
 
         <Select
@@ -317,7 +338,7 @@ export function TransactionList() {
       <Drawer open={addOpen} title="Tambah Transaksi" onClose={() => setAddOpen(false)} width="480px">
         <TransactionForm
           accounts={accounts}
-          categories={categories}
+          categories={activeCategories}
           onSuccess={() => {
             setAddOpen(false)
             setRev(r => r + 1)

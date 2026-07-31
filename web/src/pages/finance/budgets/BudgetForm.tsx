@@ -28,7 +28,7 @@ export function BudgetForm({ initial, onSuccess, onCancel }: Props) {
     (sig) => financeCategories.list('expense', sig),
     [],
   )
-  const cats: FinanceCategory[] = catsState.status === 'ok' ? catsState.data : []
+  const cats: FinanceCategory[] = catsState.status === 'ok' ? catsState.data.filter(c => c.is_active) : []
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()

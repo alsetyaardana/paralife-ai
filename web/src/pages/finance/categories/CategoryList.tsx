@@ -24,7 +24,18 @@ export function CategoryList() {
     (sig) => financeCategories.list(dirFilter || undefined, sig),
     [rev, dirFilter],
   )
-  const cats = catsState.status === 'ok' ? catsState.data : []
+  const cats = catsState.status === 'ok' ? catsState.data.filter(c => c.is_active) : []
+
+  async function handleDelete(c: FinanceCategory) {
+    if (!window.confirm(`Hapus kategori "${c.name}"? Transaksi yang sudah pakai kategori ini tidak akan terhapus.`)) return
+    try {
+      await financeCategories.archive(c.id)
+      setRev(r => r + 1)
+      showToast('Kategori dihapus', 'success')
+    } catch {
+      showToast('Gagal menghapus kategori', 'error')
+    }
+  }
 
   function dirLabel(d: CategoryDirection) {
     if (d === 'income') return <Badge color="success">Pemasukan</Badge>
@@ -47,14 +58,22 @@ export function CategoryList() {
     {
       key: 'actions',
       header: '',
-      width: '60px',
+      width: '120px',
       render: (r: FinanceCategory) => (
-        <Button
-          variant="ghost" size="sm"
-          onClick={(e) => { e.stopPropagation(); setEditTarget(r) }}
-        >
-          Edit
-        </Button>
+        <div className={styles.actionsCell}>
+          <Button
+            variant="ghost" size="sm"
+            onClick={(e) => { e.stopPropagation(); setEditTarget(r) }}
+          >
+            Edit
+          </Button>
+          <Button
+            variant="ghost" size="sm"
+            onClick={(e) => { e.stopPropagation(); handleDelete(r) }}
+          >
+            Hapus
+          </Button>
+        </div>
       ),
     },
   ]
