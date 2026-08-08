@@ -205,6 +205,46 @@
   line-height: 1.5;
 }
 
+.markdownBody {
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  color: var(--color-text);
+}
+
+.markdownBody h1, .markdownBody h2, .markdownBody h3 {
+  margin: var(--space-3) 0 var(--space-2);
+}
+
+.markdownBody p {
+  margin: 0 0 var(--space-2);
+}
+
+.markdownBody ul, .markdownBody ol {
+  padding-left: var(--space-5);
+  margin: 0 0 var(--space-2);
+}
+
+.markdownBody img {
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.markdownBody pre {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  overflow-x: auto;
+  font-size: var(--font-size-xs);
+}
+
+.markdownBody code {
+  font-size: var(--font-size-xs);
+  background: var(--color-bg);
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
 .sectionTitle {
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);

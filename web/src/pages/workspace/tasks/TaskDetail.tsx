@@ -42,6 +42,16 @@ export function TaskDetail() {
   )
 
   const task = taskState.status === 'ok' ? taskState.data : null
+
+  // Notes/Outcome are authored as Markdown (same toolbar as Ardnotes) — fetch
+  // the server-rendered HTML alongside the task so headings/lists/bold/images
+  // display correctly instead of as raw markdown syntax.
+  const [previewState] = useApiData(
+    () => (task ? tasksApi.preview(task.id) : Promise.resolve(null)),
+    [task?.id, rev],
+  )
+  const preview = previewState.status === 'ok' ? previewState.data : null
+
   const projects = projectsState.status === 'ok' ? projectsState.data.projects : []
 
   async function handleDelete() {
@@ -178,7 +188,11 @@ export function TaskDetail() {
               <p style={{ margin: '0 0 6px', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
                 Goals
               </p>
-              <p className={styles.detailDescription}>{task.notes}</p>
+              {preview ? (
+                <div className={styles.markdownBody} dangerouslySetInnerHTML={{ __html: preview.notes_html }} />
+              ) : (
+                <p className={styles.detailDescription}>{task.notes}</p>
+              )}
             </div>
           )}
 
@@ -187,7 +201,11 @@ export function TaskDetail() {
               <p style={{ margin: '0 0 6px', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
                 Hasil / Outcome
               </p>
-              <p className={styles.detailDescription}>{task.outcome}</p>
+              {preview ? (
+                <div className={styles.markdownBody} dangerouslySetInnerHTML={{ __html: preview.outcome_html }} />
+              ) : (
+                <p className={styles.detailDescription}>{task.outcome}</p>
+              )}
             </div>
           )}
 

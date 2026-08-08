@@ -39,6 +39,15 @@ export function ActivityDetail() {
 
   const activity = activityState.status === 'ok' ? activityState.data : null
 
+  // Notes/Outcome are authored as Markdown (same toolbar as Ardnotes) — fetch
+  // the server-rendered HTML alongside the activity so headings/lists/bold/
+  // images display correctly instead of as raw markdown syntax.
+  const [previewState] = useApiData(
+    () => (activity ? activitiesApi.preview(activity.id) : Promise.resolve(null)),
+    [activity?.id, rev],
+  )
+  const preview = previewState.status === 'ok' ? previewState.data : null
+
   async function handleDelete() {
     setDeleting(true)
     try {
@@ -155,7 +164,11 @@ export function ActivityDetail() {
               <p style={{ margin: '0 0 6px', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
                 Goals
               </p>
-              <p className={styles.detailDescription}>{activity.notes}</p>
+              {preview ? (
+                <div className={styles.markdownBody} dangerouslySetInnerHTML={{ __html: preview.notes_html }} />
+              ) : (
+                <p className={styles.detailDescription}>{activity.notes}</p>
+              )}
             </div>
           )}
 
@@ -164,7 +177,11 @@ export function ActivityDetail() {
               <p style={{ margin: '0 0 6px', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
                 Hasil / Outcome
               </p>
-              <p className={styles.detailDescription}>{activity.outcome}</p>
+              {preview ? (
+                <div className={styles.markdownBody} dangerouslySetInnerHTML={{ __html: preview.outcome_html }} />
+              ) : (
+                <p className={styles.detailDescription}>{activity.outcome}</p>
+              )}
             </div>
           )}
 

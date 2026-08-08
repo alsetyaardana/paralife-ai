@@ -171,6 +171,8 @@ export const tasksApi = {
     apiDelete<{ ok: boolean }>(`/api/tasks/${id}`),
   patchTimebox: (id: number, data: { timebox_date: string | null; timebox_start: string | null; timebox_end: string | null }) =>
     apiPut<{ ok: boolean }>(`/api/timeboxes/task/${id}`, data),
+  preview: (id: number) =>
+    apiGet<{ id: number; title: string; notes_html: string; outcome_html: string }>(`/api/tasks/${id}/preview`),
 }
 
 export interface ActivityFilters {
@@ -204,6 +206,8 @@ export const activitiesApi = {
     apiPut<Activity>(`/api/activities/${id}`, data),
   delete: (id: number) =>
     apiDelete<{ ok: boolean }>(`/api/activities/${id}`),
+  preview: (id: number) =>
+    apiGet<{ id: number; title: string; notes_html: string; outcome_html: string }>(`/api/activities/${id}/preview`),
 }
 
 // ── Unified Task & Activity read model (M2) ────────────────────────────────

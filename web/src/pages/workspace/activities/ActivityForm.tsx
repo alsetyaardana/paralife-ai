@@ -5,6 +5,7 @@ import { Input } from '../../../components/Input/Input'
 import { Select } from '../../../components/Select/Select'
 import { Button } from '../../../components/Button/Button'
 import { RelationCombobox } from '../../../components/RelationCombobox/RelationCombobox'
+import { MarkdownEditor } from '../../../components/MarkdownEditor/MarkdownEditor'
 import { TASK_STATUS_OPTIONS, TASK_STATUS_HELPER, QUADRANT_OPTIONS, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_OPTIONS as CANONICAL_TYPE_OPTIONS } from '../../domainUtils'
 import { useModule } from '../ModuleContext'
 import styles from '../workspace.module.css'
@@ -286,23 +287,27 @@ export function ActivityForm({ initial, onSuccess, onCancel, twoColumn, saveAndC
     <>
       <div className={styles.formField}>
         <label className={styles.formLabel}>Goals</label>
-        <textarea
-          className={styles.textArea}
+        <MarkdownEditor
           value={form.notes}
-          onChange={e => set('notes', e.target.value)}
+          onChange={v => set('notes', v)}
+          textAreaClassName={styles.textArea}
           placeholder="Catatan (opsional)"
           rows={twoColumn ? 6 : 2}
+          entityType="activity"
+          entityId={savedId}
         />
       </div>
 
       <div className={styles.formField}>
         <label className={styles.formLabel}>Hasil / Outcome</label>
-        <textarea
-          className={styles.textArea}
+        <MarkdownEditor
           value={form.outcome}
-          onChange={e => set('outcome', e.target.value)}
+          onChange={v => set('outcome', v)}
+          textAreaClassName={styles.textArea}
           placeholder="Hasil yang dicapai (opsional)"
           rows={twoColumn ? 6 : 2}
+          entityType="activity"
+          entityId={savedId}
         />
       </div>
     </>

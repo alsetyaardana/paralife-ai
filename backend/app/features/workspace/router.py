@@ -554,6 +554,7 @@ def preview_task(item_id: int, _auth: AuthContext = Depends(get_auth_context), d
         "id": item.id,
         "title": item.title,
         "notes_html": md.render(item.notes or ""),
+        "outcome_html": md.render(item.outcome or ""),
     }
 
 @router.post("/api/activities")

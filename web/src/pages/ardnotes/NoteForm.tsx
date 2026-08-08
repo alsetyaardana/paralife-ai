@@ -4,6 +4,7 @@ import type { Note, NoteIn } from '../../api/notes'
 import { Input } from '../../components/Input/Input'
 import { Select } from '../../components/Select/Select'
 import { Button } from '../../components/Button/Button'
+import { MarkdownEditor } from '../../components/MarkdownEditor/MarkdownEditor'
 import { today } from '../domainUtils'
 import { type ContentMode, entryTypeLabel } from './notesShared'
 import styles from './ardnotes.module.css'
@@ -179,13 +180,18 @@ export function NoteForm({ mode, categories, initial, onSuccess, onCancel }: Pro
 
       <div className={styles.formField}>
         <label className={[styles.formLabel, styles.formLabelRequired].join(' ')}>Konten (Markdown)</label>
-        <textarea
-          className={styles.textArea}
+        <MarkdownEditor
           value={form.content}
-          onChange={e => set('content', e.target.value)}
+          onChange={v => set('content', v)}
+          textAreaClassName={styles.textArea}
           placeholder="Tulis konten dalam format Markdown…"
           rows={18}
+          entityType="note"
+          entityId={initial?.id ?? null}
         />
+        {!initial && (
+          <p className={styles.formHint}>Simpan catatan terlebih dahulu untuk bisa menyisipkan gambar.</p>
+        )}
       </div>
 
       {error && <p className={styles.formError}>{error}</p>}
